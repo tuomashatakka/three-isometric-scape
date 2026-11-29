@@ -2,6 +2,16 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the rain soaks into the land — one wet-albedo model, so a shower deepens every colour instead of dimming it, and one panel section fewer
+
+the opening frame is a midwinter shower, and its yard stood dry: `weather.wet` at 0 and at 1 printed the same `near` frame, because the weather took the film off by the sleet share. where the film did land it was a flat ×0.52, plus a second darkening in the sward and the gravel.
+
+- **one film** ([`props/runoff.ts`](src/scene/props/runoff.ts), `wetAlbedo`): the grey first-surface scatter (`SURFACE_SCATTER` 0.04) goes under the water, and porous ground traps what it sends back (Lekner–Dorf, `FILM_TRAP` 0.45); a blade only loses its sheen. per channel, so wet earth is deeper brown and wet turf deeper green, and white keeps most of itself. `WET_DARKEN`, `STRAND_WET` and `STONE_WET` are deleted
+- **sleet wets bare ground, and a shower soaks in minutes** ([`weather.ts`](src/scene/weather.ts), `soakAmount`): the `(1 - sleet)` gate is gone (lying snow is painted over the film by the season), and the film saturates with the fall (`1 - (1 - fall)^4`). `weather.wet` is coverage now, authored at 1 (was 0.62)
+- **the panel: one section fewer.** *season* and *weather* were one row each; they are *the year & the front*
+- **cost:** no draw, triangle, texture, uniform or program; a divide and a max per channel in the film, against two multiplies removed. phone near 84 draws / 0.94M, default 134 / 1.02M, far 113 / 1.45M (unchanged); 0 errors. `scape:diff` vs main: `near` 0.40% of pixels past threshold, worst block 16.9% (the yard); the wide frames do not move
+- **tests:** `runoff.test.ts`: wet turf gains chroma as it darkens, soil traps more than a leaf, a dark surface loses a larger share than a bright one, dry is dry; `weather.test.ts`: a light shower soaks the ground most of the way, sleet wets as rain does
+
 ## one weather from the shore to the hills — the deck passes over the far coast, and the wind and the sea are one row
 
 in the `default` frame every far coast wore a white rim of cloud with clear land behind it: the deck is a sheet 34 m up, the hinterland climbs to 83 m, and the depth test cut the sheet along the land's 34 m contour. zeroing knobs put it on the deck (mist off: still there; deck hidden: gone).

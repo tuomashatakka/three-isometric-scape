@@ -8,6 +8,7 @@ import {
   hailAmount,
   hailChill,
   showerAmount,
+  soakAmount,
   wetAmount,
 } from './weather.ts'
 
@@ -203,16 +204,15 @@ describe('createWeather', () => {
     expect(weather.sample(0.3, week(0)).sleet).toBeGreaterThan(0.8)
   })
 
-  test('takes the wet off the ground as the year freezes it', () => {
+  test('sleet wets the bare ground it melts on, as rain does', () => {
     const weather = createWeather(() => SCAPE_CONFIG)
     const summer  = weather.sample(0.3, week(0.5)).wet
     const winter  = weather.sample(0.3, week(0)).wet
 
-    // Not zero, and deliberately: `season.snow` is an authored cover amount, so
-    // a midwinter that is 85% white still has a fraction of its ground taking
-    // the fall as rain. What must not survive is most of it.
+    // The snow that lies is painted over the film by the season; what falls
+    // on the ground under the snow line is water by the time it is there.
     expect(weather.sample(0.3, week(0)).fall).toBeGreaterThan(0.5)
-    expect(winter).toBeLessThan(summer * 0.2)
+    expect(winter).toBeCloseTo(summer, 9)
   })
 
   test('takes its strength from the config, and is off at zero', () => {
@@ -268,5 +268,14 @@ describe('createWeather', () => {
     const weather = createWeather(() => SCAPE_CONFIG)
 
     expect(weather.sample(2.3, week(0.5)).phase).toBeCloseTo(0.3, 12)
+  })
+})
+
+describe('soakAmount', () => {
+  test('a light shower films the ground most of the way; a dry sky leaves none', () => {
+    expect(soakAmount(0)).toBe(0)
+    expect(soakAmount(1)).toBe(1)
+    expect(soakAmount(0.3)).toBeGreaterThan(0.7)
+    expect(wetAmount(0.19)).toBeGreaterThan(2 * showerAmount(0.19))
   })
 })
