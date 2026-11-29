@@ -51,9 +51,8 @@ export const STONE_RISE = 0.55
 /** The share of cells that hold a stone, at the stoniest patch. */
 export const STONE_DENSITY = 0.85
 
-/** How far the soil at a stone's foot darkens, and how far a wet stone does. */
+/** How far the soil at a stone's foot darkens. A wet stone's colour is `wetAlbedo`'s (`runoff.ts`). */
 export const STONE_FOOT = 0.55
-export const STONE_WET  = 0.4
 
 /** A stone's own linear albedo, darkest to lightest: never the soil's. */
 export const STONE_ALBEDO = [ 0.09, 0.3 ] as const
@@ -176,7 +175,7 @@ ${TREAD_FRAGMENT}
         // and the odd basalt, light enough to stand out of wet earth.
         vec3 stoneTint = mix(vec3(1.1, 1.0, 0.88), vec3(0.94, 0.97, 1.02), s.w);
         vec3 stoneCol  = vec3(mix(${f(STONE_ALBEDO[0])}, ${f(STONE_ALBEDO[1])}, fract(s.w * 5.3))) * stoneTint * (0.7 + 0.45 * s.x);
-        diffuseColor.rgb  = mix(diffuseColor.rgb, stoneCol * (1.0 - ${f(STONE_WET)} * uWetAmount), on);
+        diffuseColor.rgb  = mix(diffuseColor.rgb, stoneCol, on);
         diffuseColor.rgb *= 1.0 - ${f(STONE_FOOT)} * foot;
         roughnessFactor   = mix(roughnessFactor, mix(0.7, 0.3, uWetAmount), on);
       }

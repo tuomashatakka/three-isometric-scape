@@ -47,7 +47,7 @@ export interface FrontConfig {
      */
     rain: number
 
-    /** How dark and how glossy the wet leaves the ground it fell on, 0..1. */
+    /** How far the film the shower leaves covers what it fell on, 0..1 — the film's colour is physics (`wetAlbedo`), so 1 is a soaked coast. */
     wet: number
 
     /**
@@ -242,7 +242,7 @@ export const SCAPE_FRONT: FrontConfig = {
     time:  0.19,
     speed: 0.14,
     rain:  0.9,
-    wet:   0.62,
+    wet:   1,
     fall:  17,
 
     // Opens with stones in the air, and the parked `time` above is why it can.

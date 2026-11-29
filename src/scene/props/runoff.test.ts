@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { LEE_DAMP, RUN_WIDTH, leafShare, runHash, wallWet, wetFragment } from './runoff.ts'
+import { LEE_DAMP, RUN_WIDTH, leafShare, runHash, wallWet, wetAlbedo, wetFragment } from './runoff.ts'
 
 
 describe('runoff', () => {
@@ -37,5 +37,32 @@ describe('runoff', () => {
   test('only a material with faces runs water down its walls', () => {
     expect(wetFragment('0.55', false)).not.toContain('vScapeFace')
     expect(wetFragment('1.0', true)).toContain('vScapeFace.z')
+  })
+
+  test('wet colour is deeper: the chroma of a soaked turf rises as its lightness falls', () => {
+    const chroma = (c: readonly number[]): number => (Math.max(...c) - Math.min(...c)) / Math.max(...c)
+    const turf   = [ 0.07, 0.1, 0.05 ] as const
+    const wet    = wetAlbedo(turf, 1, 1)
+
+    expect(chroma(wet)).toBeGreaterThan(chroma(turf) * 1.3)
+    expect(wet[1]).toBeLessThan(turf[1])
+  })
+
+  test('porous ground traps light under the film; a blade only loses its sheen', () => {
+    const soil = [ 0.2, 0.17, 0.13 ] as const
+
+    expect(wetAlbedo(soil, 1, 0)[0]).toBeLessThan(wetAlbedo(soil, 1, 1)[0])
+  })
+
+  test('the film takes a larger share from a dark surface than from a bright one', () => {
+    const share = (a: number): number => wetAlbedo([ a, a, a ], 1)[0] / a
+
+    expect(share(0.08)).toBeLessThan(share(0.7))
+    expect(share(0.7)).toBeGreaterThan(0.5)
+  })
+
+  test('dry is dry, and the model is the glsl\'s', () => {
+    expect(wetAlbedo([ 0.3, 0.2, 0.1 ], 0)).toEqual([ 0.3, 0.2, 0.1 ])
+    expect(wetFragment('1.0', false)).toContain('wetTrapped')
   })
 })

@@ -2,8 +2,9 @@
  * Rain, after it has landed — on what faces the sky, and on what does not.
  *
  * Two things happen to a surface that has been rained on and they pull in
- * opposite directions: the albedo goes *down*, because a water film traps light
- * that dry grains would have scattered back out, and the specular goes *up*,
+ * opposite directions: the albedo goes *down* and *deeper* ({@link wetAlbedo}:
+ * the grey first-surface scatter goes under the film, and the film traps what
+ * the grain sends back), and the specular goes *up*,
  * because that same film is smoother than anything under it. Doing only the
  * first gives a scape somebody turned the lights down on; doing only the second
  * gives a scape made of plastic.
@@ -44,9 +45,48 @@ export const LEE_DAMP = 0.35
 /** How wet the face between the runs stands, against a run's one. */
 export const FACE_DAMP = 0.45
 
-/** How far a soaked surface's albedo falls, and the roughness its film reaches. */
-export const WET_DARKEN = 0.48
+/** The roughness a soaked bare surface's film reaches. */
 export const WET_ROUGHNESS = 0.28
+
+/**
+ * The grey a dry rough surface scatters off its first facets before any light
+ * has entered the grain, as linear albedo: it is achromatic, so it is what
+ * desaturates a dry colour. Under a film that interface is water's, and its
+ * light leaves as the film's specular (the roughness above), not as albedo.
+ */
+export const SURFACE_SCATTER = 0.04
+
+/** The least share of a dry albedo the body keeps once the scatter is taken out — a near-grey stays a grey, not a black. */
+export const BODY_FLOOR = 0.35
+
+/**
+ * Light that leaves the grain under a film and meets the water's underside is
+ * turned back by total internal reflection past the critical angle: averaged
+ * over the hemisphere that is `1 - (1 - r_e) / n²` at n = 1.33 (Lekner & Dorf
+ * 1988), and every bounce back is another chance for the grain to absorb it. So
+ * a soaked porous surface keeps `A (1 - r) / (1 - r A)` of its body albedo —
+ * which takes more, as a share, from a dark channel than from a bright one, and
+ * is why wet ground is deeper as well as darker.
+ */
+export const FILM_TRAP = 0.45
+
+/**
+ * A surface's albedo soaked through, per channel (linear rgb), 0..1 `wet`, and
+ * `leaf` the plant share: a blade holds the rain as beads, loses only its
+ * sheen and traps nothing; soil, sand, stone and timber take the film and the
+ * trap both. The glsl's twin.
+ */
+export function wetAlbedo (rgb: readonly [number, number, number], wet: number, leaf = 0): [number, number, number] {
+  const w = Math.min(1, Math.max(0, wet))
+  const l = Math.min(1, Math.max(0, leaf))
+
+  return rgb.map(a => {
+    const body    = Math.max(a - SURFACE_SCATTER, a * BODY_FLOOR)
+    const trapped = body * (1 - FILM_TRAP) / (1 - FILM_TRAP * body)
+
+    return a + (trapped + (body - trapped) * l - a) * w
+  }) as [number, number, number]
+}
 
 /**
  * The roughness a soaked *green* surface reaches. Grass, moss and heather hold
@@ -134,7 +174,9 @@ export function wetFragment (lie: string, faces: boolean): string {
     wetLeaf = max(wetLeaf, vColor.a);
   #endif
 
-  diffuseColor.rgb *= 1.0 - ${glsl(WET_DARKEN)} * scapeWet;
+  vec3 wetBody     = max(diffuseColor.rgb - ${glsl(SURFACE_SCATTER)}, diffuseColor.rgb * ${glsl(BODY_FLOOR)});
+  vec3 wetTrapped  = wetBody * ${glsl(1 - FILM_TRAP)} / (1.0 - ${glsl(FILM_TRAP)} * wetBody);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(wetTrapped, wetBody, wetLeaf), clamp(scapeWet, 0.0, 1.0));
   roughnessFactor   = mix(roughnessFactor, mix(${glsl(WET_ROUGHNESS)}, ${glsl(WET_LEAF_ROUGHNESS)}, wetLeaf), scapeWet);
 `
 }

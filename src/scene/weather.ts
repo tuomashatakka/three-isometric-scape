@@ -101,6 +101,20 @@ export function showerAmount (phase: number): number {
  */
 const DRYING = 0.26
 
+/**
+ * How fast a shower films the ground: the soak a fall of `s` leaves is
+ * `1 - (1 - s)^SOAK`. Wetting is minutes and drying is hours — a light shower
+ * darkens a yard almost as far as a downpour does, it only does not run. Linear
+ * in the fall, the default frame's light shower left a sixth of a film under
+ * rain anyone could see falling.
+ */
+export const SOAK = 4
+
+/** The film a fall leaves, 0..1: see {@link SOAK}. */
+export function soakAmount (fall: number): number {
+  return 1 - (1 - Math.min(1, Math.max(0, fall))) ** SOAK
+}
+
 /** How many points of the recent past the drying is resolved at. */
 const DRYING_STEPS = 14
 
@@ -123,7 +137,7 @@ export function wetAmount (phase: number): number {
   for (let step = 0; step <= DRYING_STEPS; step += 1) {
     const age = step / DRYING_STEPS
 
-    wet = Math.max(wet, showerAmount(phase - age * DRYING) * (1 - age))
+    wet = Math.max(wet, soakAmount(showerAmount(phase - age * DRYING)) * (1 - age))
   }
 
   return wet
@@ -255,7 +269,11 @@ export function createWeather (config: LiveConfig): Weather {
       state.fall = showerAmount(wrapped) * weather.rain
       // Hail rides the rain's row: \`weather.hail\` is its share of the shower.
       state.hail = hailAmount(wrapped) * hailChill(sleet) * weather.hail * weather.rain
-      state.wet  = wetAmount(wrapped) * weather.rain * weather.wet * (1 - sleet)
+      // Sleet that lands on bare ground melts into the same film rain leaves;
+      // where the year has laid snow, the season paints it over the wet
+      // (`seasonFragment` runs after the film). Taking the wet off by the
+      // sleet left the default midwinter yard bone dry under a falling shower.
+      state.wet  = wetAmount(wrapped) * weather.rain * weather.wet
 
       return state
     },

@@ -191,7 +191,7 @@ export function createScapeControls (quality: AtmosphereQuality): ControlSection
     },
     {
       group:    'time',
-      title:    'season',
+      title:    'the year & the front',
       controls: [
         // How far the leaves turn is the year's own colour, carried by the
         // clock above: \`season.turn\` is a config leaf for \`--set\` and the url.
@@ -199,20 +199,13 @@ export function createScapeControls (quality: AtmosphereQuality): ControlSection
         // (`winterFreeze`), and the plates standing on the sound follow it;
         // \`pack.cover\` stays a config leaf for \`--set\` and the url.
         toggled('winter · snow, sea ice and floes', range('season.snow', 'how hard', 0, 1, 0.01), 0.85),
-      ],
-    },
-    {
-      group:    'time',
-      title:    'weather',
-      controls: [
         // Hail falls out of the same showers, so it rides this row:
-        // \`weather.hail\` is its share (a config leaf).
+        // \`weather.hail\` is its share (a config leaf). What the rain leaves
+        // is one film on every surface (`wetAlbedo` in runoff.ts). The far
+        // squall and its lightning, and the bow and the halo, are what the
+        // front brings through on its own clock: \`squall.strength\` and
+        // \`rainbow.strength\` are config leaves for \`--set\` and the url.
         toggled('rain & hail · and the wet they leave', range('weather.rain', 'how hard it falls', 0, 1, 0.01, quality.rainDrops > 0 || quality.hailStones > 0), 0.9),
-        // The far squall and its lightning, and the bow and the halo, are
-        // what the front brings through on its own clock — the front's
-        // scrubber walks them in and out, and the bow already needs the rain's
-        // drops. \`squall.strength\` and \`rainbow.strength\` are config
-        // leaves for \`--set\` and the url, defaults unchanged.
       ],
     },
     {
