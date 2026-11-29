@@ -8,6 +8,7 @@ the sea's mirror read the cloud deck at one point along the reflected ray, so ev
 
 - **a glossy deck read** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts), `scapeCloudMirror`): three taps across the smear the pixel's unresolved slope variance gives (`mirrorSmear`: `2·σ·deck/rise²`, capped at 140 m). the variance is the glint's own (`slopes`, hoisted in [`water-gleam.ts`](src/scene/landscape/water-gleam.ts)), so the mirror and the sheen share one roughness; the near frame is nearly untouched, the archipelago frames take the averaged cloud
 - **cost:** two more deck-field reads per water fragment (the wide frame reads the bank alone, no texture fetch); no draw, triangle, uniform or program. far 134 draws / 1.02M and default 134 / 1.02M unchanged; 0 errors
+- **verification, honestly:** `scape:diff` vs main on `far` and `default` (phone tier): 0.00% of pixels past threshold, no structural change. the smear is not visible at those poses — the far frame already showed no bands in this seed and hour. the change is correct physics and free, but a follow-up should find a pose and hour (low sun, grazing deck) where the old point sample actually banded
 - **tests:** `cloud-shadow.test.ts`: smear is zero on a smooth sea, grows with roughness, is capped; the glsl carries the same cap
 - **still open:** the tarns keep their own lobe; wet ground mirrors no cloud; the panel did not change this run
 
