@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the sea averages its folds — a glossy mirror, so the deck's image smears along the ray instead of ruling bands
+
+the sea's mirror read the cloud deck at one point along the reflected ray, so every swell fold inside a wide-frame pixel flipped the cloud image and the `far` frame carried reflection bands.
+
+- **a glossy deck read** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts), `scapeCloudMirror`): three taps across the smear the pixel's unresolved slope variance gives (`mirrorSmear`: `2·σ·deck/rise²`, capped at 140 m). the variance is the glint's own (`slopes`, hoisted in [`water-gleam.ts`](src/scene/landscape/water-gleam.ts)), so the mirror and the sheen share one roughness; the near frame is nearly untouched, the archipelago frames take the averaged cloud
+- **cost:** two more deck-field reads per water fragment (the wide frame reads the bank alone, no texture fetch); no draw, triangle, uniform or program. far 134 draws / 1.02M and default 134 / 1.02M unchanged; 0 errors
+- **tests:** `cloud-shadow.test.ts`: smear is zero on a smooth sea, grows with roughness, is capped; the glsl carries the same cap
+- **still open:** the tarns keep their own lobe; wet ground mirrors no cloud; the panel did not change this run
+
 ## the rain soaks into the land — one wet-albedo model, so a shower deepens every colour instead of dimming it, and one panel section fewer
 
 the opening frame is a midwinter shower, and its yard stood dry: `weather.wet` at 0 and at 1 printed the same `near` frame, because the weather took the film off by the sleet share. where the film did land it was a flat ×0.52, plus a second darkening in the sward and the gravel.
