@@ -267,7 +267,9 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
     float rise   = max(skyRay.y, ${MIRROR_RISE_FLOOR.toFixed(2)});
     vec3 sky     = mix(uSkyHorizon, uSkyTop, pow(min(rise, 1.0), mix(0.75, 0.45, seaChop)));
     vec3 deckRay = (vec4(reflect(-viewDir, deckNormal), 0.0) * viewMatrix).xyz;
-    float deck   = scapeCloudMirror(vWaterGround, deckRay);
+    float wide   = smoothstep(${GLINT_RESOLVED[0].toFixed(1)}, ${GLINT_RESOLVED[1].toFixed(1)}, scapeFrameMetres());
+    float slopes = mix(${GLINT_SLICK.toFixed(3)}, ${GLINT_CHOP.toFixed(3)}, seaChop) * mix(${GLINT_NEAR_SHARE.toFixed(2)}, 1.0, wide);
+    float deck   = scapeCloudMirror(vWaterGround, deckRay, slopes);
     float bright = dot(uSkyHorizon, vec3(0.2126, 0.7152, 0.0722));
     vec3 base    = vec3(bright) * ${MIRROR_CLOUD_BASE.toFixed(2)} + uSunColor * ${MIRROR_CLOUD_LIT.toFixed(2)} * max(uSunDir.y, 0.0);
     sky          = mix(sky, base, deck) * swellShade;
@@ -290,13 +292,11 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
       // the rotation alone); uSunDir is world space.
       vec3 sunView = normalize(mat3(viewMatrix) * uSunDir);
       vec3 halfVec = normalize(viewDir + sunView);
-      float wide   = smoothstep(${GLINT_RESOLVED[0].toFixed(1)}, ${GLINT_RESOLVED[1].toFixed(1)}, scapeFrameMetres());
       // The swell's facets are resolved geometry, but its trains are regular:
       // a lobe tight on them rules the wide sheen into stripes. From the
       // archipelago most of the swell's tilt goes into the spread instead.
       vec3 glintNormal = normalize(mix(normalize(normal), deckNormal, wide * ${GLINT_SWELL_SPREAD.toFixed(2)}));
       float cosH   = max(dot(glintNormal, halfVec), 1e-3);
-      float slopes = mix(${GLINT_SLICK.toFixed(3)}, ${GLINT_CHOP.toFixed(3)}, seaChop) * mix(${GLINT_NEAR_SHARE.toFixed(2)}, 1.0, wide);
       float c2     = cosH * cosH;
       float facets = exp((c2 - 1.0) / (c2 * slopes)) / (3.14159 * slopes * c2 * c2);
       float fH     = 0.02 + 0.98 * pow(1.0 - max(dot(viewDir, halfVec), 0.0), 5.0);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
-import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, MIRROR_SMEAR_MAX, mirrorSmear, shadeAmount, shadowThrow } from './cloud-shadow.ts'
 import { SCAPE_CONFIG } from './config.ts'
 import { KEY_FLOOR } from './daylight.ts'
 import { FRONT_VEIL, frontVeil } from './exposure.ts'
@@ -217,6 +217,18 @@ describe('and which lakes take it', () => {
     )
 
     expect(held).toHaveLength(1)
-    expect(gleam).toContain('scapeCloudMirror(vWaterGround, deckRay)')
+    expect(gleam).toContain('scapeCloudMirror(vWaterGround, deckRay, slopes)')
+  })
+})
+
+describe('the glossy mirror', () => {
+  test('a smooth sea smears nothing and a rough one smears more, capped', () => {
+    expect(mirrorSmear(0, 0.5)).toBe(0)
+    expect(mirrorSmear(0.04, 0.5)).toBeGreaterThan(mirrorSmear(0.012, 0.5))
+    expect(mirrorSmear(0.04, 0.06)).toBe(MIRROR_SMEAR_MAX)
+  })
+
+  test('the glsl caps at the same figure', () => {
+    expect(CLOUD_SHADOW_GLSL).toContain(`min(${MIRROR_SMEAR_MAX.toFixed(1)}`)
   })
 })

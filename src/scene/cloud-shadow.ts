@@ -244,6 +244,21 @@ export function mirrorReach (rise: number): number {
   return MIRROR_DECK / Math.max(rise, MIRROR_RISE_FLOOR)
 }
 
+/** The most a glossy read smears the cloud's image along the ray, in metres: past it the deck is its own mean. */
+export const MIRROR_SMEAR_MAX = 140
+
+/**
+ * How far a rough sea smears a cloud's image, in metres along the reflected
+ * ray. A facet tilted by a slope \`s\` drags the image \`2 * s * reach / rise\`;
+ * the pixel averages the slopes it cannot resolve, whose spread is the root of
+ * their variance — the glsl's twin.
+ */
+export function mirrorSmear (variance: number, rise: number): number {
+  const r = Math.max(rise, MIRROR_RISE_FLOOR)
+
+  return Math.min(MIRROR_SMEAR_MAX, 2 * Math.sqrt(Math.max(variance, 0)) * MIRROR_DECK / (r * r))
+}
+
 /**
  * The lookup, declared once and compiled into four programs.
  *
@@ -316,9 +331,15 @@ ${FRAME_GLSL}
   // The cloud a mirror at \`ground\` sees along the world-space ray \`ray\`:
   // the ray followed up to the deck and the cover read where it arrives, so a
   // cloud's image lies displaced from its shadow the way a mirror displaces it.
-  float scapeCloudMirror (vec2 ground, vec3 ray) {
-    float rise = max(ray.y, ${MIRROR_RISE_FLOOR.toFixed(2)});
-    return scapeCloudCover(ground + ray.xz * (${MIRROR_DECK.toFixed(1)} / rise) + uCloudThrow);
+  // A glossy read: the slopes the pixel cannot resolve (\`variance\`) smear the
+  // image along the ray, so the cover is three taps across that smear — the
+  // swell's folds average inside the pixel instead of ruling bands in it.
+  float scapeCloudMirror (vec2 ground, vec3 ray, float variance) {
+    float rise  = max(ray.y, ${MIRROR_RISE_FLOOR.toFixed(2)});
+    vec2 at     = ground + ray.xz * (${MIRROR_DECK.toFixed(1)} / rise) + uCloudThrow;
+    vec2 along  = normalize(ray.xz + vec2(1e-4, 0.0));
+    vec2 smear  = along * min(${MIRROR_SMEAR_MAX.toFixed(1)}, 2.0 * sqrt(variance) * ${MIRROR_DECK.toFixed(1)} / (rise * rise));
+    return (scapeCloudCover(at - smear) + scapeCloudCover(at) + scapeCloudCover(at + smear)) / 3.0;
   }
 `
 
