@@ -1,7 +1,7 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import type { IUniform, OrthographicCamera, Texture } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
-import { CLOUD_CUT, CLOUD_SHADOW_GLSL } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_SHADOW_GLSL, skyCover } from './cloud-shadow.ts'
 import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
@@ -288,7 +288,7 @@ export function createCloudLayer ({ camera, config, daylight, shadow, billows }:
 
     update (_state) {
       const reveal = deckReveal(deckViewSize(camera, config), config().camera)
-      const cover  = config().atmosphere.cloudCover
+      const cover  = skyCover(config().atmosphere.cloudCover, config().weather.rain)
       const alpha  = deckAlpha(1, cover, reveal)
 
       mesh.visible = alpha > 0.01

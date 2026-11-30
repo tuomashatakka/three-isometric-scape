@@ -18,7 +18,8 @@ import type {
 import { defineModule } from 'threejs-scene'
 import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
-import { airHaze, groundFogAmount, hazeExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
+import { skyCover } from './cloud-shadow.ts'
+import { airHaze, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundBounce } from './ground-bounce.ts'
@@ -435,7 +436,11 @@ export function createAtmosphereLayer ({
       Math.sin(elapsed * 0.041) * 0.6 +
       Math.sin(elapsed * 0.017) * 0.4
     ) * config().atmosphere.fogBreath
-    const extinction = hazeExtinction(airHaze(config().atmosphere.fogDensity, config().atmosphere.mistAmount), breath, MAX_FOG)
+    const haze       = hazeExtinction(airHaze(config().atmosphere.fogDensity, config().atmosphere.mistAmount), breath, MAX_FOG)
+    // A shower closes the distance: the fall's extinction adds to the haze's
+    // (`showerExtinction`), so a squall takes the far shore and a snow shower
+    // the next island, while the yard, metres from its eye, stays clear.
+    const extinction = weather ? showerExtinction(haze, weather.fall, weather.sleet, weather.hail) : haze
 
     // `near` is not a distance here: the aerial chunk reads it as the ground
     // fog's optical depth with the night bank in its fraction, and the clear
@@ -455,7 +460,7 @@ export function createAtmosphereLayer ({
     // The front veils the key and scatters part of it into the sky
     // (`exposure.ts`): a squall falls through grey light, not through sun.
     // The deck's shade blocks only the sun the front has left (`shadeAmount`).
-    const shade = config().atmosphere.cloudCover * config().atmosphere.cloudShadow * (1 - veil)
+    const shade = skyCover(config().atmosphere.cloudCover, config().weather.rain) * config().atmosphere.cloudShadow * (1 - veil)
     rig.sun.color.copy(sky.sun)
     rig.sun.intensity = sky.sunStrength * (1 - veil)
     // What is left of the key under the front is scattered forward through

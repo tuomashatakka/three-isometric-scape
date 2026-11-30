@@ -2,6 +2,16 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## a shower closes the distance — the fall thickens the air, and the sky's cloud row is the front's
+
+a squall greyed the light and dropped its marks, and the far shore stayed as sharp as a dry noon: the haze's extinction length never knew it was raining.
+
+- **a measured fall extinction** ([`aerial.ts`](src/scene/aerial.ts), `fallExtinction` / `showerExtinction`): rain `0.36 R^0.63`/km and snow `3.9 S^0.8`/km through Koschmieder, added to the haze as rates in `fogFar` — every fogged program, every tier. the opening sleet takes the extinction length 1001 m → 491 m; phone `default` luma 89 → 96, `far` 94 → 104; `near` (a 12 m eye) is clear
+- **the panel: one row fewer.** cloud cover follows the rain (`skyCover`, [`cloud-shadow.ts`](src/scene/cloud-shadow.ts)): *sky clouds* folds into *the front · cloud, rain, hail, the wet and the veil*, now on every tier. the authored rain leaves the authored cover exactly where it was; `scape:map` reads the drawn cover
+- **cost:** no draw, triangle, texture, uniform or program. phone near 84 / 0.94M, default 134 / 1.02M, far 113 / 1.45M; desktop default 150 / 2.50M; 0 errors
+- **tests:** `shower-air.test.ts`: dry takes nothing, rain sees kilometres and snow hundreds of metres, heavier is thicker, the shortest length packs; the authored rain keeps the authored cover
+- **still open:** the fall shares the air's blue-weighted spectrum; the veil is global, not the squall's cell
+
 ## the sea averages its folds — a glossy mirror, so the deck's image smears along the ray instead of ruling bands
 
 the sea's mirror read the cloud deck at one point along the reflected ray, so every swell fold inside a wide-frame pixel flipped the cloud image and the `far` frame carried reflection bands.

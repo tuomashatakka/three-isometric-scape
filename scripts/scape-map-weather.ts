@@ -1,5 +1,5 @@
 import { weatherBankTile, skyRepeats } from '../src/scene/weather-bank.ts'
-import { shadeAmount, shadowThrow } from '../src/scene/cloud-shadow.ts'
+import { shadeAmount, shadowThrow, skyCover } from '../src/scene/cloud-shadow.ts'
 import {
   KEY_FLOOR,
   darkAmount,
@@ -575,15 +575,16 @@ const COMPASS = 180 / Math.PI
  * only the ratio.
  */
 export function shadeStats (config: ScapeConfig): WeatherStats['shade'] {
-  const { latitude, axialTilt, time, moonStrength, azimuth }              = config.daylight
-  const { cloudShadow, cloudCover, cloudHeight, weatherBank, cloudScale } = config.atmosphere
-  const bankTile                                                          = weatherBankTile(config.archipelago.worldSize)
-  const world                                                             = config.archipelago.worldSize
-  const year                                                              = config.season.time
-  const sun                                                               = sunHeight(time, year, latitude, axialTilt)
-  const place                                                             = moonPlace(time, year, latitude, axialTilt)
-  const day                                                               = dayAmount(sun)
-  const lunar                                                             = moonAmount(place.height, moonPhase(year), darkAmount(sun)) *
+  const { latitude, axialTilt, time, moonStrength, azimuth }  = config.daylight
+  const { cloudShadow, cloudHeight, weatherBank, cloudScale } = config.atmosphere
+  const cloudCover                                            = skyCover(config.atmosphere.cloudCover, config.weather.rain)
+  const bankTile                                              = weatherBankTile(config.archipelago.worldSize)
+  const world                                                 = config.archipelago.worldSize
+  const year                                                  = config.season.time
+  const sun                                                   = sunHeight(time, year, latitude, axialTilt)
+  const place                                                 = moonPlace(time, year, latitude, axialTilt)
+  const day                                                   = dayAmount(sun)
+  const lunar                                                 = moonAmount(place.height, moonPhase(year), darkAmount(sun)) *
     moonStrength
 
   const key     = keyPlace(
@@ -636,7 +637,8 @@ export function shadeStats (config: ScapeConfig): WeatherStats['shade'] {
  */
 export function shaftStats (config: ScapeConfig): WeatherStats['shafts'] {
   const { latitude, axialTilt, time, azimuth } = config.daylight
-  const { cloudCover, cloudHeight }            = config.atmosphere
+  const { cloudHeight }                        = config.atmosphere
+  const cloudCover                             = skyCover(config.atmosphere.cloudCover, config.weather.rain)
   const { strength, reach }                    = config.shafts
   const year                                   = config.season.time
   const sun                                    = sunHeight(time, year, latitude, axialTilt)

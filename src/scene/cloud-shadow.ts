@@ -13,6 +13,33 @@ import { frontVeil } from './exposure.ts'
 
 
 /**
+ * The rain at which the deck's cover is exactly `atmosphere.cloudCover`: the
+ * opening config's.
+ */
+export const COVER_RAIN = 0.9
+
+/** The share of the authored cover a sky keeps with no front at all: fair-weather cumulus. */
+export const FAIR_COVER = 0.4
+
+/**
+ * How much of the sky the deck covers, given its authored cover and how hard
+ * the front rains.
+ *
+ * The cover and the rain were two rows, and they are one weather — a front that
+ * rains hard comes under a closed sky, and a dry week is broken cumulus — so the
+ * rain row turns both, the way the mist row turns the haze (`airHaze`):
+ * {@link FAIR_COVER} of the cover with no rain, the authored cover at
+ * {@link COVER_RAIN}, and a touch more past it. `atmosphere.cloudCover` stays a
+ * config leaf for `--set` and the url.
+ */
+export function skyCover (cover: number, rain: number): number {
+  const share = FAIR_COVER + (1 - FAIR_COVER) * Math.max(0, rain) / COVER_RAIN
+
+  return Math.min(1, Math.max(0, cover * share))
+}
+
+
+/**
  * The shadow the deck overhead lays on everything under it.
  *
  * It used to live inside `props/material.ts`, as four uniforms and two lines of
@@ -394,10 +421,10 @@ export function createCloudShadow (
     state,
 
     update (wind, fall = 0) {
-      const { atmosphere } = config()
-      const sky            = daylight.sample(config().daylight.time, config().season.time)
-      const tile           = 1 / Math.max(1, atmosphere.cloudScale)
-      const bankTile       = weatherBankTile(config().archipelago.worldSize)
+      const { atmosphere, weather: { rain: weatherRain }} = config()
+      const sky                                           = daylight.sample(config().daylight.time, config().season.time)
+      const tile                                          = 1 / Math.max(1, atmosphere.cloudScale)
+      const bankTile                                      = weatherBankTile(config().archipelago.worldSize)
 
       shadowThrow(
         sky.direction.x,
@@ -436,13 +463,13 @@ export function createCloudShadow (
       scale.value     = tile
       strength.value  = shadeAmount(
         atmosphere.cloudShadow,
-        atmosphere.cloudCover,
+        skyCover(atmosphere.cloudCover, weatherRain),
         sky.day,
         sky.moon,
         frontVeil(fall),
       )
 
-      cover.value = Math.min(1, Math.max(0, atmosphere.cloudCover))
+      cover.value = skyCover(atmosphere.cloudCover, weatherRain)
       throwBy.value.set(throwAt.x, throwAt.z)
 
       state.shade   = strength.value

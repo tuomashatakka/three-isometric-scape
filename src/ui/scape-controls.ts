@@ -205,17 +205,17 @@ export function createScapeControls (quality: AtmosphereQuality): ControlSection
         // squall and its lightning, and the bow and the halo, are what the
         // front brings through on its own clock: \`squall.strength\` and
         // \`rainbow.strength\` are config leaves for \`--set\` and the url.
-        toggled('rain & hail · and the wet they leave', range('weather.rain', 'how hard it falls', 0, 1, 0.01, quality.rainDrops > 0 || quality.hailStones > 0), 0.9),
+        // One weather: the deck closes with the rain (`skyCover` in
+        // cloud-shadow.ts) and the shower closes the distance
+        // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
+        // \`atmosphere.cloudShadow\` are config leaves for \`--set\` and the url.
+        toggled('the front · cloud, rain, hail, the wet and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9),
       ],
     },
     {
       group:    'air',
       title:    'sky & mist',
       controls: [
-        // The cover is in the shadow's own product, so one row is the deck and
-        // the dapple both: \`atmosphere.cloudShadow\` — how dark a cloud's
-        // shadow is, which is the light's physics — is a config leaf only.
-        toggled('sky clouds · deck and its shadow', range('atmosphere.cloudCover', 'cover', 0, 1, 0.01), 0.62),
         // One air: the haze rides the mist (`airHaze` in aerial.ts), so a damp
         // day is hazy as well as misty — \`atmosphere.fogDensity\` is a config
         // leaf. The mist lies on whichever surface it meets: the land, and the
