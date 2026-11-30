@@ -38,7 +38,7 @@ describe('the shelf', () => {
   })
 
   test('is broad off one shore and steep-to off another', () => {
-    const widths = Array.from({ length: 400 }, (_, i) => shelfWidth((i % 20) * 77, Math.floor(i / 20) * 77, SCAPE_CONFIG.seed))
+    const widths = Array.from({ length: 400 }, (_, i) => shelfWidth(i % 20 * 77, Math.floor(i / 20) * 77, SCAPE_CONFIG.seed))
 
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(SHELF_WIDTH[0])
     expect(Math.max(...widths)).toBeLessThanOrEqual(SHELF_WIDTH[1])

@@ -87,6 +87,7 @@ export function shelveDepth (depth: Float32Array, size: number, span: number, ma
   const relax = (slot: number, column: number, row: number, cost: number): void => {
     if (column < 0 || column >= size || row < 0 || row >= size)
       return
+
     const through = reach[row * size + column] + cost
 
     if (through < reach[slot])
@@ -123,6 +124,7 @@ export function shelveDepth (depth: Float32Array, size: number, span: number, ma
         shelved[slot] = depth[slot]
         continue
       }
+
       const width = shelfWidth(-span / 2 + column * step, -span / 2 + row * step, seed)
 
       shelved[slot] = Math.min(depth[slot], shelfDepth(distance, width, maxDepth) / maxDepth)
