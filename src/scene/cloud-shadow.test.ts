@@ -147,7 +147,7 @@ describe('the lookup itself', () => {
     expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudField(ground)')
     expect(deck).toContain('CLOUD_SHADOW_GLSL')
     expect(deck).toContain('scapeCloudRaw(at)')
-    expect(deck).toContain("import { CLOUD_CUT, CLOUD_SHADOW_GLSL } from './cloud-shadow.ts'")
+    expect(deck).toMatch(/import \{ CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)
     expect(deck).not.toMatch(/CLOUD_CUT\s*=/)
   })
 

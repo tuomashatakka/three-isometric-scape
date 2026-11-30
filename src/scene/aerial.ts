@@ -243,6 +243,56 @@ export function hazeExtinction (density: number, breath = 1, maxDensity = 0.94):
   return THICK_EXTINCTION + (CLEAR_EXTINCTION - THICK_EXTINCTION) * open
 }
 
+/**
+ * The shower's own extinction, per metre.
+ *
+ * The haze was the only thing between the far shore and the eye, so a squall
+ * crossing the sound left the far coast exactly as sharp as a dry noon did —
+ * the marks fell, the light greyed, and the distance did not close. Falling
+ * water is the densest thing a coastal sky ever puts in the air: a moderate
+ * shower takes the visibility to a few kilometres and wet snow to a few hundred
+ * metres, which is the frame from the yard to the next island.
+ *
+ * Two measured power laws, in the rate the fall is coming down at
+ * ({@link FALL_RATE} millimetres an hour at a full fall), through Koschmieder's
+ * `V = 3.912 / σ`:
+ *
+ * - **rain** — `σ = 0.36 R^0.63` per km: 4 mm/h sees ~4.5 km, 16 mm/h ~1.9 km
+ *   (the shape of Atlas's and of the WMO's tabled visibilities in rain).
+ * - **snow** — `σ = 3.9 S^0.8` per km in its water-equivalent rate, which is a
+ *   quarter of the rain's at the same fall: a flake has thirty times a drop's
+ *   cross-section per gram of water, so a moderate fall of snow sees ~1 km.
+ *
+ * Hail is a second fall out of the same cloud (`weather.ts`) and is counted as
+ * rain: its stones are few and large. All of it is grey — drops and flakes are
+ * far larger than a wavelength — and it is laid on the same height-thinned
+ * column as the haze, which under-counts it over the deck but keeps the yard,
+ * metres from its eye, clear inside a downpour, as the eye is.
+ */
+export const FALL_RATE = 8
+
+/** Water-equivalent rate of snow per rate of rain at the same fall. */
+export const SNOW_WATER = 0.25
+
+/** Extinction of a fall (0..1, `weather.fall`) that is `sleet` frozen (0..1), with `hail` (0..1) beside it — per metre. */
+export function fallExtinction (fall: number, sleet: number, hail = 0): number {
+  const rate   = Math.max(0, fall) * FALL_RATE
+  const frozen = Math.min(1, Math.max(0, sleet))
+  const rain   = 0.36 * (rate * (1 - frozen) + Math.max(0, hail) * FALL_RATE) ** 0.63
+  const snow   = 3.9 * (rate * frozen * SNOW_WATER) ** 0.8
+
+  return (rain + snow) / 1000
+}
+
+/**
+ * The extinction length of the air with a shower in it: the haze's length and
+ * the fall's coefficient add as rates, so a dry day returns the haze untouched
+ * and a fall can only shorten it.
+ */
+export function showerExtinction (haze: number, fall: number, sleet: number, hail = 0): number {
+  return 1 / (1 / Math.max(1, haze) + fallExtinction(fall, sleet, hail))
+}
+
 type Point = readonly [number, number, number]
 
 /**

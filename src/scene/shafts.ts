@@ -9,7 +9,7 @@ import {
   Vector2,
 } from 'three'
 import { defineModule } from 'threejs-scene'
-import { CLOUD_CUT, CLOUD_EDGE, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_EDGE, shadowThrow, skyCover } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { glareAmount } from './film.ts'
@@ -482,10 +482,10 @@ export function createShaftsLayer ({
     },
 
     update () {
-      const { atmosphere, camera, look, shafts, terrain } = config()
+      const { atmosphere, camera, look, shafts, terrain, weather } = config()
       // The deck's rays are glare in the air: `shafts.strength` is their share
       // of the glare (`glareAmount`), so the camera row turns the bloom and the rays together.
-      const amount = shaftAmount(shafts.strength * glareAmount(look), atmosphere.cloudCover, daylight.day) * shaftFade(camera.viewSize)
+      const amount = shaftAmount(shafts.strength * glareAmount(look), skyCover(atmosphere.cloudCover, weather.rain), daylight.day) * shaftFade(camera.viewSize)
 
       mesh.visible = amount > VISIBLE_AT
 
