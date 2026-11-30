@@ -745,6 +745,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `carters.ts` | every cart being worked in one dynamic `InstancedMesh`, told the time rather than a delta |
 | `water.ts` | baked bathymetry, swell, foam, glitter, winter ice and shader boat wakes |
 | `swell.ts` | the shape of the sea — the deep-water dispersion, the fan of three trains the wind turns, green's law on the mask's own depth, the integrated clock `water.waveSpeed` drives, and the glsl both stages share |
+| `shelf.ts` | the shelf every island stands on: a chamfer distance from the shallows on the shore mask's depth grid, a width field 30–210 m; only ever shallower (`shelveDepth`) |
 | `water-body.ts` | the water's own colour: the wet bed seen through beer–lambert absorption, against `deepWater`; water's 2 % reflectance |
 | `water-caustics.ts` | the net the sun draws on the bottom of the shallows, and how bright it is today |
 | `water-caps.ts` | the white the open sound puts on when it blows, the wind curve under it, and the lee that is spared |
@@ -762,6 +763,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `dressing-enclosures.ts` | the walled ground: the pasture wall, the churchyard wall and its graves, the plot fences |
 | `dressing.ts` | placement, hero merge, instanced scatter |
 | `littoral.test.ts` | the tidal band on the guard: the sampler lands on rock, the two zones do not overlap, and both reach every rock |
+| `shelf.test.ts` | the shelf only makes water shallower and never dry, rings the islands (shallow share of the sea from under 3 % to over twice that), varies in width, and is deterministic |
 | `water-body.test.ts` | the shallows lose red first, the body is monotonic in depth, water's f0 is 2 %, and three still spells the view direction the eye replaces |
 | `water-caustics.test.ts` | the net is a daylight effect: nothing under the horizon, nothing in the polar night, a ramp rather than a step, and rain dims it without putting it out |
 | `beck.test.ts` | the sheet never runs uphill, lies flat across the channel, opens out with it, stops at the tideline, and locks after the sea does |
