@@ -2,6 +2,7 @@ import { DataTexture, LinearFilter, RGBAFormat } from 'three'
 import type { ScapeConfig } from '../config.ts'
 import type { HeightField } from './height.ts'
 import { surveyRoosts } from './roost.ts'
+import { shelveDepth } from './shelf.ts'
 import { hypot } from '../hypot.ts'
 
 
@@ -9,7 +10,8 @@ import { hypot } from '../hypot.ts'
  * The bathymetry the lake is shaded from, the direction the sea lies in, and
  * where the tide has to hurry to get through.
  *
- * One map, three facts. `r` is how deep the water is, which is what the depth
+ * One map, three facts. `r` is how deep the water is — over the shelf the
+ * island stands on (`shelf.ts`), not the field's bathtub — which is what the depth
  * tint, the alpha ramp, the ice front and the foam trim have always read. `g`
  * and `b` are the **seaward direction** at that point — a unit vector in the
  * ground plane pointing from the bank out toward open water. `a` is **how tight
@@ -135,8 +137,9 @@ export function bakeShoreData (
   span:   number,
   size:   number = SHORE_RESOLUTION,
 ): Uint8Array {
-  const depth = bakeDepthGrid(config, field, span, size)
-  const roost = surveyRoosts(depth, size, span, config.roost).field
+  const plan  = bakeDepthGrid(config, field, span, size)
+  const roost = surveyRoosts(plan, size, span, config.roost).field
+  const depth = shelveDepth(plan, size, span, MAX_DEPTH, config.seed)
   const data  = new Uint8Array(size * size * 4)
   const at    = (column: number, row: number): number =>
     depth[Math.min(size - 1, Math.max(0, row)) * size + Math.min(size - 1, Math.max(0, column))]

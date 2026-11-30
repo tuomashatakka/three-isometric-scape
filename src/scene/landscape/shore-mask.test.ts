@@ -75,7 +75,8 @@ describe('the shore mask', () => {
     // The cone crosses the waterline at r = 80.6 m; ten metres out from there
     // the ground is 0.9 m further down, which is 0.28 of the 3.2 m reach.
     const near = readAt(data, 91, 0)
-    const far  = readAt(data, 200, 0)
+    // The corner is 178 m off the shallows: past the shelf the width field lays there.
+    const far  = readAt(data, 190, 190)
 
     expect(near.depth * MAX_DEPTH).toBeCloseTo(0.94, 1)
     expect(far.depth).toBe(1)
@@ -108,7 +109,9 @@ describe('the shore mask', () => {
     // Past the reach the depth is clamped flat, so the difference is zero and
     // the vector decodes to nothing. That is what fades the surf out to sea
     // rather than leaving it pointing at whichever way the noise last leaned.
-    const { seaward } = readAt(data, 180, 0)
+    // Past the shelf, that is (`shelf.ts`): the corner is 178 m off the shallows,
+    // beyond the width the field lays at that bearing.
+    const { seaward } = readAt(data, 190, 190)
 
     expect(Math.hypot(seaward[0], seaward[1])).toBeLessThan(0.02)
   })

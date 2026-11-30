@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the islands stand on their shelves — the sea gets a floor, and the body finally sees it
+
+the height field is islands on a bathtub: past every coast the bed fell from -1 m to the flat -10.3 m floor in one survey cell, so the water body (beer–lambert through coastal water) only ever saw deep water, and the wide frames' islands read as stickers on a blue-grey plate.
+
+- **a shelf under every island** ([`landscape/shelf.ts`](src/scene/landscape/shelf.ts)): a two-pass chamfer distance from the shallows on the shore mask's depth grid, 0.9 m at the coast to the mask's saturation a shelf's width out; the width a world field from 30 m (steep-to) to 210 m (a planed bank), the profile convex so a bank runs shallow and breaks at its edge. it only makes water shallower, never dry. the body, the surf band, the first freeze and the caustics read it as one bed; the roost and the shelter keep the raw plan
+- **the panel: one row fewer.** *wildlife · gulls aloft, seals ashore* is retired — `birds.flight` (and `haulout.ashore` as its share) is a config leaf for `--set` and the url; the section is *lamps*
+- **cost:** one chamfer pass over the mask grid at build (384² on the phone); no draw, triangle, texture, uniform or program. phone default 134 / 1.02M, near 84 / 0.94M, unchanged; 0 errors
+- **verification:** `scape:diff` vs main (phone): `noon` CHANGED (1.99%, max block 45% — turquoise shelves round every island and skerry), `default` 0.15%, `far` 0.06%, `winter` 0.05%, `near`/`night` 0%; no structural change. the overcast frames take the ring under the deck's mirror, so it reads mostly in sun and at mid zoom
+- **tests:** `shelf.test.ts`: shallower never dry, the shallow share of the sea grows past twice, the width varies, deterministic; `shore-mask.test.ts` reads its far points past the shelf
+- **still open:** over the shelf the swell stands up into pale comet streaks downwind of the skerries (the shoal gain reading the new depth); the bed is the beach sand everywhere (a rock shelf would be darker, kelp darker still); the shelf is optical only — the terrain still draws the bathtub where the water is clear enough to see it
+
 ## a shower closes the distance — the fall thickens the air, and the sky's cloud row is the front's
 
 a squall greyed the light and dropped its marks, and the far shore stayed as sharp as a dry noon: the haze's extinction length never knew it was raining.

@@ -249,11 +249,11 @@ export function createScapeControls (quality: AtmosphereQuality): ControlSection
     },
     {
       group:    'ground & water',
-      title:    'life on the coast',
+      title:    'lamps',
       controls: [
-        // One row for the colonies: the gulls aloft, and the seals hauled out
-        // as a share of it (\`haulout.ashore\`, a config leaf).
-        toggled('wildlife · gulls aloft, seals ashore', range('birds.flight', 'life', 0, 1, 0.01, quality.birdCount > 0 || quality.sealCount > 0), 0.85),
+        // The colonies are the place's life, not a look anyone turns: the gulls
+        // aloft (\`birds.flight\`) and the seals hauled out as a share of
+        // them (\`haulout.ashore\`) are config leaves for \`--set\` and the url.
         // One row for every household and every lamp: the far coast's glow, the
         // cursor's lantern (\`cursorLight.intensity\`), the coastal light
         // (\`beacon.lamp\`) and the chimneys (\`hearth.smoke\`) are shares of
