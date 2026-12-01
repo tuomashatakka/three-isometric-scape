@@ -23,7 +23,7 @@ import { airHaze, groundFogAmount, hazeExtinction, showerExtinction, installAeri
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundBounce } from './ground-bounce.ts'
-import { gradeAmount, installDirectFilm, packExposure } from './film.ts'
+import { gradeAmount, installDirectFilm, mesopic, nightAmount, packExposure } from './film.ts'
 import { installSkyLight } from './sky-light.ts'
 import { landmassTerrain } from './config.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
@@ -272,7 +272,9 @@ export function createAtmosphereLayer ({
 
   function expose (renderer: WebGLRenderer, next: number): void {
     exposure                     = next
-    renderer.toneMappingExposure = directFilm ? packExposure(next, gradeAmount(config().look), config().look.lens) : next
+    renderer.toneMappingExposure = directFilm
+      ? packExposure(next, gradeAmount(config().look), config().look.lens, nightAmount(sky.day))
+      : next
   }
 
   // `sky` is the live state object, and `direction` is its vector — both are
@@ -407,6 +409,14 @@ export function createAtmosphereLayer ({
     }
 
     fog.color.copy(horizon)
+
+    // three mixes the fog in *after* the tone-mapping stage, so on the direct
+    // path the air never passes through the film's eye: it is seen here
+    // instead, once a frame. A chain sees it in the lens, with the surface.
+    if (directFilm) {
+      const seen = mesopic([ fog.color.r, fog.color.g, fog.color.b ], nightAmount(sky.day) * gradeAmount(config().look))
+      fog.color.setRGB(seen[0], seen[1], seen[2])
+    }
     paintSky()
   }
 

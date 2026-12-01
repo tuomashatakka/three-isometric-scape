@@ -300,7 +300,7 @@ src/
     ├── shore-lights.ts             the far coast's lit windows, as one camera-facing points draw
     ├── sky-light.ts                the sky as a light: a horizon band and an aspect in the hemisphere term every program evaluates
     ├── ground-bounce.ts            the hemisphere's floor: turf or snow under the sun and sky that reach it
-    ├── film.ts                     the grade as one function: in the lens with a chain, in the materials' tone mapping without
+    ├── film.ts                     the eye and the grade as one function: in the lens with a chain, in the materials' tone mapping without
     ├── mist.ts                     the upright mist slices (the ground mist and the sea smoke are terms in aerial.ts)
     ├── haar.ts                     the night fog bank: the four gates that make one, and the column the fog chunk draws
     ├── shafts.ts                   the daylight in the gaps of that deck: one stack, one draw, one cloud map
@@ -903,6 +903,16 @@ the lookup was only ever a closed-form function baked into a cube. [`film.ts`](s
 **one curve.** the frame used to be developed twice: a display-space s-curve "stock" (square root, contrast about half, squared back, a teal cast, a lifted black) and then ACES on top. two toes and two shoulders in series crushed every wall in shade to the same charcoal and drained the turf to grey — on the phone `near` frame the chapel's shaded weatherboard printed at 53 of 255 and the falu-red barn at 81/67/66, a red no one would call red. the curve is AgX alone now, on both paths (`renderer.toneMapping` with a chain, `CustomToneMapping` without), and the grade ahead of it is only what a print adds: contrast as a power about mid-grey (`CONTRAST_REACH`, so black stays black and no shade under the pivot is clipped), the chroma AgX takes back (`FILM_SATURATION`), dye density and the split tone. AgX walks a highlight toward white itself, so the film's own shoulder is gone too. the camera is white-balanced to the light, so there is no cast.
 
 **cost.** mobile census unchanged — near 87 / 0.90M, default 139 / 0.95M, 30 programs — plus about forty scalar operations per fragment. desktop near 222 / 4.82M, 63 programs; the lens loses a 3d fetch and the app a 144 kB texture and its bake. what the direct path cannot do is anything that reads a neighbour: defocus, halation, micro-contrast and the vignette stay the lens's.
+
+## the eye in the dark
+
+a moonlit island was a dim daylight one: every frame was developed as if the cones never rested. under a moon, or the blue hour of a polar noon, the rods take the picture, and rods see no colour and see it shifted — their sensitivity peaks at 507 nm, so a falu barn goes to near black, the sea and the spruce keep their light, and the land reads grey-blue (the Purkinje shift). a lamp is bright enough to keep its cones, so a lit window stays warm against a blue yard: that contrast is what a night looks like.
+
+`mesopic` in [`film.ts`](src/scene/film.ts) is the first thing the film does, on both paths: the rod luminance (`ROD_WEIGHTS`, V′(λ) over the rec. 709 primaries) through the eye's blue (`BLUE_SHIFT`, luminance-normalised), mixed in by `rodShare` — up to `MESOPIC_REACH` of the pixel, times how far the day has fallen (`nightAmount`, off `daylight.day`), spared over `ROD_LUMA`..`CONE_LUMA` of scene luminance. it scales with the grade, so a raw sensor (`look.lens` 0) has no eye. no knob: the night is the sun's height.
+
+- **one uniform, four fields.** the direct path's `toneMappingExposure` was already exposure + grade + lens; it is a mixed radix now (`RADIX`) with the night on top, the exposure span cut to the 2 the iris uses and the grade to 50 steps, under 2¹⁵. the lens pass takes a `uNight` uniform (`post.ts` reads the sun's height off the config).
+- **the air sees it too.** three mixes the fog in *after* the tone-mapping stage, so on the direct path the haze never passed through the film: `atmosphere.ts` sees the fog colour through `mesopic` once a frame. a chain grades the fog with the surface in the lens.
+- **light sources keep their cones.** an additive glow is tone-mapped one layer at a time, and each layer alone is dim enough for the rods — the chapel's windows went grey on the first try. `lightSource(material)` gives an emitter the `SCAPE_LIGHT` define and the eye skips it (the window lamps, the beacon).
 
 ## the dye of the film
 
