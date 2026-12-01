@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
 import { MAX_DEPTH } from './shore-mask.ts'
 import {
+  BREAKER_INDEX,
   SWELL_GRAVITY,
   SWELL_STEP,
   SWELL_TILT,
   SWELL_TRAINS,
+  breakerDepth,
   shoalGain,
   swellBearings,
   swellPeriod,
@@ -15,7 +17,8 @@ import {
 } from './swell.ts'
 
 
-const { swellLength, swellSpread, swellShoal, surfDepth } = SCAPE_CONFIG.water
+const { swellLength, swellSpread, swellShoal, waveHeight } = SCAPE_CONFIG.water
+const surfDepth                                            = breakerDepth(waveHeight, 1, swellShoal)
 
 /** Metres of water, as the fraction of {@link MAX_DEPTH} the mask stores. */
 const fraction = (metres: number): number => metres / MAX_DEPTH
@@ -173,7 +176,7 @@ describe('what a bank does to what crosses it', () => {
 
 describe('what scape:map is told', () => {
   test('the reported sea is the one the config describes', () => {
-    const stats = swellStats(swellLength, swellSpread, swellShoal, 0.9, surfDepth)
+    const stats = swellStats(swellLength, swellSpread, swellShoal, 0.9, waveHeight)
 
     expect(stats.length).toBe(swellLength)
     expect(stats.spread).toBe(swellSpread)
@@ -203,5 +206,27 @@ describe('the swell on the shading normal', () => {
       sum + train.amplitude * swellWavenumber(train.length * swellLength), 0)
 
     expect(steepest * waveHeight * SWELL_TILT * SWELL_STEP).toBeLessThan(0.15)
+  })
+})
+
+describe('the surf breaks where the wave does', () => {
+  test('the band is McCowan\'s: the shoaled height is the index of the depth', () => {
+    const depth  = breakerDepth(waveHeight, 1, swellShoal)
+    const height = 2 * waveHeight * (1 + swellShoal * (Math.pow(MAX_DEPTH / depth, 0.25) - 1))
+
+    expect(height / depth).toBeCloseTo(BREAKER_INDEX, 3)
+  })
+
+  test('it is the sea state\'s: a calm has no band, a gale breaks further out', () => {
+    expect(breakerDepth(waveHeight, 0, swellShoal)).toBe(0)
+    expect(breakerDepth(waveHeight, 2, swellShoal)).toBeGreaterThan(breakerDepth(waveHeight, 1, swellShoal))
+    expect(breakerDepth(waveHeight, 0.5, swellShoal)).toBeLessThan(breakerDepth(waveHeight, 1, swellShoal))
+  })
+
+  test('at the authored sea it breaks inside two metres, not over the whole shelf', () => {
+    // The authored 2.4 m it replaces put the white across a hundred metres of
+    // every shelf; the mask saturates at 3.2.
+    expect(surfDepth).toBeGreaterThan(1)
+    expect(surfDepth).toBeLessThan(2)
   })
 })

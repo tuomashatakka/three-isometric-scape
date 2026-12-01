@@ -1,6 +1,3 @@
-import type { AtmosphereQuality } from '../scene/quality.ts'
-
-
 /**
  * A continuous knob, addressed by where it lives in the config.
  *
@@ -157,7 +154,7 @@ function toggled (
  * every material shares — those are the physics of the place, and live on as config leaves for `--set` and the url, not rows.
  * Every effect is one strength row; the panel only shrinks.
  */
-export function createScapeControls (quality: AtmosphereQuality): ControlSection[] {
+export function createScapeControls (): ControlSection[] {
   return [
     {
       group:    'look',
@@ -221,7 +218,10 @@ export function createScapeControls (quality: AtmosphereQuality): ControlSection
         // leaf. The mist lies on whichever surface it meets: the land, and the
         // steam off the open water in the weeks of the year it has.
         toggled('air · haze, ground mist, sea smoke, night bank', range('atmosphere.mistAmount', 'density', 0, 1, 0.01), 0.34),
-        toggled('night sky · stars, aurora, moonlight', range('atmosphere.starlight', 'starlight', 0, 1.5, 0.01, quality.starCount > 0 || quality.auroraLayers > 0), 0.85),
+        // The night sky is the place's: the stars, the aurora and the moon's
+        // share of the light are what this latitude has on a clear night, and
+        // the film's eye (\`mesopic\` in film.ts) is what makes them read —
+        // \`atmosphere.starlight\` is a config leaf for \`--set\` and the url.
       ],
     },
     {

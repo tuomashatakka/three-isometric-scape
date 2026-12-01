@@ -8,6 +8,7 @@ import {
   STONE_MARK,
   fallColumnBase,
   fallGeometry,
+  fallTone,
   fallWrap,
   markPixel,
   sizeFallColumn,
@@ -17,6 +18,7 @@ import type { SeasonState } from './season.ts'
 import type { WeatherState } from './weather.ts'
 import { HAIL_CENTRE, HAIL_WIDTH } from './weather.ts'
 import type { WindState } from './wind.ts'
+import type { DaylightState } from './daylight.ts'
 import { LAYER } from './layers.ts'
 import { hypot } from './hypot.ts'
 import { fallMarks } from './squall.ts'
@@ -32,6 +34,9 @@ export interface HailOptions {
 
   /** Live year. A stone is ice, and the scape has one white for ice. */
   season: SeasonState
+
+  /** Live day: ice is lit by the sky it falls through (`fallTone`). */
+  daylight: DaylightState
 
   /** The scape's one wind: the cell's track, and the little lean a stone has. */
   wind: WindState
@@ -223,6 +228,7 @@ export function createHailLayer ({
   quality,
   weather,
   season,
+  daylight,
   wind,
 }: HailOptions): ScapeModule | null {
   if (quality.hailStones < 1)
@@ -230,6 +236,7 @@ export function createHailLayer ({
 
   const geometry = fallGeometry(quality.hailStones, config().seed ^ 0x5e27)
   const wetTone  = new Color(config().palette.rain)
+  const tint     = new Color()
   const material = new ShaderMaterial({
     name:            'hail',
     vertexShader:    HAIL_VERTEX,
@@ -322,7 +329,7 @@ export function createHailLayer ({
       // The scape's one white for ice, taken live from the year for the reason
       // the rain takes its snow there: a run that retunes lying snow must not
       // leave the stones falling on it a different colour.
-      tone.copy(season.snowColor).lerp(wetTone, 0.25)
+      fallTone(tone, tint.copy(season.snowColor).lerp(wetTone, 0.25), daylight.horizon, daylight.skyTop)
 
       // The lit side, and it is the body's own colour lifted rather than a
       // second authored white — a stone is one material with a highlight on it,

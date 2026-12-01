@@ -367,23 +367,28 @@ export interface SwellStats {
   deep:    number
   crest:   number
   breaker: number
+
+  /** Metres of water the swell breaks in at a sea state of 1 — see {@link breakerDepth}. */
+  surf: number
 }
 
 /**
  * The swell, measured rather than described.
  *
  * `crest` is the gain over nine tenths of a metre, which is what stands over
- * the drowned bank at mean tide, and `breaker` the gain at the depth the surf
- * band starts at — so the line says in two numbers whether the sea actually
- * stands up where the readme says it does.
+ * the drowned bank at mean tide, and `breaker` the gain where it breaks — so
+ * the line says in two numbers whether the sea actually stands up where the
+ * readme says it does.
  */
 export function swellStats (
-  length:    number,
-  spread:    number,
-  shoal:     number,
+  length:     number,
+  spread:     number,
+  shoal:      number,
   shoalDepth: number,
-  surfDepth: number,
+  amplitude:  number,
 ): SwellStats {
+  const surf = breakerDepth(amplitude, 1, shoal)
+
   return {
     length,
     period:  swellPeriod(length),
@@ -391,8 +396,56 @@ export function swellStats (
     spread,
     deep:    shoalGain(1, shoal),
     crest:   shoalGain(shoalDepth / MAX_DEPTH, shoal),
-    breaker: shoalGain(surfDepth / MAX_DEPTH, shoal),
+    breaker: shoalGain(surf / MAX_DEPTH, shoal),
+    surf,
   }
+}
+
+/**
+ * McCowan's breaker index: a wave spills once its height is this share of the
+ * water under it. The measured constant of every surf-zone model since 1894.
+ */
+export const BREAKER_INDEX = 0.78
+
+/**
+ * Metres of water the swell breaks in, for a swell of `amplitude` metres at a
+ * sea state of `state` shoaled by Green's law at `shoal`.
+ *
+ * The surf band used to run out to an authored 2.4 m, and once the islands
+ * stood on their shelves (`shelf.ts`) that was a hundred and more metres of
+ * every bank, which the wide frames drew as a comb of pale streaks over the
+ * whole sound. A wave breaks where its shoaled height reaches
+ * {@link BREAKER_INDEX} of the depth — the deepest such depth is the break
+ * line, and shoreward of it is the surf. So the band is the sea's: a calm
+ * leaves a lip at the waterline, a gale breaks out over the banks. Green's law
+ * without the lip `shoalGain` puts on the last metres — the wave is dying
+ * there because it has already broken.
+ */
+export function breakerDepth (amplitude: number, state: number, shoal: number): number {
+  const height = 2 * Math.max(0, amplitude) * Math.max(0, state)
+
+  if (height <= 0)
+    return 0
+
+  const shoaled = (depth: number): number =>
+    height * (1 + shoal * (Math.pow(Math.min(SHOAL_CEILING, MAX_DEPTH / depth), 0.25) - 1)) - BREAKER_INDEX * depth
+
+  if (shoaled(MAX_DEPTH) >= 0)
+    return MAX_DEPTH
+
+  let low  = 1e-3
+  let high = MAX_DEPTH
+
+  for (let step = 0; step < 32; step++) {
+    const middle = 0.5 * (low + high)
+
+    if (shoaled(middle) >= 0)
+      low = middle
+    else
+      high = middle
+  }
+
+  return low
 }
 
 

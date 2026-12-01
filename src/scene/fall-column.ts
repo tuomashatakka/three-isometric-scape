@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, MathUtils } from 'three'
-import type { Vector3 } from 'three'
+import type { Color, Vector3 } from 'three'
 import { createSeededRng } from 'threejs-scene'
 
 
@@ -331,3 +331,25 @@ export const FALL_MARK_GLSL = /* glsl */`
     return fallBasis() * (position.xy * drawn);
   }
 `
+
+/** How much of the dome a falling mark sends back over the horizon's light: a drop refracts the sky above it as well as the band. */
+export const FALL_SKY = 0.35
+
+/** A mark's gain over the sky it refracts — the key's glint in its head. */
+export const FALL_GAIN = 1.25
+
+/**
+ * The colour a falling mark is drawn in: its own tint lit by the sky it
+ * refracts. A drop has no colour of its own — it is a lens on the light around
+ * it — so a shower at dusk is dusk-coloured and a night shower is dark, where
+ * the marks used to be the palette's grey-white at every hour and the desktop
+ * `near` frame wore them as white dashes. `horizon` and `skyTop` are the day's
+ * (`DaylightState`), white balance already in them.
+ */
+export function fallTone (out: Color, tint: Color, horizon: Color, skyTop: Color): Color {
+  return out.set(
+    tint.r * FALL_GAIN * (horizon.r + (skyTop.r - horizon.r) * FALL_SKY),
+    tint.g * FALL_GAIN * (horizon.g + (skyTop.g - horizon.g) * FALL_SKY),
+    tint.b * FALL_GAIN * (horizon.b + (skyTop.b - horizon.b) * FALL_SKY),
+  )
+}

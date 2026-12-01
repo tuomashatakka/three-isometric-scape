@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { Vector3 } from 'three'
+import { Color, Vector3 } from 'three'
 import {
+  FALL_GAIN,
+  fallTone,
   FALL_RATE_STEPS,
   FALL_RISE,
   FALL_SPAN,
@@ -215,5 +217,26 @@ describe('fallGeometry', () => {
         expect(cell[(drop * 4 + corner) * 3]).toBe(cell[drop * 4 * 3])
         expect(rate[drop * 4 + corner]).toBe(rate[drop * 4])
       }
+  })
+})
+
+describe('a mark is a lens on the sky', () => {
+  test('a night shower is dark and a dusk shower is the dusk\'s colour', () => {
+    const tint  = new Color(0.78, 0.82, 0.85)
+    const noon  = fallTone(new Color(), tint, new Color(0.7, 0.72, 0.75), new Color(0.5, 0.6, 0.8))
+    const night = fallTone(new Color(), tint, new Color(0.01, 0.012, 0.02), new Color(0.005, 0.006, 0.012))
+    const dusk  = fallTone(new Color(), tint, new Color(0.8, 0.4, 0.2), new Color(0.2, 0.25, 0.45))
+
+    expect(night.r + night.g + night.b).toBeLessThan(0.05 * (noon.r + noon.g + noon.b))
+    expect(dusk.r).toBeGreaterThan(dusk.b)
+    expect(noon.b).toBeGreaterThan(noon.r)
+  })
+
+  test('it is deterministic and writes only into the colour it is handed', () => {
+    const horizon = new Color(0.6, 0.6, 0.6)
+    const out     = fallTone(new Color(), new Color(1, 1, 1), horizon, new Color(0.6, 0.6, 0.6))
+
+    expect(out.r).toBeCloseTo(0.6 * FALL_GAIN, 9)
+    expect(horizon.r).toBe(0.6)
   })
 })

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readPath } from 'threejs-scene'
 import { SCAPE_CONFIG } from '../src/scene/config.ts'
-import { atmosphereQuality } from '../src/scene/quality.ts'
 import { controlPaths, createScapeControls } from '../src/ui/scape-controls.ts'
 import { STILL, TOURS } from './scape-poses.ts'
 import type { Pose } from './scape-poses.ts'
@@ -66,7 +65,7 @@ const GATES_MOTION = [ 'wind.strength' ]
 const stillPaths = new Set(STILL.map(entry => entry.split('=')[0]))
 
 describe('STILL covers everything the overlay can animate', () => {
-  const live = controlPaths(createScapeControls(atmosphereQuality('ultra')))
+  const live = controlPaths(createScapeControls())
 
   test('the overlay is the set this is derived from, and it is not empty', () => {
     // If this ever collapses, every assertion below passes vacuously.

@@ -322,6 +322,7 @@ function hangOverTheGround (
       quality,
       weather: landscape.weather,
       season:  landscape.season,
+      daylight,
       wind,
     })),
     unless(skip, 'hail', () => createHailLayer({
@@ -330,6 +331,7 @@ function hangOverTheGround (
       quality,
       weather: landscape.weather,
       season:  landscape.season,
+      daylight,
       wind,
     })),
     unless(skip, 'squall', () => createSquallCurtains({
