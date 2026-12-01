@@ -3,6 +3,7 @@ import { SCAPE_CONFIG } from '../config.ts'
 import { SURVEY_BUDGET_MS, surveyArchipelago } from './archipelago.ts'
 import { solveCoastline } from './coast.ts'
 import { MAX_DEPTH } from './shore-mask.ts'
+import { breakerDepth } from './swell.ts'
 import { DEEPEN, MEANDER, WADE, edgeWander, meander, surveyShoals } from './shoal.ts'
 
 
@@ -144,10 +145,12 @@ describe('a bank can be seen', () => {
 
   test('the crest is inside the surf band at every state of the tide', () => {
     // Broken water over the bank is half of what the run claims to have added,
-    // and it is `water.surfDepth` that decides whether there is any: past that
-    // depth the swell does not feel the bottom and nothing stands up.
+    // and it is the sea's breaker depth that decides whether there is any:
+    // past it the swell does not break, it only stands up.
+    const { waveHeight, swellShoal } = SCAPE_CONFIG.water
+
     for (const bank of banks)
-      expect(bank.crest + spring).toBeLessThan(SCAPE_CONFIG.water.surfDepth)
+      expect(bank.crest + spring).toBeLessThan(breakerDepth(waveHeight, 1, swellShoal))
   })
 })
 

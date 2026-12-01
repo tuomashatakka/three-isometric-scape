@@ -40,7 +40,7 @@ export const SHORE_RESOLUTION = 512
  * Metres of water the depth channel resolves before it saturates.
  *
  * Everything that reads the mask reads it as a fraction of this, so it is the
- * scale a depth in metres is converted through — see `water.surfDepth`.
+ * scale a depth in metres is converted through — see `breakerDepth` in swell.ts.
  */
 export const MAX_DEPTH = 3.2
 

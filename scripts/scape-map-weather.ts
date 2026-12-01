@@ -698,9 +698,9 @@ export function shaftStats (config: ScapeConfig): WeatherStats['shafts'] {
  * trips on, and the depth the surf band starts at.
  */
 export function seaStats (config: ScapeConfig): WeatherStats['swell'] {
-  const { swellLength, swellSpread, swellShoal, surfDepth } = config.water
+  const { swellLength, swellSpread, swellShoal, waveHeight } = config.water
 
-  const sea = swellStats(swellLength, swellSpread, swellShoal, config.shoals.crest, surfDepth)
+  const sea = swellStats(swellLength, swellSpread, swellShoal, config.shoals.crest, waveHeight)
 
   return {
     length:  round(sea.length, 1),
@@ -710,6 +710,7 @@ export function seaStats (config: ScapeConfig): WeatherStats['swell'] {
     deep:    round(sea.deep, 3),
     crest:   round(sea.crest, 3),
     breaker: round(sea.breaker, 3),
+    surf:    round(sea.surf, 2),
   }
 }
 

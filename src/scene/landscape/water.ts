@@ -31,7 +31,7 @@ import { MAX_DEPTH, bakeShoreMask } from './shore-mask.ts'
 import { WATER_CAPS_GLSL, setCaps } from './water-caps.ts'
 import { WATER_ICE_GLSL } from './water-ice.ts'
 import { WATER_SHELTER_GLSL, bakeShelterMask } from './shelter.ts'
-import { SWELL_TILT_GLSL, WATER_SWELL_FACES_GLSL, WATER_SWELL_GLSL, setSwell, swellRate, swellWavenumber } from './swell.ts'
+import { SWELL_TILT_GLSL, WATER_SWELL_FACES_GLSL, WATER_SWELL_GLSL, breakerDepth, setSwell, swellRate, swellWavenumber } from './swell.ts'
 import { BOAT_WAKE_GLSL } from './water-wake.ts'
 import {
   CAUSTIC_RATE,
@@ -112,6 +112,16 @@ const SURGE_RATE = 0.22
 
 /** Metres between the crests marching in on a coast. */
 const SURGE_SPACING = 46
+
+/**
+ * The surf band's reach, in the mask's fractions of `MAX_DEPTH`: the depth the
+ * sea's own swell breaks in (`breakerDepth`), so the band follows the state.
+ */
+type WaterType = { waveHeight: number, state: number, swellShoal: number }
+
+function surfReach (water: WaterType): number {
+  return breakerDepth(water.waveHeight, water.state, water.swellShoal) / MAX_DEPTH
+}
 
 /**
  * Ripple-map UV travelled per unit of wind travel.
@@ -805,7 +815,7 @@ export function createWater (
     // Metres in, fractions of `MAX_DEPTH` out — the mask's depth channel is a
     // fraction of that, so this is where the one conversion happens rather than
     // in the shader, where the constant would have to be written down twice.
-    uSurfDepth:    { value: config().water.surfDepth / MAX_DEPTH },
+    uSurfDepth:    { value: surfReach(config().water) },
     uSurfExposure: { value: config().water.surfExposure },
     uSurgePhase:   { value: 0 },
 
@@ -994,7 +1004,7 @@ export function createWater (
       setSwell(uniforms, swellRun.value, config().water, wind)
       uniforms.uSurgePhase.value   = wind.travel * SURGE_RATE
       uniforms.uSurf.value         = config().water.surf * config().water.state * (0.75 + 0.25 * Math.min(1.6, wind.strength))
-      uniforms.uSurfDepth.value    = config().water.surfDepth / MAX_DEPTH
+      uniforms.uSurfDepth.value    = surfReach(config().water)
       uniforms.uSurfExposure.value = config().water.surfExposure
 
       // The white out in the sound. It reads the same wind the surf above it

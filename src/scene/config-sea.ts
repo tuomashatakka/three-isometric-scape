@@ -126,7 +126,7 @@ export interface SeaConfig {
      * not hand back the band itself — a wave cannot be taller than the water
      * under it whether or not anybody shoaled it. 1 is Green's law run to its
      * cap. Like
-     * {@link surfDepth} and {@link causticDepth}, what it scales with is the
+     * `breakerDepth` (swell.ts) and {@link causticDepth}, what it scales with is the
      * ground rather than anything authored: the bathymetry mask saturates at
      * 3.2 m, so the shelf it lifts over is wherever the ground comes up inside
      * that — a drowned bank, a shoal, a bar, the last few metres of every
@@ -151,19 +151,6 @@ export interface SeaConfig {
      * surf that a capture could zero by accident is a surf nobody photographs.
      */
     surf: number
-
-    /**
-     * Metres of water depth the breakers reach out over.
-     *
-     * **Metres, and they stay metres.** A wave feels the bottom at a depth set
-     * by the wave, not by how wide the world is or how far the camera is pulled
-     * out — so this is neither world-sized nor frame-sized, and a wider
-     * archipelago must not scale it. What it *does* scale with is the ground:
-     * the white water is as wide as the shelf is, so a shallow bay foams far
-     * out and a rock that falls away sheer barely foams at all, and neither of
-     * those had to be authored.
-     */
-    surfDepth: number
 
     /**
      * How strongly the weather shore is favoured over the lee, 0..1.
@@ -260,7 +247,7 @@ export interface SeaConfig {
      * passes through at a rate set by the water, not by how wide the world is
      * or how far the camera is pulled out — so this is neither world-sized nor
      * frame-sized, and a wider archipelago must not scale it. Like
-     * {@link surfDepth}, what it *does* scale with is the ground: a shelving
+     * the surf's band, what it *does* scale with is the ground: a shelving
      * bay carries the net a long way out and a rock that falls away sheer
      * carries it barely at all, and neither of those had to be authored.
      */
@@ -383,7 +370,6 @@ export const SCAPE_SEA: SeaConfig = {
     iceReach:       0.62,
     iceBreak:       0.5,
     surf:           1,
-    surfDepth:      2.4,
     surfExposure:   0.72,
 
     // 0.28 of coverage is a sound that reads as broken rather than as washed,

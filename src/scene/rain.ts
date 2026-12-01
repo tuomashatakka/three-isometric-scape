@@ -9,11 +9,13 @@ import {
   RAIN_MARK,
   fallColumnBase,
   fallGeometry,
+  fallTone,
   fallWrap,
   markPixel,
   sizeFallColumn,
 } from './fall-column.ts'
 import type { AtmosphereQuality } from './quality.ts'
+import type { DaylightState } from './daylight.ts'
 import type { SeasonState } from './season.ts'
 import type { WeatherState } from './weather.ts'
 import type { WindState } from './wind.ts'
@@ -31,6 +33,9 @@ export interface RainOptions {
 
   /** Live year. The fall takes its white from the same snow the ground does. */
   season: SeasonState
+
+  /** Live day: a drop is a lens on the sky, and draws in its light (`fallTone`). */
+  daylight: DaylightState
 
   /**
    * The scape's one wind, and where the slant comes from.
@@ -121,6 +126,7 @@ export function createRainLayer ({
   quality,
   weather,
   season,
+  daylight,
   wind,
 }: RainOptions): ScapeModule | null {
   if (quality.rainDrops < 1)
@@ -174,6 +180,7 @@ export function createRainLayer ({
   const box   = material.uniforms.uBox.value as Vector3
   const slant = material.uniforms.uSlant.value as Vector2
   const tone  = material.uniforms.uColor.value as Color
+  const tint  = new Color()
 
   // Metres fallen, not seconds elapsed. Keeping the integral rather than the
   // clock is what lets `weather.fall` be turned down to zero and back up without
@@ -219,7 +226,9 @@ export function createRainLayer ({
       // The same white the ground is going, taken live from the year rather than
       // from the palette — so a run that retunes lying snow retunes the snowfall
       // with it and the two can never be two different whites.
-      tone.copy(rainTone).lerp(season.snowColor, sleet * 0.85)
+      // and lit by the sky it refracts, so the marks are the hour's colour.
+      tint.copy(rainTone).lerp(season.snowColor, sleet * 0.85)
+      fallTone(tone, tint, daylight.horizon, daylight.skyTop)
 
       fallen += frame.delta * config().weather.fall * (1 - (1 - FLAKE_SPEED) * sleet)
 

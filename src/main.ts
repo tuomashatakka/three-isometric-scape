@@ -126,7 +126,7 @@ const initialQuality = urls.startingQuality()
 seedRuntime(initialQuality)
 
 const status   = createScapeStatus(initialQuality)
-const settings = createSettingsStore(scape, createScapeControls(initialQuality))
+const settings = createSettingsStore(scape, createScapeControls())
 
 settings.load()
 urls.startingEffects()
@@ -298,7 +298,7 @@ function mount (canvas: HTMLCanvasElement, quality: AtmosphereQuality): void {
   const panel = createGraphicsPanel({
     root:      drawerSlot!,
     config:    scape,
-    sections:  createScapeControls(active),
+    sections:  createScapeControls(),
     extras:    [{ group: 'camera', title: 'waypoint tour', content: tour.content, dispose: tour.dispose }],
     tier:      active === quality ? `${quality.tier} tier` : `${quality.tier} tier · all effects`,
     collapsed: compactLayout || coarsePointer,

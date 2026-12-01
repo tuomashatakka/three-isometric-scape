@@ -770,7 +770,7 @@ function hailLine (hail: MapStats['hail']): string {
 function swellLine (swell: MapStats['swell'], world: number): string {
   return `swell ${swell.length}m crests at ${swell.period}s, ${swell.speed}m/s  ` +
     `fan ${swell.spread}rad  gain deep ${swell.deep} / bank ${swell.crest} / ` +
-    `break ${swell.breaker}` +
+    `break ${swell.breaker} in ${swell.surf}m` +
     (swell.crest <= swell.deep + 0.001
       ? '  <- the shelf never lifts it: swellShoal is at zero'
       : swell.length >= world

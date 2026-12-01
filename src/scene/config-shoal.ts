@@ -62,8 +62,9 @@ export interface ShoalConfig {
      *   about three metres is the only kind that can be seen at all. At 1.1 the
      *   bank sits at a third of that range and reads as a pale ribbon against a
      *   sound that is saturated blue.
-     * - **the surf** breaks out to `water.surfDepth`, 2.4 m. At 1.1 the crest is
-     *   well inside the band, so the swell trips on it and stands up in sets —
+     * - **the surf** breaks where the shoaled swell reaches McCowan's index of
+     *   the depth (`breakerDepth` in swell.ts), about 1.6 m at the authored
+     *   sea. The crest is inside that band at every tide, so the swell trips on it and stands up in sets —
      *   broken water in open sea, with nothing showing that made it.
      * - **the tide** swings 0.4 m either way at springs, which walks the whole
      *   of both effects up and down twice a day: 0.7 m of water over the crest

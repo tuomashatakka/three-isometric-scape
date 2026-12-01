@@ -2,6 +2,18 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the surf breaks where the wave does — the sound loses its comb, and the rain falls in the frame's own light
+
+since the islands stood on their shelves, the wide frames carried a comb of pale streaks fanned out of every island and skerry over the whole sound, and the desktop `near` frame wore the shower as white dashes over the barn at every hour.
+
+- **a measured surf band** (`breakerDepth` in [`landscape/swell.ts`](src/scene/landscape/swell.ts)): the band ran to an authored `water.surfDepth` of 2.4 m, a hundred metres and more of every shelf. it is McCowan's breaker index now — the swell shoaled by Green's law breaks where its height is 0.78 of the depth: 1.63 m at the authored sea, none in a calm, further out in a gale, on every tier. the white is a lip on the weather shore and the turquoise shelf shows past it. `scape:map` prints `break … in 1.63m`
+- **the fall is lit by the sky it refracts** (`fallTone` in [`fall-column.ts`](src/scene/fall-column.ts)): rain and hail took the palette's grey-white at every hour (untoned ShaderMaterials never see the film); they now take the day's horizon and dome, so a shower is the hour's colour and a night shower is dark
+- **refactor: one config leaf and one panel row fewer.** `water.surfDepth` is gone (derived from the sea state), and the *night sky · stars, aurora, moonlight* row is retired — `atmosphere.starlight` is a config leaf; `createScapeControls` takes no tier
+- **cost:** a 32-step bisection on the cpu when the sea state is written; no draw, triangle, texture, uniform or program. phone `default`/`noon` 134 / 1.02M, `near` 84 / 0.94M, `far` 113 / 1.45M, `night`/`winter` 138 / 1.02M — unchanged; desktop `near` 102 / 2.61M, `default` 230 / 4.58M; 0 errors
+- **verification:** zeroing knobs on `noon`: `water.waveHeight=0`, `water.whitecap=0`, `water.rippleStrength=0` and hiding the kelp left the streaks, `water.surf=0` took them — so the shelf run's backlog line (the shoal gain) named the wrong term. `scape:diff` vs main (phone, tour) reads `same` at its 10% per-pixel tolerance — the comb was low contrast; at 6 levels of 255: `noon` 5.86% of the frame moved, `far` 2.25%, `default` 1.81%, `near` 0.50% (the rain's tone), `night`/`winter` ~0%. no structural change; `scape:map` swell `break 1.156 in 1.63m`
+- **tests:** `swell.test.ts`: the band is McCowan's (height/depth = 0.78 at the break), a calm has none and a gale breaks further out, the authored sea breaks inside two metres; `shoal.test.ts`: the bank's crest is inside the breaker depth at every tide; `fall-column.test.ts`: a night shower is dark, a dusk shower dusk-coloured
+- **still open:** the desktop `default` sea under the deck shows a sawtooth chevron pattern in the mirror; the pale strip joining the two northern islands reads as a ruled causeway at `noon`; the marks are not darkened by the deck's shadow where they fall
+
 ## the film gets an eye — the night and the polar noon are seen by rods
 
 a moonlit island was a dim daylight one: the film developed every frame as if the cones never rested, so the straw stayed yellow under a moon and the midwinter twilight was a grey day.
