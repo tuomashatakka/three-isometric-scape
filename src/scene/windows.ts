@@ -1,4 +1,5 @@
 import { AdditiveBlending, Color, InstancedMesh, MeshBasicMaterial, Object3D } from 'three'
+import { lightSource } from './film.ts'
 import { createSeededRng, defineModule } from 'threejs-scene'
 import { lanternBounds } from './beacon.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
@@ -173,6 +174,7 @@ export function createWindowLamps (options: WindowLampOptions): ScapeModule | nu
   })
 
   material.color.setScalar(quality.bloom ? LAMP_BLOOM : 1)
+  lightSource(material)
 
   const mesh = new InstancedMesh(geometry, material, panes.length)
 

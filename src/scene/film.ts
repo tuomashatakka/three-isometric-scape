@@ -1,5 +1,5 @@
 import { AgXToneMapping, CustomToneMapping, ShaderChunk } from 'three'
-import type { WebGLRenderer } from 'three'
+import type { Material, WebGLRenderer } from 'three'
 
 
 /**
@@ -73,6 +73,69 @@ export const DYE_DENSITY = 0.2
 
 type Rgb = readonly [number, number, number]
 
+/**
+ * The eye in the dark: mesopic vision.
+ *
+ * Under a moon, or the blue hour of a polar noon, the cones fall silent and the
+ * rods take the picture. Rods see no colour and see it shifted: their
+ * sensitivity peaks at 507 nm, not 555, so a red barn goes to near black, the
+ * sea and the spruce hold their light, and the whole frame reads grey-blue — the
+ * Purkinje shift. A lamp or a hearth is bright enough to keep its cones, and so
+ * keeps its colour against a blue land. That contrast is what a night looks like.
+ *
+ * Every frame read by the eye was developed as if the cones never rested, so a
+ * moonlit island was a dim daylight one. The term is per pixel — the scene's own
+ * linear luminance, ahead of the exposure, says which receptor sees it — times
+ * how far the light has fallen ({@link nightAmount}), so a day is untouched.
+ */
+
+/** Rod (scotopic) sensitivity over linear rec. 709 primaries: V′(λ) weighted, normalised so a grey keeps its luminance. */
+export const ROD_WEIGHTS = [ 0.04, 0.5, 0.46 ] as const
+
+/**
+ * The tint rod vision reads as — not a light's colour (the camera is balanced to
+ * the light), the eye's: a monochrome seen through the brain's night prior.
+ * Luminance-normalised, so the shift moves hue and never brightness.
+ */
+const SHIFT_RAW  = [ 0.84, 1, 1.4 ] as const
+const SHIFT_LUMA = SHIFT_RAW[0] * LUMA[0] + SHIFT_RAW[1] * LUMA[1] + SHIFT_RAW[2] * LUMA[2]
+
+export const BLUE_SHIFT = SHIFT_RAW.map(v => v / SHIFT_LUMA) as unknown as Rgb
+
+/** The most of a pixel the rods take: the night is lifted for the screen, so a little colour stays. */
+export const MESOPIC_REACH = 0.82
+
+/**
+ * Linear scene luminance over which the cones take the pixel back — a lit
+ * window, a hearth, the moon's disc — and under which the rods have it all.
+ * The night is lifted for the screen (`daylight.nightLift`), so the absolute
+ * threshold of a real eye would leave every pixel to the cones; the day's own
+ * fall ({@link nightAmount}) carries the adaptation and this spares the lamps.
+ */
+export const ROD_LUMA  = 0.25
+export const CONE_LUMA = 1
+
+/**
+ * The define a light source's material carries so the eye spares it. An
+ * additive glow is tone-mapped one layer at a time, and each layer alone is
+ * dim enough for the rods: a lamp would go grey-blue for being drawn in rings.
+ */
+export const LIGHT_SOURCE = 'SCAPE_LIGHT'
+
+/** Mark an emitter (a lamp, a lantern) as seen by the cones however it is layered. */
+export function lightSource<M extends Material> (material: M): M {
+  material.defines = { ...material.defines, [LIGHT_SOURCE]: '' }
+
+  return material
+}
+
+/** How far into the night the eye is, from the daylight's 0..1 (`daylight.day`). */
+export function nightAmount (day: number): number {
+  const dark = 1 - Math.min(1, Math.max(0, day))
+
+  return dark * dark * (3 - 2 * dark)
+}
+
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
 const luma    = (c: Rgb): number => c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2]
 const each    = (c: Rgb, f: (value: number, channel: 0 | 1 | 2) => number): Rgb => [ f(c[0], 0), f(c[1], 1), f(c[2], 2) ]
@@ -94,14 +157,29 @@ export function dyeDensity (saturation: number, intensity: number): number {
   return 1 - DYE_DENSITY * clamp01(saturation) * clamp01(intensity)
 }
 
+/** The share of a pixel of linear luminance `lightness` the rods see, at night amount `night` 0..1. */
+export function rodShare (lightness: number, night: number): number {
+  return MESOPIC_REACH * clamp01(night) * (1 - smooth(ROD_LUMA, CONE_LUMA, lightness))
+}
+
+/** One linear colour as the eye sees it at night amount `night` — the first thing {@link film} does. */
+export function mesopic (colour: Rgb, night: number): Rgb {
+  const share = rodShare(luma(colour), night)
+  const rods  = Math.max(0, colour[0] * ROD_WEIGHTS[0] + colour[1] * ROD_WEIGHTS[1] + colour[2] * ROD_WEIGHTS[2])
+
+  return each(colour, (value, channel) => value + (rods * BLUE_SHIFT[channel] - value) * share)
+}
+
 /**
  * The whole grade on one linear-hdr colour at `strength` 0..1 — what
- * {@link FILM_GLSL} evaluates, kept here so a test can state what it does.
+ * {@link FILM_GLSL} evaluates, kept here so a test can state what it does. The
+ * eye's night scales with the grade: a raw sensor (`look.lens` 0) has no eye.
  */
-export function film (colour: Rgb, strength: number): Rgb {
+export function film (colour: Rgb, strength: number, night = 0): Rgb {
   const s       = clamp01(strength)
   const power   = 1 + CONTRAST_REACH * s
-  const pivoted = each(colour, value => MID_GREY * Math.pow(Math.max(0, value) / MID_GREY, power))
+  const seen    = mesopic(colour, night * s)
+  const pivoted = each(seen, value => MID_GREY * Math.pow(Math.max(0, value) / MID_GREY, power))
   const grey    = luma(pivoted)
   const vivid   = each(pivoted, value => Math.max(0, grey + (value - grey) * (1 + FILM_SATURATION * s)))
   const peak    = Math.max(vivid[0], vivid[1], vivid[2])
@@ -114,11 +192,16 @@ export function film (colour: Rgb, strength: number): Rgb {
 
 const vec3 = (c: readonly number[]): string => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`
 
-/** `vec3 scapeFilm(vec3 colour, float strength)` — the grade, for any fragment stage. */
+/** `vec3 scapeFilm(vec3 colour, float strength, float night)` — the eye and the grade, for any fragment stage. */
 export const FILM_GLSL = /* glsl */ `
-  vec3 scapeFilm (vec3 col, float strength) {
+  vec3 scapeFilm (vec3 col, float strength, float night) {
     const vec3 W = ${vec3(LUMA)};
     float s = clamp(strength, 0.0, 1.0);
+
+    // The eye first (\`mesopic\`): below a lamp's luminance the rods take the
+    // pixel — no colour, peaked at 507 nm, read blue.
+    float rodShare = ${MESOPIC_REACH.toFixed(2)} * clamp(night * s, 0.0, 1.0) * (1.0 - smoothstep(${ROD_LUMA.toFixed(2)}, ${CONE_LUMA.toFixed(2)}, dot(col, W)));
+    col = mix(col, max(dot(col, ${vec3(ROD_WEIGHTS)}), 0.0) * ${vec3(BLUE_SHIFT)}, rodShare);
 
     // Contrast about mid-grey as a power, so black stays black and no shade
     // under the pivot is crushed to it; then the chroma the curve takes back.
@@ -158,41 +241,46 @@ export function vignette (reach: number, amount: number): number {
 /**
  * The direct path's one channel into every program: three hands a bare
  * renderer's materials exactly one global uniform at the tone-mapping stage,
- * `toneMappingExposure`, so the film's two strengths ride in it. The exposure
- * keeps the low part (it is always under {@link EXPOSURE_SPAN}), the grade the
- * multiples of it in {@link STRENGTH_STEPS} steps, and the lens the multiples
- * of *that* in {@link LENS_STEPS}. The largest value is under 2¹⁴, which
- * leaves a 32-bit float a thousandth of a stop for the exposure.
+ * `toneMappingExposure`, so the film's three strengths ride in it as a mixed
+ * radix. The exposure keeps the low part (the iris never opens past
+ * {@link EXPOSURE_SPAN}), then the grade in {@link STRENGTH_STEPS} steps, the
+ * lens in {@link LENS_STEPS} and the night in {@link NIGHT_STEPS}. The largest
+ * value is under 2¹⁵, which leaves a 32-bit float a five-hundredth of a stop.
  */
-export const EXPOSURE_SPAN  = 4
-export const STRENGTH_STEPS = 100
+export const EXPOSURE_SPAN  = 2
+export const STRENGTH_STEPS = 50
 export const LENS_STEPS     = 20
+export const NIGHT_STEPS    = 10
 
-const GRADE_LEVELS = STRENGTH_STEPS + 1
+/** The packed fields, lowest first: how many levels each one has above the exposure. */
+const RADIX = [ STRENGTH_STEPS + 1, LENS_STEPS + 1, NIGHT_STEPS + 1 ] as const
 
 export interface FilmExposure {
   exposure: number
   strength: number
   lens:     number
+  night:    number
 }
 
-/** Exposure, grade strength (0..1) and lens (0..1) in the one float the direct film reads. */
-export function packExposure (exposure: number, strength: number, lens = 0): number {
-  const level = Math.round(clamp01(strength) * STRENGTH_STEPS)
-  const glass = Math.round(clamp01(lens) * LENS_STEPS)
+/** Exposure, grade strength (0..1), lens (0..1) and night (0..1) in the one float the direct film reads. */
+export function packExposure (exposure: number, strength: number, lens = 0, night = 0): number {
+  const levels = [ strength, lens, night ].map((value, field) => Math.round(clamp01(value) * (RADIX[field] - 1)))
+  const steps  = levels[0] + RADIX[0] * (levels[1] + RADIX[1] * levels[2])
 
-  return (glass * GRADE_LEVELS + level) * EXPOSURE_SPAN + Math.min(EXPOSURE_SPAN - 1e-3, Math.max(0, exposure))
+  return steps * EXPOSURE_SPAN + Math.min(EXPOSURE_SPAN - 1e-3, Math.max(0, exposure))
 }
 
 /** The inverse of {@link packExposure} — what the shader does with the uniform. */
 export function unpackExposure (packed: number): FilmExposure {
   const steps = Math.floor(packed / EXPOSURE_SPAN)
-  const glass = Math.floor(steps / GRADE_LEVELS)
+  const upper = Math.floor(steps / RADIX[0])
+  const night = Math.floor(upper / RADIX[1])
 
   return {
     exposure: packed - steps * EXPOSURE_SPAN,
-    strength: (steps - glass * GRADE_LEVELS) / STRENGTH_STEPS,
-    lens:     glass / LENS_STEPS,
+    strength: (steps - upper * RADIX[0]) / STRENGTH_STEPS,
+    lens:     (upper - night * RADIX[1]) / LENS_STEPS,
+    night:    night / NIGHT_STEPS,
   }
 }
 
@@ -216,9 +304,10 @@ const DIRECT_TONE_MAPPING = /* glsl */ `
   #endif
   vec3 CustomToneMapping( vec3 color ) {
     float steps    = floor( toneMappingExposure / ${EXPOSURE_SPAN.toFixed(1)} );
-    float glass    = floor( steps / ${GRADE_LEVELS.toFixed(1)} );
+    float upper    = floor( steps / ${RADIX[0].toFixed(1)} );
+    float dark     = floor( upper / ${RADIX[1].toFixed(1)} );
     float exposure = toneMappingExposure - steps * ${EXPOSURE_SPAN.toFixed(1)};
-    float lens     = glass / ${LENS_STEPS.toFixed(1)};
+    float lens     = ( upper - dark * ${RADIX[1].toFixed(1)} ) / ${LENS_STEPS.toFixed(1)};
     #ifdef USE_FOG
       vec2 place  = ${FRAME_VARYING}.xy / ${FRAME_VARYING}.z;
       vec2 pixel  = abs( vec2( dFdx( place.x ), dFdy( place.y ) ) ) + 1e-7;
@@ -226,7 +315,10 @@ const DIRECT_TONE_MAPPING = /* glsl */ `
       float slant = 1.0 / ( 1.0 + dot( centre, centre ) * 1.4 );
       color *= mix( 1.0, slant * slant, ${LENS_VIGNETTE.toFixed(2)} * lens );
     #endif
-    color = scapeFilm( color, ( steps - glass * ${GRADE_LEVELS.toFixed(1)} ) / ${STRENGTH_STEPS.toFixed(1)} );
+    #ifdef ${LIGHT_SOURCE}
+      dark = 0.0;
+    #endif
+    color = scapeFilm( color, ( steps - upper * ${RADIX[0].toFixed(1)} ) / ${STRENGTH_STEPS.toFixed(1)}, dark / ${NIGHT_STEPS.toFixed(1)} );
     float tone = clamp( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
     float seed = fract( sin( dot( gl_FragCoord.xy, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
     color = max( color + ( seed - 0.5 ) * ${LENS_GRAIN.toFixed(4)} * lens * ( 0.35 + 2.6 * tone * ( 1.0 - tone ) ), 0.0 );
@@ -253,8 +345,8 @@ export function installDirectFilm (renderer: WebGLRenderer, direct: boolean): vo
   renderer.toneMapping = direct && directFilmInstalled() ? CustomToneMapping : AgXToneMapping
 }
 
-// perf: ~70 scalar operations per fragment in programs the tier already
-// links (the grade ~46, the vignette and the grain the rest); no target, no
+// perf: ~85 scalar operations per fragment in programs the tier already
+// links (the eye ~15, the grade ~46, the vignette and the grain the rest); no target, no
 // pass, no texture, one vec3 varying. The chain's lens loses a 3d fetch
 // and the app a 144 kB cube and its cpu bake.
 

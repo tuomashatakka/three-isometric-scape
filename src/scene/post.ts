@@ -8,7 +8,8 @@ import { createGodRaysPass, postProcessing } from 'threejs-scene/modules/post'
 import type { EffectContext, GodRaysPass } from 'threejs-scene/modules/post'
 import { createAnamorphic, createSsr, createTraa } from 'threejs-scene/modules/post/webgl'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
-import { LENS_GRAIN, LENS_VIGNETTE, glareAmount, gradeAmount } from './film.ts'
+import { dayAmount, sunHeight } from './daylight.ts'
+import { LENS_GRAIN, LENS_VIGNETTE, glareAmount, gradeAmount, nightAmount } from './film.ts'
 import { createLensPass } from './lens.ts'
 import type { LensPass } from './lens.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -249,7 +250,8 @@ export function createAtmospherePost ({
    * immediate rather than a reload.
    */
   function syncLook (): void {
-    const look = config().look
+    const { look, daylight, season } = config()
+    const day                        = dayAmount(sunHeight(daylight.time - Math.floor(daylight.time), season.time, daylight.latitude, daylight.axialTilt))
 
     lens?.look({
       aberration: LENS_ABERRATION * look.lens,
@@ -258,6 +260,7 @@ export function createAtmospherePost ({
       halation:   quality.halation ? LENS_HALATION * Math.min(1, look.lens) : 0,
       grain:      quality.grain ? LENS_GRAIN * Math.min(1, look.lens) : 0,
       intensity:  gradeAmount(look),
+      night:      nightAmount(day),
     })
 
     // The bloom pass belongs to the composer rather than to `effects`, so it is

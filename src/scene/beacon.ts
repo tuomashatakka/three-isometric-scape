@@ -1,4 +1,5 @@
 import { AdditiveBlending, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, Sphere, Vector3 } from 'three'
+import { lightSource } from './film.ts'
 import { createSeededRng, defineModule } from 'threejs-scene'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
@@ -135,7 +136,7 @@ export function createBeaconLight (options: BeaconLightOptions): ScapeModule | n
     spread: beamSpread,
   })
 
-  const material = new MeshBasicMaterial({
+  const material = lightSource(new MeshBasicMaterial({
     vertexColors: true,
     transparent:  true,
     blending:     AdditiveBlending,
@@ -146,7 +147,7 @@ export function createBeaconLight (options: BeaconLightOptions): ScapeModule | n
     // between it and the eye is the bloom's business, not the mesh's.
     fog:     false,
     opacity: 0,
-  })
+  }))
 
   function applyGlow (): void {
     material.color.setScalar(lampGlow(config(), quality))

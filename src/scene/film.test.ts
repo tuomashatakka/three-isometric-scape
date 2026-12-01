@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { AgXToneMapping, CustomToneMapping, NoToneMapping, ShaderChunk } from 'three'
+import { AgXToneMapping, CustomToneMapping, MeshBasicMaterial, NoToneMapping, ShaderChunk } from 'three'
 import type { WebGLRenderer } from 'three'
 import {
   gradeAmount,
@@ -9,12 +9,18 @@ import {
   FRAME_VARYING,
   LENS_VIGNETTE,
   FILM_GLSL,
+  LIGHT_SOURCE,
   LIGHT_TINT,
+  MESOPIC_REACH,
   MID_GREY,
+  NIGHT_STEPS,
   SHADE_TINT,
   dyeDensity,
   film,
   installDirectFilm,
+  lightSource,
+  mesopic,
+  nightAmount,
   packExposure,
   splitTone,
   unpackExposure,
@@ -113,18 +119,20 @@ describe('the grade as a whole', () => {
 })
 
 describe('the film on a tier with no post chain', () => {
-  it('carries exposure, grade and lens through one uniform', () => {
+  it('carries exposure, grade, lens and night through one uniform', () => {
     for (const exposure of [ 0.4, 0.98, 1.6 ])
-      for (const strength of [ 0, 0.37, 0.78, 1 ])
-        for (const lens of [ 0, 0.35, 1 ]) {
-          // As the gpu holds it: a 32-bit float.
-          const back = unpackExposure(Math.fround(packExposure(exposure, strength, lens)))
-          expect(back.exposure).toBeCloseTo(exposure, 2)
-          expect(back.strength).toBeCloseTo(strength, 2)
-          expect(back.lens).toBeCloseTo(lens, 5)
-        }
+      for (const strength of [ 0, 0.38, 0.78, 1 ])
+        for (const lens of [ 0, 0.35, 1 ])
+          for (const night of [ 0, 0.6, 1 ]) {
+            // As the gpu holds it: a 32-bit float.
+            const back = unpackExposure(Math.fround(packExposure(exposure, strength, lens, night)))
+            expect(back.exposure).toBeCloseTo(exposure, 2)
+            expect(back.strength).toBeCloseTo(strength, 5)
+            expect(back.lens).toBeCloseTo(lens, 5)
+            expect(back.night).toBeCloseTo(Math.round(night * NIGHT_STEPS) / NIGHT_STEPS, 5)
+          }
 
-    expect(packExposure(EXPOSURE_SPAN, 1, 1)).toBeLessThan(2 ** 14)
+    expect(packExposure(EXPOSURE_SPAN, 1, 1, 1)).toBeLessThan(2 ** 15)
   })
 
   it('gives the frame a place on the direct path: a vignette off the aerial varying, and grain off the pixel grid', () => {
@@ -194,5 +202,63 @@ describe('the camera row', () => {
     expect(gradeAmount({ intensity: 0.8, lens: 2 })).toBeCloseTo(0.8, 6)
     expect(gradeAmount({ intensity: 0.8, lens: 0.5 })).toBeCloseTo(0.4, 6)
     expect(gradeAmount({ intensity: 0.8, lens: 0 })).toBe(0)
+  })
+})
+
+describe('the eye in the dark', () => {
+  const W      = [ 0.2126, 0.7152, 0.0722 ] as const
+  const lum    = (c: readonly number[]): number => c[0] * W[0] + c[1] * W[1] + c[2] * W[2]
+  const chroma = (c: readonly number[]): number => (Math.max(...c) - Math.min(...c)) / Math.max(...c)
+
+  it('leaves the day exactly as it was', () => {
+    expect(nightAmount(1)).toBe(0)
+    for (const colour of [[ 0.02, 0.05, 0.01 ], [ 0.3, 0.06, 0.04 ], [ 2, 1.6, 1 ]] as const)
+      expect(film(colour, 1, 0)).toEqual(film(colour, 1))
+  })
+
+  it('takes the colour of a moonlit field and reads it blue', () => {
+    const turf = [ 0.03, 0.05, 0.02 ] as const
+    const seen = mesopic(turf, 1)
+    expect(chroma(seen)).toBeLessThan(chroma(turf))
+    expect(seen[2]).toBeGreaterThan(seen[0])
+  })
+
+  it('darkens red against blue — the Purkinje shift', () => {
+    const barn = mesopic([ 0.06, 0.01, 0.01 ], 1)
+    const sea  = mesopic([ 0.01, 0.02, 0.06 ], 1)
+    expect(lum(barn)).toBeLessThan(lum([ 0.06, 0.01, 0.01 ]))
+    expect(lum(sea)).toBeGreaterThan(lum(barn))
+  })
+
+  it('lets a lamp keep its colour against the blue land', () => {
+    const lamp = [ 3, 1.6, 0.5 ] as const
+    expect(mesopic(lamp, 1)).toEqual(lamp)
+  })
+
+  it('never takes the whole pixel, and stays finite and non-negative', () => {
+    const grey = mesopic([ 0, 0, 0.0001 ], 1)
+    expect(grey.every(v => Number.isFinite(v) && v >= 0)).toBe(true)
+
+    const red = mesopic([ 0.1, 0, 0 ], 1)
+    expect(red[0]).toBeGreaterThan(0.1 * (1 - MESOPIC_REACH) - 1e-9)
+  })
+
+  it('is in the glsl both film paths compile', () => {
+    expect(FILM_GLSL).toContain('float night')
+    expect(FILM_GLSL).toContain('rodShare')
+  })
+})
+
+describe('the eye on both paths', () => {
+  it('declares the night the lens grades with', () => {
+    const pass = createLensPass({ halation: false, grain: false })
+    expect(pass.material.fragmentShader).toMatch(/uniform float [^;]*uNight/)
+    expect(pass.material.fragmentShader).toContain('scapeFilm(max(col, vec3(0.0)), uGrade, uNight)')
+  })
+
+  it('spares a light source on the direct path', () => {
+    installDirectFilm({ toneMapping: NoToneMapping } as unknown as WebGLRenderer, true)
+    expect(ShaderChunk.tonemapping_pars_fragment).toContain(`#ifdef ${LIGHT_SOURCE}`)
+    expect(lightSource(new MeshBasicMaterial()).defines).toHaveProperty(LIGHT_SOURCE)
   })
 })

@@ -54,6 +54,9 @@ export interface LensLook {
   halation:  number
   grain:     number
   intensity: number
+
+  /** How far into the night the eye is (`nightAmount` in film.ts): the rods' share. */
+  night: number
 }
 
 export interface LensPass extends ShaderPass {
@@ -97,7 +100,7 @@ export const CLARITY_RATIO = 0.5
 function fragment (halation: boolean, grain: boolean): string {
   return /* glsl */ `
   uniform sampler2D tDiffuse;
-  uniform float uGrade;
+  uniform float uGrade, uNight;
   uniform vec2  uTexel, uAspect;
   uniform float uAberration, uVignette, uSharpen, uGrain, uTime, uHalation;
 
@@ -172,7 +175,7 @@ function fragment (halation: boolean, grain: boolean): string {
     float slant = 1.0 / (1.0 + reach * 1.4);
     col *= mix(1.0, slant * slant, uVignette);
 
-    col = scapeFilm(max(col, vec3(0.0)), uGrade);
+    col = scapeFilm(max(col, vec3(0.0)), uGrade, uNight);
 
     ${grain
       ? `
@@ -198,6 +201,7 @@ export function createLensPass ({ halation, grain }: LensOptions): LensPass {
     uniforms: {
       tDiffuse:    { value: null },
       uGrade:      { value: 1 },
+      uNight:      { value: 0 },
       uTexel:      { value: new Vector2(1, 1) },
       uAspect:     { value: new Vector2(1, 1) },
       uAberration: { value: 0 },
@@ -220,6 +224,7 @@ export function createLensPass ({ halation, grain }: LensOptions): LensPass {
     uniforms.uHalation.value   = look.halation
     uniforms.uGrain.value      = look.grain
     uniforms.uGrade.value      = look.intensity
+    uniforms.uNight.value      = look.night
   }
 
   pass.tick = time => {

@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the film gets an eye — the night and the polar noon are seen by rods
+
+a moonlit island was a dim daylight one: the film developed every frame as if the cones never rested, so the straw stayed yellow under a moon and the midwinter twilight was a grey day.
+
+- **mesopic vision in the film** ([`film.ts`](src/scene/film.ts), `mesopic` / `rodShare` / `nightAmount`): the rods' V′(λ) luminance through the eye's blue, up to 82% of a pixel as the sun falls, spared over a lamp's luminance — on every tier (the materials' tone mapping on the phone, the lens on desktop). the air goes through the same eye on the direct path (three fogs after tone mapping, so `atmosphere.ts` sees the fog colour through it), and emitters marked `lightSource` (window lamps, beacon) keep their cones: the chapel windows stay warm against a blue yard
+- **refactor: one mixed-radix uniform.** the direct film's packed exposure is a generic radix (`RADIX`): exposure span 4 → 2 (the iris never passes 1.5), grade 100 → 50 steps, lens 20, night 10, under 2¹⁵; one decode in the chunk
+- **cost:** ~15 scalar ops per fragment in programs the tier already links; one uniform on the lens; no draw, triangle, texture or program. phone `night`/`winter` 138 / 1.02M and close night 86 / 0.94M, unchanged before and after; 0 errors
+- **verification:** phone close night (zoom 10, late autumn 21:36) mean rgb 34/38/45 → 35/40/49, chroma 0.28 → 0.32 (snow and straw to grey-blue, windows warm); phone `winter` 87/93/100 → 86/94/106; desktop `night` 83/101/102 → 89/102/113; `noon` and `near` untouched (night 0)
+- **tests:** `film.test.ts`: the day is untouched, a moonlit field loses chroma and goes blue, red darkens against blue, a lamp keeps its colour, four fields round-trip a 32-bit float, the lens declares its `uNight` (the first desktop shot went black on a missing declaration)
+- **still open:** the sky background (an sRGB texture, not tone-mapped) and the deck's own ShaderMaterials without the tone-mapping include skip the eye; the lamp's *spill* on a wall goes to the rods with the wall (a cone share keyed on the lamp's light, not the pixel's, would keep a warm pool under a window)
+
 ## the islands stand on their shelves — the sea gets a floor, and the body finally sees it
 
 the height field is islands on a bathtub: past every coast the bed fell from -1 m to the flat -10.3 m floor in one survey cell, so the water body (beer–lambert through coastal water) only ever saw deep water, and the wide frames' islands read as stickers on a blue-grey plate.
