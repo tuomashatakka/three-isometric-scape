@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  MASSIF_FRAGMENT, MASSIF_MARK, TARN_LEVEL, crownField, massifAlpha, massifField, massifShare, noised,
+  COAST_SHARE, ISLAND_SHARE, MASSIF_FRAGMENT, MASSIF_MARK, MASSIF_SCALES, TARN_LEVEL, crownField, massifAlpha, massifField,
+  massifShare, noised,
 } from './massif.ts'
 
 
@@ -64,8 +65,24 @@ describe('massif', () => {
     expect(crowns.some(v => v === 1)).toBe(true)
   })
 
-  test('the fragment only runs on a marked vertex, and only in the alpha variant', () => {
+  test('the islands take the fine octaves only: knolls a metre high on every bank, no hills the silhouette lacks', () => {
+    const island = grid(3.1, 120).map(([ x, z ]) => massifField(x, z, COAST_SHARE, ISLAND_SHARE))
+    const slope  = island.reduce((sum, s) => sum + Math.hypot(s.gx, s.gz), 0) / island.length
+    const relief = Math.max(...island.map(s => Math.abs(s.height)))
+    expect(slope).toBeGreaterThan(0.05)
+    expect(slope).toBeLessThan(0.3)
+    expect(relief).toBeLessThan(5)
+
+    // The 96 m octave is the islands' own height field's business: it would light hills their silhouette lacks.
+    MASSIF_SCALES.forEach((scale, octave) => {
+      if (scale > 41)
+        expect(ISLAND_SHARE[octave]).toBe(0)
+    })
+  })
+
+  test('the fragment runs in the alpha variant only, and skips the broad octaves on the islands', () => {
     expect(MASSIF_FRAGMENT).toContain('#ifdef USE_COLOR_ALPHA')
-    expect(MASSIF_FRAGMENT).toContain('vColor.a > 1.0')
+    expect(MASSIF_FRAGMENT).toContain('if (coarse > 0.0)')
+    expect(MASSIF_FRAGMENT).toContain('if (stand > 0.0)')
   })
 })
