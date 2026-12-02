@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the island banks take the far coast's relief — knolls and damp hollows between the vertices, and the panel loses its lamps
+
+the islands' height field is mounds of 18 m and broader under a mesh with a vertex every 0.7–3.3 m, so between the metre-scale hummocks and the hill every bank, field and yard edge shaded as one smooth facet — the last felt surface in the `near` and mid-zoom frames.
+
+- **the massif on every island** ([`props/massif.ts`](src/scene/props/massif.ts)): the far coast's eroded field runs on the island terrain at a share of each octave (`ISLAND_SHARE` 0 / 0.2 / 0.6 / 1 of the 96 / 41 / 18 / 8 m octaves) — only what the islands' own height field does not draw, so no hill is lit that the silhouette lacks. knolls about a metre high, hollows damper and crowns drier (`ISLAND_COVER` 0.8); tarns and canopy stay the far coast's, keyed on its mark. `massifField` takes the share, so the cpu twin states the island claim
+- **refactor:** one fragment for both grounds (the `vColor.a > 1` gate is gone; the broad octave and the crown noise branch off where they are not drawn, so the far coast pays the same and the island three octaves); the panel's *lamps* section is retired — the lamps light by the hour, and `windows.glow` with its shares is a config leaf (five sections → four)
+- **cost:** three gradient-noise octaves per island-terrain fragment, every tier; no draw, triangle, texture, uniform or program. phone `near` 84 / 0.94M, `default` 134 / 1.02M — unchanged; 0 errors
+- **verification:** a zoom-32 morning frame before/after (the change stashed): the turf below the chapel and the banks round the yard break into lit knolls and dark hollows; `near` shows broad swells across the yard; the wide frames (`default`, `noon`) draw the islands a few dozen pixels across and do not move visibly
+- **tests:** `massif.test.ts`: the island share leans the banks 0.05–0.3 with under 5 m of relief and takes none of the 96 m octave; the fragment branches the broad octave and the crowns
+- **still open:** the yard and the paths take the same knolls as the moor (a bare-ground weight would flatten a trodden yard); dendritic gullies; the islands' hollows hold no standing water outside a shower
+
 ## the far coast stands up — lit knolls, forest crowns and tarns where the mesh had felt
 
 the far coast is the largest surface in every wide frame, and its vertices stand 14 m apart along the shore and 35–60 m inland: from the archipelago frame a mountainside was one olive-grey sheet with nothing on it for the sun to catch, and twice hazed.

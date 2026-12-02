@@ -32,12 +32,18 @@
  *   their own normals and dark gaps, faded to their mean when they fall under
  *   a few pixels.
  *
- * It reaches only the ground that asks for it. The far coast marks itself in
- * its vertex alpha (`MASSIF_MARK` plus its forest share, see
- * {@link massifAlpha}); the island terrain's alpha is its rough-ground share,
- * 0..1, so `vColor.a - 1` is zero there and the surveyed islands keep their
- * own drawn relief. No texture, no uniform, no draw, no program: the far shore
- * joins the terrain's `USE_COLOR_ALPHA` variant of the shared ground program.
+ * It reaches all the open ground, at two weights. The far coast marks itself
+ * in its vertex alpha (`MASSIF_MARK` plus its forest share, see
+ * {@link massifAlpha}) and takes the whole field. The island terrain's alpha
+ * is its rough-ground share, 0..1, and takes only the octaves its own height
+ * field does not draw ({@link ISLAND_SHARE}): the islands' noise is mounds of
+ * 18 m and broader, sampled by a mesh with a vertex every 0.7–3.3 m, so their
+ * banks shaded as one smooth facet between the hummocks and the hill. The two
+ * fine octaves put the knolls, benches and wet hollows of glaciated ground on
+ * every island bank — no tarns and no canopy (those are the far coast's
+ * cover), only the slope and the damp of the hollow. No texture, no uniform,
+ * no draw, no program: both ride the terrain's `USE_COLOR_ALPHA` variant of
+ * the shared ground program.
  */
 
 /** A number, as glsl reads it: always with a point. */
@@ -51,6 +57,19 @@ export const MASSIF_SCALES = [ 96, 41, 18, 8 ] as const
 
 /** Each octave's height, metres. Slopes of about a quarter per octave, so the summed face leans like a fell's. */
 export const MASSIF_HEIGHTS = [ 26, 10, 4, 1.6 ] as const
+
+/**
+ * How much of each octave the islands take. The broad octave is the
+ * islands' own height field's business (it draws 18 m mounds and up in the
+ * mesh) — a 26 m relief bent into a shading normal would light hills the
+ * silhouette does not have — so it is dropped, the 41 m kept as a faint swell,
+ * and the fine two carry it: banks leaning a tenth to a fifth, knolls a metre
+ * high, not crags.
+ */
+export const ISLAND_SHARE = [ 0, 0.2, 0.6, 1 ] as const
+
+/** How far the islands' cover follows the field: their hollows damper, their knolls drier, at this share of the far coast's. */
+export const ISLAND_COVER = 0.8
 
 /** How much an octave is damped by the slope already built above it: the erosion. */
 export const MASSIF_EROSION = 1.4
@@ -144,15 +163,25 @@ export interface MassifSample {
   level:  number
 }
 
-const RANGE = MASSIF_HEIGHTS.reduce((sum, h) => sum + h, 0)
+const RANGE        = MASSIF_HEIGHTS.reduce((sum, h) => sum + h, 0)
+const ISLAND_RANGE = MASSIF_HEIGHTS.reduce((sum, h, i) => sum + h * ISLAND_SHARE[i], 0)
+
+/** Every octave whole: the far coast's share. */
+export const COAST_SHARE: readonly number[] = MASSIF_SCALES.map(() => 1)
 
 /**
  * The eroded field at a world point: `keep` is the share of each octave's
  * slope the pixel resolves (the fragment passes its own; the cpu passes
- * ones). Each octave is damped by the slope above it. `level` is 0..1 about a
- * half: a hollow low, a knoll high.
+ * ones). `share` is how much of each octave the ground takes — the far
+ * coast all of it, an island {@link ISLAND_SHARE}. Each octave is damped by
+ * the slope above it. `level` is 0..1 about a half: a hollow low, a knoll high.
  */
-export function massifField (x: number, z: number, keep: readonly number[] = [ 1, 1, 1, 1 ]): MassifSample {
+export function massifField (
+  x: number,
+  z: number,
+  keep: readonly number[] = COAST_SHARE,
+  share: readonly number[] = COAST_SHARE,
+): MassifSample {
   let height = 0
   let gx     = 0
   let gz     = 0
@@ -162,7 +191,7 @@ export function massifField (x: number, z: number, keep: readonly number[] = [ 1
   MASSIF_SCALES.forEach((scale, octave) => {
     const [ n, nx, ny ] = noised(x / scale + octave * 17.3, z / scale - octave * 9.1)
     const damp          = 1 / (1 + MASSIF_EROSION * (ex * ex + ez * ez))
-    const weight        = MASSIF_HEIGHTS[octave] * damp
+    const weight        = MASSIF_HEIGHTS[octave] * (share[octave] ?? 1) * damp
     const slope         = weight * (keep[octave] ?? 1) / scale
 
     height += weight * n
@@ -172,7 +201,9 @@ export function massifField (x: number, z: number, keep: readonly number[] = [ 1
     gz     += slope * ny
   })
 
-  return { height, gx, gz, level: 0.5 + 0.5 * height / RANGE }
+  const range = MASSIF_HEIGHTS.reduce((sum, h, i) => sum + h * (share[i] ?? 1), 0)
+
+  return { height, gx, gz, level: 0.5 + 0.5 * height / Math.max(range, 1e-6) }
 }
 
 /** The crown pattern at a world point, 0 in a gap and 1 on a crown top. */
@@ -206,12 +237,15 @@ export const MASSIF_PARS_FRAGMENT = /* glsl */`
 
 function octave (index: number): string {
   const scale = MASSIF_SCALES[index]
+  const share = ISLAND_SHARE[index]
 
+  // An octave the islands do not take is skipped on them outright — the
+  // branch is coherent, the far coast and the islands are separate meshes.
   return /* glsl */`
-    {
+    ${share === 0 ? 'if (coarse > 0.0)' : ''} {
       vec3 n      = scapeNoised(vScapeGround * ${f(1 / scale)} + vec2(${f(index * 17.3)}, ${f(-index * 9.1)}));
       float keep  = smoothstep(${f(MASSIF_PIXELS[0])}, ${f(MASSIF_PIXELS[1])}, ${f(scale)} / mpp);
-      float w     = ${f(MASSIF_HEIGHTS[index])} / (1.0 + ${f(MASSIF_EROSION)} * dot(erode, erode));
+      float w     = ${f(MASSIF_HEIGHTS[index])} * mix(${f(share)}, 1.0, coarse) / (1.0 + ${f(MASSIF_EROSION)} * dot(erode, erode));
       height     += w * n.x;
       erode      += w * ${f(1 / scale)} * n.yz;
       grad       += w * keep * ${f(1 / scale)} * n.yz;
@@ -225,7 +259,7 @@ function octave (index: number): string {
  */
 export const MASSIF_FRAGMENT = /* glsl */`
 #ifdef USE_COLOR_ALPHA
-  if (vColor.a > 1.0) {
+  {
     float coarse = clamp(vColor.a - 1.0, 0.0, 1.0);
     float stand  = clamp(vColor.a - ${f(MASSIF_MARK)}, 0.0, 1.0);
     vec2 foot    = fwidth(vScapeGround);
@@ -234,19 +268,24 @@ export const MASSIF_FRAGMENT = /* glsl */`
     vec2 grad    = vec2(0.0);
     vec2 erode   = vec2(0.0);
 ${MASSIF_SCALES.map((_, index) => octave(index)).join('\n')}
-    float level  = 0.5 + 0.5 * height / ${f(RANGE)};
+    float level  = 0.5 + 0.5 * height / mix(${f(ISLAND_RANGE)}, ${f(RANGE)}, coarse);
 
     // Crowns: their own bump, a dark gap between them, the mean once they are
     // under a few pixels — a forest from the air is texture before it is green.
-    vec3 crownA  = scapeNoised(vScapeGround * ${f(1 / CROWN_CELL)} + vec2(3.3, -7.7));
-    vec3 crownB  = scapeNoised(vScapeGround * ${f(1 / (CROWN_CELL * 0.47))} + vec2(-5.1, 2.9));
-    float crown  = clamp((0.5 + 0.5 * (0.7 * crownA.x + 0.3 * crownB.x) - 0.3) / 0.4, 0.0, 1.0);
-    float sees   = smoothstep(${f(MASSIF_PIXELS[0] * 0.5)}, ${f(MASSIF_PIXELS[1] * 0.5)}, ${f(CROWN_CELL)} / mpp);
-    float trees  = stand * smoothstep(0.74, 0.52, level);
-    float shade  = mix(${f(CROWN_MEAN)}, mix(${f(CROWN_GAP)}, 1.0, crown), sees);
-    vec2 crownG  = (0.7 * crownA.yz * ${f(1 / CROWN_CELL)} + 0.3 * crownB.yz * ${f(1 / (CROWN_CELL * 0.47))}) * 1.6 * sees;
+    float trees  = 0.0;
+    float shade  = 1.0;
+    vec2 crownG  = vec2(0.0);
+    if (stand > 0.0) {
+      vec3 crownA = scapeNoised(vScapeGround * ${f(1 / CROWN_CELL)} + vec2(3.3, -7.7));
+      vec3 crownB = scapeNoised(vScapeGround * ${f(1 / (CROWN_CELL * 0.47))} + vec2(-5.1, 2.9));
+      float crown = clamp((0.5 + 0.5 * (0.7 * crownA.x + 0.3 * crownB.x) - 0.3) / 0.4, 0.0, 1.0);
+      float sees  = smoothstep(${f(MASSIF_PIXELS[0] * 0.5)}, ${f(MASSIF_PIXELS[1] * 0.5)}, ${f(CROWN_CELL)} / mpp);
+      trees       = stand * smoothstep(0.74, 0.52, level);
+      shade       = mix(${f(CROWN_MEAN)}, mix(${f(CROWN_GAP)}, 1.0, crown), sees);
+      crownG      = (0.7 * crownA.yz * ${f(1 / CROWN_CELL)} + 0.3 * crownB.yz * ${f(1 / (CROWN_CELL * 0.47))}) * 1.6 * sees;
+    }
 
-    vec2 tilt = (grad * ${f(MASSIF_GAIN)} + crownG * trees) * coarse;
+    vec2 tilt = grad * ${f(MASSIF_GAIN)} + crownG * trees;
     normal    = normalize(normal + mat3(viewMatrix) * vec3(-tilt.x, 0.0, -tilt.y));
 
     vec3 c   = diffuseColor.rgb;
@@ -254,14 +293,14 @@ ${MASSIF_SCALES.map((_, index) => octave(index)).join('\n')}
     vec3 o   = up > 0.0 ? mix(c, c * ${f(1 + CREST_PALE)} + 0.012, min(1.0, up) * (1.0 - trees)) : c * (1.0 + ${f(HOLLOW_DARK)} * max(up, -1.0));
     o       *= mix(1.0, shade, trees);
 
-    float tarn = smoothstep(${f(TARN_LEVEL[0])}, ${f(TARN_LEVEL[1])}, level) * smoothstep(0.85, 0.97, vScapeFace.x) * (1.0 - 0.7 * trees);
-    float rim  = smoothstep(${f(TARN_LEVEL[0] + TARN_RIM)}, ${f(TARN_LEVEL[0])}, level) * (1.0 - tarn) * smoothstep(0.85, 0.97, vScapeFace.x);
+    float tarn = smoothstep(${f(TARN_LEVEL[0])}, ${f(TARN_LEVEL[1])}, level) * smoothstep(0.85, 0.97, vScapeFace.x) * (1.0 - 0.7 * trees) * coarse;
+    float rim  = smoothstep(${f(TARN_LEVEL[0] + TARN_RIM)}, ${f(TARN_LEVEL[0])}, level) * (1.0 - tarn) * smoothstep(0.85, 0.97, vScapeFace.x) * coarse;
     o *= 1.0 + ${f(RIM_PALE)} * rim;
     o = mix(o, ${vec3(TARN_BODY)}, tarn);
 
-    diffuseColor.rgb = mix(c, o, coarse);
-    roughnessFactor  = mix(roughnessFactor, mix(clamp(roughnessFactor + trees * 0.08, 0.05, 1.0), 0.06, tarn), coarse);
-    normal           = normalize(mix(normal, nonPerturbedNormal, tarn * coarse));
+    diffuseColor.rgb = mix(c, o, mix(${f(ISLAND_COVER)}, 1.0, coarse));
+    roughnessFactor  = mix(clamp(roughnessFactor + trees * 0.08, 0.05, 1.0), 0.06, tarn);
+    normal           = normalize(mix(normal, nonPerturbedNormal, tarn));
   }
 #endif
 `

@@ -225,6 +225,11 @@ export function createScapeControls (): ControlSection[] {
         // leaf for \`--set\` and the url.
         // The wash rides the sea state (its run-up scales with the wave), so
         // \`swash.reach\` — Hunt's coefficient, physics — is a config leaf only.
+        // The lamps are the place's, not a look: they light by the hour and
+        // the household, so every lamp's strength — the windows, the far
+        // coast's glow, the lantern, the beacon and the chimneys
+        // (\`windows.glow\` and its shares) — is a config leaf for \`--set\`
+        // and the url, and the panel lost its lamps section.
         // A wake is the sea's answer to a hull, so it rides the sea state's row
         // (\`water.ts\` scales it by the state up to 1): \`water.wakeStrength\`
         // is a config leaf for \`--set\` and the url.
@@ -236,21 +241,6 @@ export function createScapeControls (): ControlSection[] {
         // hydrology — a range in metres, a speed in metres a second — not a
         // look anyone turns: \`tide.range\` and \`beck.flow\` are config
         // leaves for \`--set\` and the url.
-      ],
-    },
-    {
-      group:    'place',
-      title:    'lamps',
-      controls: [
-        // The colonies are the place's life, not a look anyone turns: the gulls
-        // aloft (\`birds.flight\`) and the seals hauled out as a share of
-        // them (\`haulout.ashore\`) are config leaves for \`--set\` and the url.
-        // One row for every household and every lamp: the far coast's glow, the
-        // cursor's lantern (\`cursorLight.intensity\`), the coastal light
-        // (\`beacon.lamp\`) and the chimneys (\`hearth.smoke\`) are shares of
-        // it. Occupancy, a kiln's draw and a cart's haul are the place's
-        // physics, and live on as config leaves.
-        toggled('lamps & hearths · ashore, far, carried, the light', range('windows.glow', 'glow', 0, 2, 0.01), 0.95),
       ],
     },
     {
