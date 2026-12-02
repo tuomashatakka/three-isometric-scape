@@ -3,6 +3,7 @@ import { smoothstep } from 'threejs-scene'
 import type { Material } from 'three'
 import type { ScapeConfig } from '../config.ts'
 import { valueNoise } from '../noise.ts'
+import { massifAlpha } from '../props/massif.ts'
 import { SHORE_STEPS, ringNoise } from './farshore.ts'
 import type { FarShore, ShoreSample } from './farshore.ts'
 
@@ -73,7 +74,6 @@ const VALE   = 1.6
 const FACE   = [ -1, -0.92, -0.84, -0.75, -0.66, -0.56, -0.46, -0.35, -0.24, -0.12, 0, 0.18, 0.4, 0.66, 0.95, 1.26, VALE ]
 const INLAND = 10
 const RINGS  = FACE.length + INLAND
-const RIDGE  = FACE.indexOf(0)
 
 /** The section parameter of one ring, given where this bearing's rim is. */
 function ringAt (ring: number, rimU: number): number {
@@ -303,7 +303,6 @@ const tones = {
   scree:  new Color(),
   forest: new Color(),
   heath:  new Color(),
-  haze:   new Color(),
 }
 const blend = new Color()
 
@@ -314,9 +313,10 @@ const blend = new Color()
  * stands and heath clearings by world-space noise (the old bearing-swept
  * stands drew spokes at any fine octave); bare rock wherever the face is too
  * steep to hold soil; scree above a treeline that climbs where the stand is
- * thick. Then aerial perspective by *radial* distance past the ridge, because
- * the shader's haze is measured from the point the camera looks at and the
- * rim is barely further from that than the ridge is.
+ * thick. No haze: the air between the eye and the ground is `aerial.ts`'s,
+ * and a second veil baked into the colour greyed the whole coast twice. What
+ * the vertices are too far apart to carry — the gullies, the crowns, the
+ * tarns — the fragment draws (`props/massif.ts`).
  */
 function groundTone (
   height: number,
@@ -324,7 +324,6 @@ function groundTone (
   steep:  number,
   stand:  number,
   crag:   number,
-  haze:   number,
   out:    Color,
 ): Color {
   out.lerpColors(tones.heath, tones.forest, smoothstep(0.3, 0.6, stand))
@@ -335,9 +334,7 @@ function groundTone (
   // reads at a kilometre is the pattern of outcrop against vegetation, and the
   // slope alone puts rock only on the seaward face.
   out.lerp(tones.rock, Math.max(smoothstep(0.3, 0.6, steep), smoothstep(0.55, 0.75, crag) * smoothstep(0.3, 0.55, share)))
-  out.lerp(tones.wet, 1 - smoothstep(0.5, 3, height))
-
-  return out.lerp(tones.haze, haze)
+  return out.lerp(tones.wet, 1 - smoothstep(0.5, 3, height))
 }
 
 function setTones (config: ScapeConfig): void {
@@ -348,7 +345,6 @@ function setTones (config: ScapeConfig): void {
   tones.scree.set(palette.scree)
   tones.forest.set(palette.farForest)
   tones.heath.set(palette.heath)
-  tones.haze.set(palette.fog)
 }
 
 /** Positions, ring by ring, bearing by bearing. */
@@ -373,34 +369,36 @@ function sweepRing (config: ScapeConfig, shore: FarShore, bearings: number): Flo
   return position
 }
 
-/** Colours, from the swept positions and the normals they gave. */
+/**
+ * Colours, from the swept positions and the normals they gave, with the
+ * massif's mark and the forest share in the alpha (`massifAlpha`) — which
+ * also puts the coast in the terrain's variant of the ground program.
+ */
 function paintRing (
   config:   ScapeConfig,
   shore:    FarShore,
   position: Float32Array,
   normal:   ArrayLike<number>,
 ): Float32Array {
-  const rings  = RINGS
-  const colour = new Float32Array(position.length)
+  const colour = new Float32Array(position.length / 3 * 4)
   const rise   = Math.max(1e-6, shore.summit?.crest ?? config.farShore.rise)
   const water  = config.terrain.waterLevel
 
   setTones(config)
 
   for (let at = 0; at < position.length / 3; at += 1) {
-    const ring = at % rings
-    const x    = position[at * 3]
-    const y    = position[at * 3 + 1]
-    const z    = position[at * 3 + 2]
+    const x = position[at * 3]
+    const y = position[at * 3 + 1]
+    const z = position[at * 3 + 2]
     // No octave under twice the inland ring spacing (~60 m): a finer one is
     // sampled once a vertex and smeared along the bearing between rings.
     const stand = valueNoise(x / 180, z / 180, config.seed + 3.1) * 0.6 +
       valueNoise(x / 120, z / 120, config.seed + 9.7) * 0.4
-    const haze = 0.3 * smoothstep(RIDGE, rings - 1, ring)
     const crag = reliefAt(x, z, 0, config.seed, 0)
 
-    groundTone(y - water, (y - water) / rise, 1 - normal[at * 3 + 1], stand, crag, haze, blend)
-      .toArray(colour, at * 3)
+    groundTone(y - water, (y - water) / rise, 1 - normal[at * 3 + 1], stand, crag, blend)
+      .toArray(colour, at * 4)
+    colour[at * 4 + 3] = massifAlpha(smoothstep(0.3, 0.6, stand))
   }
 
   return colour
@@ -455,7 +453,7 @@ export function createFarShore (
   geometry.computeVertexNormals()
   geometry.setAttribute('color', new BufferAttribute(
     paintRing(config, shore, position, geometry.getAttribute('normal').array),
-    3,
+    4,
   ))
 
   const mesh         = new Mesh(geometry, material)

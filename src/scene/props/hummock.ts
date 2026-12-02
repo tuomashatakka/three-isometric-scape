@@ -193,7 +193,7 @@ export const HUMMOCK_FRAGMENT = /* glsl */`
     if (keep > 0.0) {
       vec3 c      = diffuseColor.rgb;
       float sandy = clamp((c.r - c.b) / (c.r + c.g + c.b + 0.02) * 4.0 - 0.6, 0.0, 1.0) * step(c.g * 2.0, c.r + c.b + 0.04);
-      float w     = vColor.a * scapeFlat * uDetailStrength * keep * (1.0 - 0.8 * sandy);
+      float w     = min(vColor.a, 1.0) * scapeFlat * uDetailStrength * keep * (1.0 - 0.8 * sandy);
       vec3 form   = scapeHummock(vScapeGround);
       float lift  = form.x / ${f(HUMMOCK_HEIGHT)};
 

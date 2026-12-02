@@ -171,7 +171,7 @@ export function wetFragment (lie: string, faces: boolean): string {
   float wetLeaf = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) /
     (dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) + 0.02) * 5.0, 0.0, 1.0);
   #ifdef USE_COLOR_ALPHA
-    wetLeaf = max(wetLeaf, vColor.a);
+    wetLeaf = max(wetLeaf, min(vColor.a, 1.0));
   #endif
 
   vec3 wetBody     = max(diffuseColor.rgb - ${glsl(SURFACE_SCATTER)}, diffuseColor.rgb * ${glsl(BODY_FLOOR)});
