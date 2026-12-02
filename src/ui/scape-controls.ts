@@ -187,8 +187,11 @@ export function createScapeControls (): ControlSection[] {
       ],
     },
     {
-      group:    'time',
-      title:    'the year & the front',
+      // One weather: the year's cover, the front, the air and the sea are
+      // what the sky is doing over the place, and they were three sections
+      // under two headings — one drawer now, four rows.
+      group:    'weather',
+      title:    'the weather',
       controls: [
         // How far the leaves turn is the year's own colour, carried by the
         // clock above: \`season.turn\` is a config leaf for \`--set\` and the url.
@@ -207,12 +210,6 @@ export function createScapeControls (): ControlSection[] {
         // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
         // \`atmosphere.cloudShadow\` are config leaves for \`--set\` and the url.
         toggled('the front · cloud, rain, hail, the wet and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9),
-      ],
-    },
-    {
-      group:    'air',
-      title:    'sky & mist',
-      controls: [
         // One air: the haze rides the mist (`airHaze` in aerial.ts), so a damp
         // day is hazy as well as misty — \`atmosphere.fogDensity\` is a config
         // leaf. The mist lies on whichever surface it meets: the land, and the
@@ -222,12 +219,6 @@ export function createScapeControls (): ControlSection[] {
         // share of the light are what this latitude has on a clear night, and
         // the film's eye (\`mesopic\` in film.ts) is what makes them read —
         // \`atmosphere.starlight\` is a config leaf for \`--set\` and the url.
-      ],
-    },
-    {
-      group:    'ground & water',
-      title:    'water',
-      controls: [
         // The sky in the water is Fresnel's, not a look: how much a surface
         // mirrors at an angle is the index of water. \`water.mirror\` (the
         // sea's mirror, the glitter and the tarns' polish at once) is a config
@@ -248,7 +239,7 @@ export function createScapeControls (): ControlSection[] {
       ],
     },
     {
-      group:    'ground & water',
+      group:    'place',
       title:    'lamps',
       controls: [
         // The colonies are the place's life, not a look anyone turns: the gulls

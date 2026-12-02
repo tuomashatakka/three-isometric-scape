@@ -1,6 +1,7 @@
 import { TRANSMIT_FRAGMENT } from './transmission.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
+import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
 import { MOTTLE_PARS_FRAGMENT, mottleFragment } from './mottle.ts'
 import { Color, Vector2 } from 'three'
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
@@ -864,7 +865,9 @@ export function createScapeMaterials (
     const aspect         = up ? GROUND_ASPECT : FOLIAGE_ASPECT
     const drift          = up ? GROUND_DRIFT : FOLIAGE_ASPECT
     const normalFragment = [
-      extra.detail ? injected : '#include <normal_fragment_begin>',
+      // The soil, then the relief and cover the far coast's mesh is too
+      // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it.
+      extra.detail ? injected + MASSIF_FRAGMENT : '#include <normal_fragment_begin>',
       extra.lie ? ALTITUDE_FRAGMENT : '',
       extra.lie ? wetFragment(extra.lie, up) : '',
 
@@ -889,7 +892,7 @@ export function createScapeMaterials (
     // decision taken per compile is a branch in a function three already
     // considers long enough.
     const detailPars = extra.detail
-      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
+      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
       : ''
 
     // `?skip=inject` leaves the mesh, the geometry and the vertex colours exactly

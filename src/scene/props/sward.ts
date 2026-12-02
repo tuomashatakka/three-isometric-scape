@@ -154,7 +154,7 @@ export const SWARD_FRAGMENT = /* glsl */`
     float tufts  = ${repeatKeepGlsl(`frameM * ${f(1 / TUFT_CELL)}`, TUFT_REPEATS)};
     vec3 c       = diffuseColor.rgb;
     float leaf   = smoothstep(${f(LEAF_KEY[0])}, ${f(LEAF_KEY[1])}, (c.g * 2.0 - c.r - c.b) / (c.g + 0.05));
-    float w      = leaf * vColor.a * scapeFlat * uDetailStrength * tufts;
+    float w      = leaf * min(vColor.a, 1.0) * scapeFlat * uDetailStrength * tufts;
     if (w > 0.01) {
       float blades = ${repeatKeepGlsl(`frameM * ${f(1 / STRAND_WIDTH)}`, STRAND_REPEATS)};
       vec2 comb    = dot(uDriftDir, uDriftDir) > 1e-6 ? normalize(uDriftDir) : vec2(1.0, 0.0);

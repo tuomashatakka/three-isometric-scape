@@ -2,6 +2,18 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the far coast stands up — lit knolls, forest crowns and tarns where the mesh had felt
+
+the far coast is the largest surface in every wide frame, and its vertices stand 14 m apart along the shore and 35–60 m inland: from the archipelago frame a mountainside was one olive-grey sheet with nothing on it for the sun to catch, and twice hazed.
+
+- **the massif** ([`props/massif.ts`](src/scene/props/massif.ts)): an eroded value-noise field (96, 41, 18 and 8 m, each octave damped by the slope above it — knob-and-lochan ground) whose analytic gradient bends the shading normal, each octave's slope let go by the pixel's footprint before it aliases; the cover reads the whole field at every zoom — darker hollows, paler crests, tarns with a sedge strand that take the sky's mirror, forest crowns with their own normals and gaps where the vertex says forest. in winter the mottle's rock now breaks through the snow on the relief's own steeps
+- **keyed on a mark, not a radius:** the far coast's vertex alpha is `MASSIF_MARK` plus its forest share, which also puts it in the terrain's `USE_COLOR_ALPHA` program; the islands' alpha is their rough share (0..1, every reader clamps it), so the surveyed islands are untouched
+- **refactor:** the coast's baked second haze (`paintRing`'s 30% lerp to `palette.fog` past the ridge) is deleted — the eye-column haze in `aerial.ts` already covers it; the panel's *the year & the front*, *sky & mist* and *water* sections are one, *the weather* (seven sections → five)
+- **cost:** four gradient-noise octaves and two crown octaves per far-coast fragment; no draw, triangle, texture, uniform or program. phone `default`/`noon` 134 / 1.02M, `near` 84 / 0.94M, `far` 113 / 1.45M, `night`/`winter` 138 / 1.02M — unchanged; desktop `default` 150 / 2.50M on main and on the branch; 0 errors
+- **verification:** with the air, the mist and the deck stripped the far coast at zoom 45 went from a featureless dark sheet to lit knolls and hollows; a red tarn body located the tarns over both far coasts at `noon` before they were given their water
+- **tests:** `massif.test.ts`: the noise gradient is its derivative, the faces lean like a fell, tarns fill 0.5–8% of the ground, a slope the pixel cannot hold drops out while the cover does not move, an island alpha carries no mark, crowns have gaps
+- **still open:** the island terrain's own sub-vertex slopes; dendritic gullies (an erosion filter on the field's gradient); tarns freeze only by the snow lying on them
+
 ## the surf breaks where the wave does — the sound loses its comb, and the rain falls in the frame's own light
 
 since the islands stood on their shelves, the wide frames carried a comb of pale streaks fanned out of every island and skerry over the whole sound, and the desktop `near` frame wore the shower as white dashes over the barn at every hour.
