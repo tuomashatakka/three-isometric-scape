@@ -284,7 +284,7 @@ export function sectionAt (
 }
 
 /** Survey samples are a degree apart; the sweep reads between them. */
-function sampleBetween (shore: FarShore, at: number, out: ShoreSample): ShoreSample {
+export function sampleBetween (shore: FarShore, at: number, out: ShoreSample): ShoreSample {
   const first = Math.floor(at)
   const blend = at - first
   const a     = shore.samples[first % SHORE_STEPS]

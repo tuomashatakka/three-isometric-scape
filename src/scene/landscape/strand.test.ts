@@ -36,29 +36,23 @@ describe('the bar between two islands', () => {
    */
   test('you can walk it end to end without getting your feet wet', () => {
     const strand = survey.strand!
-    const from   = strand.points[0]
-    const to     = strand.points[strand.points.length - 1]
+    const points = strand.points
 
     let lowest = Infinity
 
-    for (let step = 0; step <= 400; step += 1) {
-      const t = step / 400
-      const x = from.x + (to.x - from.x) * t
-      const z = from.z + (to.z - from.z) * t
+    // Along the centreline, not the chord: the bar bows off the straight line
+    // between its anchors by design (`BOW`), and wanders on top of that.
+    for (let index = 0; index < points.length - 1; index += 1)
+      for (let step = 0; step < 8; step += 1) {
+        const t    = step / 8
+        const a    = points[index]
+        const b    = points[index + 1]
+        const x    = a.x + (b.x - a.x) * t
+        const z    = a.z + (b.z - a.z) * t
+        const best = survey.field.heightAt(x, z)
 
-      // Across as well as along: the centreline wanders, so a straight walk
-      // between the anchors leaves the crest and comes back onto it.
-      let best = -Infinity
-
-      for (let across = -3; across <= 3; across += 1) {
-        const dx = -(to.z - from.z) / strand.length * across * SCAPE_CONFIG.strand.width * 0.5
-        const dz = (to.x - from.x) / strand.length * across * SCAPE_CONFIG.strand.width * 0.5
-
-        best = Math.max(best, survey.field.heightAt(x + dx, z + dz))
+        lowest = Math.min(lowest, best)
       }
-
-      lowest = Math.min(lowest, best)
-    }
 
     expect(lowest).toBeGreaterThan(waterLevel)
   })
@@ -145,8 +139,17 @@ describe('the bar between two islands', () => {
     )
 
     expect(wide.claimAt(100, 25)).toBeGreaterThan(0)
-    expect(tall.heightAt(100, 0)).toBeGreaterThan(
-      createStrand(SCAPE_CONFIG, { x: 0, z: 0 }, { x: 200, z: 0 }).heightAt(100, 0),
-    )
+
+    const plain  = createStrand(SCAPE_CONFIG, { x: 0, z: 0 }, { x: 200, z: 0 })
+    const middle = plain.points[Math.floor(plain.points.length / 2)]
+
+    expect(tall.heightAt(middle.x, middle.z)).toBeGreaterThan(plain.heightAt(middle.x, middle.z))
+  })
+
+  test('lies as an arc, not along the ruler between its shores', () => {
+    const bar    = createStrand(SCAPE_CONFIG, { x: 0, z: 0 }, { x: 300, z: 0 })
+    const middle = bar.points[Math.floor(bar.points.length / 2)]
+
+    expect(Math.abs(middle.z)).toBeGreaterThan(300 * 0.08)
   })
 })

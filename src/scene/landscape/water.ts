@@ -28,6 +28,8 @@ import type { HeightField } from './height.ts'
 import { LAYER } from '../layers.ts'
 import { WATER_ROOST_GLSL, roostAmount } from './roost.ts'
 import { MAX_DEPTH, bakeShoreMask } from './shore-mask.ts'
+import { COASTLINE_GLSL, coastUniforms } from './coastline.ts'
+import type { FarShore } from './farshore.ts'
 import { WATER_CAPS_GLSL, setCaps } from './water-caps.ts'
 import { WATER_ICE_GLSL } from './water-ice.ts'
 import { WATER_SHELTER_GLSL, bakeShelterMask } from './shelter.ts'
@@ -152,7 +154,7 @@ const SHORE_GLSL = /* glsl */`
   uniform sampler2D uShoreMap;
   uniform float uShoreScale;
   uniform float uTide;
-
+${COASTLINE_GLSL}
   /**
    * The whole mask, in one read: depth in r, the seaward bearing in gb.
    *
@@ -168,7 +170,9 @@ const SHORE_GLSL = /* glsl */`
    * already making: no second tap, and nothing for a tier gate to take away.
    */
   vec4 scapeShore (vec2 ground) {
-    vec4 shore = texture2D(uShoreMap, ground * uShoreScale + 0.5);
+    // The far coast stands outside the mask: its bed is a strip read by
+    // bearing (coastline.ts), and the shallower of the two is the bed.
+    vec4 shore = scapeCoastline(ground, texture2D(uShoreMap, ground * uShoreScale + 0.5));
 
     shore.r = max(0.0, shore.r + uTide);
 
@@ -668,6 +672,7 @@ export function createWater (
   // instances rather than a copy, so the sound cannot be shadowed by a cloud
   // the hillside beside it does not have.
   shadow:   CloudShadow,
+  farShore: FarShore,
 ): Water {
   // Seven dependent texture reads is what the full lake costs, and a tile-based
   // gpu pays for those in stalls rather than in bandwidth. Below the full tap
@@ -772,6 +777,7 @@ export function createWater (
     uFoam:             { value: new Color(config().palette.foam) },
     uIce:              iceColor,
     uShoreScale:       { value: 1 / maskSpan },
+    ...coastUniforms(config(), farShore),
     uFreeze:           { value: 0 },
     uIceReach:         { value: config().water.iceReach },
     uIceBreak:         { value: config().water.iceBreak },
@@ -1081,6 +1087,7 @@ export function createWater (
       // the catalogue's and are freed with it — a shared texture disposed by one
       // consumer is how the other ends up sampling a dead handle.
       shoreMap.dispose()
+      uniforms.uCoastline.value.dispose()
       shelterMap.dispose()
     },
   }

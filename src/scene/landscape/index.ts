@@ -642,7 +642,7 @@ export function createLandscape (
       // at a time, which is how the audit's accusation gets confirmed on the
       // device rather than argued about here.
       if (!skip.has('water')) {
-        water = createWater(config, field, quality, textures, shadow)
+        water = createWater(config, field, quality, textures, shadow, archipelago.farShore)
         surfaces.push(water.mesh)
         root.add(water.mesh)
       }

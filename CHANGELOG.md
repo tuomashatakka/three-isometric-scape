@@ -2,6 +2,16 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the far coast stands in its own shallows — the sea finds the bed past the mask, and the bar between the islands bows
+
+the bathymetry mask covers the inhabited square and the far coast stands outside it, so every term that reads the bed stopped at the islands: the largest coast in every wide frame met deep black water along a knife line, a paper cutout on the sea.
+
+- **the far coast's bed** ([`landscape/coastline.ts`](src/scene/landscape/coastline.ts)): each half-degree bearing's waterline is solved off the coast's own section (`sectionAt`, marched then bisected) with the shelf's width there, baked into a 720×1 half-float strip. `scapeShore` reads it by bearing beyond the nearest the coast comes (`uCoastNear`) and keeps the shallower bed and its seaward bearing — the turquoise ring, the alpha ramp, the surf band, the caustics and the shallows that freeze first all reach the far coast with no new term. a beach a tenth of the shelf wide lets the sheet thin over the coast's toe
+- **the bar bows** ([`strand.ts`](src/scene/landscape/strand.ts)): the tombolo lies as one arc, 13% of its span (`BOW`), not the ruler between its shores — the `noon` frame's ruled causeway is gone; its walk test walks the centreline now
+- **refactor:** the *day cycle* panel row is retired — the day's rate is a config leaf (`daylight.speed`) like the year's and the front's; the panel exposes no rate at all now
+- **cost:** one texture and one tap on the water program, taken only past ~430 m from the middle; 12 ms of build. phone `default` 134 / 1.02M, `near` 85 / 0.95M — unchanged draws and triangles; 0 errors on phone and desktop
+- **verification:** `noon`, `default` and `far` before/after: turquoise shelves and a surf line along both far coasts, the bar an arc; the gate; `scape:map --stats` unchanged for the home island
+
 ## the island banks take the far coast's relief — knolls and damp hollows between the vertices, and the panel loses its lamps
 
 the islands' height field is mounds of 18 m and broader under a mesh with a vertex every 0.7–3.3 m, so between the metre-scale hummocks and the hill every bank, field and yard edge shaded as one smooth facet — the last felt surface in the `near` and mid-zoom frames.
