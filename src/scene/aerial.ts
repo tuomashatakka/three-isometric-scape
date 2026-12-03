@@ -426,7 +426,15 @@ const FRAGMENT = (waterLevel: number, haar: HaarBand) => /* glsl */`
       gl_FragColor.rgb = mix( gl_FragColor.rgb, smokeTone, 1.0 - exp( - smokeTau ) );
     }
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, 1.0 - exp( - aerialTau * ${AIR_SPECTRUM_GLSL} ) );
+  // The air in a cloud's shadow is out of the sun (see \`AIR_SHADE\` in
+  // cloud-shadow.ts): a program that takes the shadow names it, the rest fog as
+  // they always did.
+  #ifdef SCAPE_AIR_SHADE
+    vec3 aerialLight = fogColor * SCAPE_AIR_SHADE;
+  #else
+    vec3 aerialLight = fogColor;
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, aerialLight, 1.0 - exp( - aerialTau * ${AIR_SPECTRUM_GLSL} ) );
 #endif
 `
 

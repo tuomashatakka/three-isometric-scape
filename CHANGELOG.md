@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## one sky — the cloud stands beside its own shadow, and the air under it is out of the sun
+
+the deck drew heaped cumulus while the shadow and the sea's mirror read the weather bank cut soft — and the shadow, thrown from the deck's drawn 34 m, lay under its own cloud where the deck hid it: zeroing the shadow moved 0.3 % of the archipelago frame.
+
+- **one heaped field** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts)): the billow heap moved out of the deck into the shared lookup (`scapeCloudHeap`, `cloudHeap`, `cloudField`); the shadow, the sea's mirror and the deck read one field, the deck cutting it narrower. `CLOUD_SPREAD` and the deck's private billow fetches and `billows` option are deleted
+- **a cloud base apart from the sheet**: `atmosphere.cloudHeight` 34 → 150 m is where shadows are thrown from; the deck, shafts, bolt, starfield and aurora draw at `DRAWN_DECK` (34 m, `drawnDeck`)
+- **shaded air** (`AIR_SHADE` 0.6): the haze takes the shadow over the fragment through `SCAPE_AIR_SHADE`, a define the ground and water programs set and the aerial fog chunk reads
+- **refactor:** the *clocks* section loses *time in the front* — the front's phase lives in the front's own drawer
+- **cost:** two billow fetches on the shadow-taking fragments, off an uploaded map; phone `default` 134 / 1.02M, `near` 85 / 0.95M, desktop `default` 149 / 2.49M — unchanged draws, triangles and programs; 0 errors on phone and desktop
+- **verification:** `far` moved 60 % of its pixels (> 8 levels), `default` 27 %, `noon` 21 %; `near`, `night`, `winter` under 1 %. tests: the deck and its shadow are one heaped cloud (`clouds.test.ts`)
+
 ## the far coast stands in its own shallows — the sea finds the bed past the mask, and the bar between the islands bows
 
 the bathymetry mask covers the inhabited square and the far coast stands outside it, so every term that reads the bed stopped at the islands: the largest coast in every wide frame met deep black water along a knife line, a paper cutout on the sea.

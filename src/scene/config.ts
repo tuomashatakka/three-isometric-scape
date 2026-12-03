@@ -972,7 +972,12 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
      */
     cloudCover: number
 
-    /** Height of the sky deck above the waterline, in metres. */
+    /**
+     * The cloud base above the waterline, in metres: the height every shadow is
+     * thrown from. The sheets that draw the sky stay at `DRAWN_DECK` (see
+     * `drawnDeck` in cloud-shadow.ts) — an orthographic frame sees where a
+     * shadow lands, not how high its cloud is.
+     */
     cloudHeight: number
 
     /**
@@ -1528,7 +1533,7 @@ export const SCAPE_CONFIG = {
     weatherBank:  0.6,
     cloudDrag:    0.9,
     cloudCover:   0.5,
-    cloudHeight:  34,
+    cloudHeight:  150,
     auroraHeight: 52,
     auroraSpeed:  0.45,
     starlight:    0.85,

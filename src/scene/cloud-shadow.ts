@@ -164,19 +164,116 @@ export const CLOUD_EDGE = 0.22
 
 /**
  * The repeat counts the cloud tile is let go between (see `frame.ts`), kept
- * whole to six tiles a frame and gone by sixteen. When the tile was 92 m the
- * archipelago frame held fifteen repeats and this let them go — they drew brown
- * camouflage over every island. At 210 m (`atmosphere.cloudScale`) that frame
- * holds under seven, a few real cloud shadows, and keeps them.
- *
- * What stands in for the tile is its *coverage*. The cut is widened by
- * {@link CLOUD_SPREAD} either side, which is roughly what averaging the cut
- * over the tile's spread of values does, so a wide frame keeps about the share
- * of shade a close one has and draws it in the weather bank's shapes —
- * kilometre-wide and soft, which is what a shower's shadow is from that high.
+ * whole to six tiles a frame and gone by sixteen. Past that the wide frame
+ * reads the weather bank and the billows heaped on it ({@link cloudHeap}).
  */
 export const CLOUD_REPEATS = [ 6, 16 ] as const
-export const CLOUD_SPREAD  = 0.22
+
+/**
+ * The billows a cloud is heaped of, as the metres one tile of the billow map
+ * (the sea's slope-carrying `water.wave`) spans: a cumulus cell, and the
+ * turrets on it.
+ *
+ * They were the deck's alone. The shadow on the ground and the image in the sea
+ * read the bank cut with a wide soft spread, so the wide frames drew a crisp,
+ * turreted cloud over a blurred grey blot of a shadow and a smeared smudge of a
+ * reflection — three readers of one sky that disagreed about its shape. The
+ * heap is in the shared field now: every cloud, its shadow and its image are
+ * the same cells and turrets in three places.
+ */
+export const BILLOW_TILES = [ 340, 117 ] as const
+
+/** The share of each billow scale in the heap. */
+export const BILLOW_MIX = [ 0.64, 0.36 ] as const
+
+/**
+ * How far the billows move the field the cut is taken on: the edge's
+ * cauliflower. More in the wide frame, where the field under it is the smooth
+ * bank alone; less where the cloud map's own detail is resolved.
+ */
+export const BILLOW_WIDE = 0.34
+export const BILLOW_NEAR = 0.16
+
+/** How much one unit of billow slope tilts a cloud top's facet: the turrets' relief (the deck's light). */
+export const BILLOW_RELIEF = [ 4.5, 3.0 ] as const
+
+/**
+ * The heaped field, for the raw field, the heap of billows on it (`billow`,
+ * centred on zero) and how much of the cloud map the frame resolves (`keep`):
+ * the glsl's `scapeCloudHeap(ground).x`.
+ */
+export function cloudHeap (raw: number, billow: number, keep: number): number {
+  return raw + (BILLOW_WIDE + (BILLOW_NEAR - BILLOW_WIDE) * keep) * billow
+}
+
+/**
+ * The cloud standing over a point, 0..1, as the shadow and the mirror see it:
+ * the heap cut at {@link CLOUD_CUT} over {@link CLOUD_EDGE}, at every zoom. The
+ * wide frame used to widen the cut instead, standing in for the detail it
+ * could not resolve; the billows are that detail now.
+ */
+export function cloudField (raw: number, billow: number, keep: number): number {
+  const t = Math.min(1, Math.max(0, (cloudHeap(raw, billow, keep) - CLOUD_CUT) / CLOUD_EDGE))
+
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * The share of the haze's light a cloud's shadow takes from the air standing in
+ * it, relative to what it takes from the ground under it.
+ *
+ * The shadow darkened albedos and nothing else, and in the frames that show
+ * the most cloud — the archipelago, where the camera looks down through four
+ * hundred metres of air — almost nothing a pixel shows is albedo: the sea is
+ * its mirror and the haze between it and the eye (zeroing the haze moved 99 %
+ * of the `default` frame; zeroing the shadow moved 0.3 %). A photograph of a
+ * coast from the air reads its cloud shadows as dark slate patches on the sea
+ * because the *air* in the shadow is out of the sun: its single scatter, most
+ * of a clear day's airlight, is gone, and only the skylight it scatters is
+ * left. So the haze's colour is shaded by the shadow over the fragment too —
+ * three-fifths as hard as the ground, the sun's share of the airlight.
+ */
+export const AIR_SHADE = 0.6
+
+/** The air's shade for a ground shade (\`scapeCloudShade\`'s 0..1): the glsl's twin. */
+export function airShade (groundShade: number): number {
+  return 1 - AIR_SHADE * (1 - Math.min(1, Math.max(0, groundShade)))
+}
+
+/**
+ * The line a program that takes the shadow adds after its pars, naming the
+ * local its main holds the ground's shade in: the fog chunk (aerial.ts) shades
+ * the haze's colour by it. A program without it fogs as before.
+ */
+export const AIR_SHADE_DEFINE = (local: string): string =>
+  `#define SCAPE_AIR_SHADE ( 1.0 - ${AIR_SHADE.toFixed(2)} * ( 1.0 - ${local} ) )`
+
+/**
+ * The height the cloud deck is *drawn* at, in metres over the waterline — not
+ * the height its shadow is thrown from (\`atmosphere.cloudHeight\`).
+ *
+ * They were one number, 34 m, and that put every shadow in the archipelago
+ * frame under its own cloud: at the hours the tour shoots, a 34 m base throws
+ * its shadow seventy metres, a few pixels of a 1400 m frame, and the deck hid
+ * nearly all of it — zeroing the shadow moved 0.3 % of the \`default\` frame. A
+ * cumulus base over a coast is a kilometre and more up and throws its shadow
+ * that far; the scape is too small for that, and its base is 150 m, which
+ * throws a cloud's shadow clear of the cloud at the wide frames' hours, so each
+ * cloud stands beside the slate patch it casts on the sea and the land.
+ *
+ * But an orthographic frame cannot see how high a sheet is — the deck already
+ * slides along the view axis to clear the hills (\`deckLift\`) without a pixel
+ * moving — and the sheets that *draw* the sky (the deck, the shafts' column,
+ * the bolt, the starfield and the aurora held above it) are sized to a camera
+ * that stands eighty metres up at full zoom-out. So they keep the drawn height,
+ * and only where the light puts the shadow takes the base.
+ */
+export const DRAWN_DECK = 34
+
+/** The deck's drawn height for a cloud base: the base, held down to {@link DRAWN_DECK}. */
+export function drawnDeck (cloudHeight: number): number {
+  return Math.min(Math.max(0, cloudHeight), DRAWN_DECK)
+}
 
 /** Below this the throw is a divide by nothing. The key light never reaches it. */
 const MIN_LIFT = 1e-3
@@ -304,6 +401,7 @@ export const CLOUD_SHADOW_GLSL = /* glsl */`
   uniform float uCloudStrength;
   uniform float uCloudCover;
   uniform vec2 uCloudThrow;
+  uniform sampler2D uBillowMap;
 ${WEATHER_BANK_GLSL}
 ${UNTILE_GLSL}
 ${FRAME_GLSL}
@@ -326,22 +424,26 @@ ${FRAME_GLSL}
     return clamp(detail + scapeWeatherBank(ground), 0.0, 1.0);
   }
 
-  // The raw field cut into cloud: the wider cut in the wide frame is roughly
-  // what averaging the cut over the detail would give.
-  float scapeCloudCut (float raw) {
-    float spread = ${CLOUD_SPREAD.toFixed(2)} * (1.0 - scapeCloudKeep());
-    return smoothstep(
-      ${CLOUD_CUT.toFixed(2)} - spread,
-      ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)} + spread,
-      raw
-    );
+  // The heap, at the cloud's own drift (\`ground\` already carries the throw
+  // the offset takes off, so the billows ride with the field they heap):
+  // x the heaped field, y the billow (centred on zero), zw the billows' slope
+  // weighted by their relief. Mipmapped, so a turret the frame cannot resolve
+  // averages to nothing rather than to grit.
+  vec4 scapeCloudHeap (vec2 ground) {
+    vec2 drift   = ground + uCloudOffset / uCloudScale;
+    vec4 cell    = texture2D(uBillowMap, drift * ${(1 / BILLOW_TILES[0]).toFixed(6)});
+    vec4 turret  = texture2D(uBillowMap, drift * ${(1 / BILLOW_TILES[1]).toFixed(6)} + vec2(0.37, 0.71));
+    float billow = 2.0 * (${BILLOW_MIX[0].toFixed(2)} * cell.r + ${BILLOW_MIX[1].toFixed(2)} * turret.r - 0.5);
+    vec2 slope   = (cell.gb - 0.5) * ${BILLOW_RELIEF[0].toFixed(2)} + (turret.gb - 0.5) * ${BILLOW_RELIEF[1].toFixed(2)};
+    float lean   = mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep());
+    return vec4(scapeCloudRaw(ground) + lean * billow, billow, slope);
   }
 
-  // The cloud standing over \`ground\`, 0..1: the field cut into cloud. Where
+  // The cloud standing over \`ground\`, 0..1: the heap cut into cloud. Where
   // the cloud *is* rather than where its shadow lies — the deck draws it at
   // its own place with \`uCloudThrow\` added back (clouds.ts).
   float scapeCloudField (vec2 ground) {
-    return scapeCloudCut(scapeCloudRaw(ground));
+    return smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x);
   }
 
   float scapeCloudShade (vec2 ground) {
@@ -408,6 +510,7 @@ export function createCloudShadow (
     uCloudStrength:     strength,
     uCloudCover:        cover,
     uCloudThrow:        throwBy,
+    uBillowMap:         { value: textures.get('water.wave') },
     uWeatherBankOffset: bankOffset,
     uWeatherBankScale:  bankScale,
     uWeatherBank:       bank,
@@ -479,10 +582,10 @@ export function createCloudShadow (
   }
 }
 
-// perf: three texture fetches per fragment on four programs — two for the
+// perf: five texture fetches per fragment on four programs — two for the
 // detail, because a single read of it is a lattice (see `textures/untile.ts`),
-// and the bank, all off the same map and the same sampler, so the extra reads
-// cost fetches and no upload — and nothing per frame but two `Vector2`s, four floats and one
+// skipped in the wide frame, the bank, and two billow reads off the sea's own
+// wave map (already uploaded, so the extra reads cost fetches and no upload) — and nothing per frame but two `Vector2`s, four floats and one
 // allocation-free sky sample. The map itself belongs to the catalogue, so
 // nothing here is uploaded or freed. Ungated on every tier on purpose: a mobile
 // sky that repeats sixteen times across the frame is the broken-looking cheap

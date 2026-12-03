@@ -8,7 +8,7 @@ import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms
 import { kitMaterial, markShared } from 'threejs-scene/modules/assets'
 import { NOTHING_SKIPPED } from '../audit.ts'
 import type { ScapeSkips } from '../audit.ts'
-import { CLOUD_SHADOW_GLSL, createCloudShadow } from '../cloud-shadow.ts'
+import { AIR_SHADE_DEFINE, CLOUD_SHADOW_GLSL, createCloudShadow } from '../cloud-shadow.ts'
 import { SKY_OCCLUSION_FRAGMENT, createSkyOcclusion } from '../sky-occlusion.ts'
 import type { SkyOcclusion } from '../sky-occlusion.ts'
 import type { CloudShadow } from '../cloud-shadow.ts'
@@ -117,9 +117,13 @@ const SKY_FRAGMENT = SKY_OCCLUSION_FRAGMENT.replace(
   'vec3(vScapeGround.x, cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz), vScapeGround.y)',
 )
 
+// The shade is kept in a local the fog chunk reads again: the air standing in
+// the cloud's shadow is shaded with the ground under it (`SCAPE_AIR_SHADE`, see
+// \`scapeAirShade\` in cloud-shadow.ts and the haze's last mix in aerial.ts).
 const CLOUD_FRAGMENT = /* glsl */`
   #include <color_fragment>
-  diffuseColor.rgb *= scapeCloudShade(vScapeGround);
+  float scapeShade = scapeCloudShade(vScapeGround);
+  diffuseColor.rgb *= scapeShade;
 `
 
 /**
@@ -936,6 +940,7 @@ export function createScapeMaterials (
           .replace('#include <common>', [
             '#include <common>',
             CLOUD_PARS_FRAGMENT,
+            AIR_SHADE_DEFINE('scapeShade'),
             occlusion.glsl,
             up ? UP_PARS_FRAGMENT : '',
             detailPars,

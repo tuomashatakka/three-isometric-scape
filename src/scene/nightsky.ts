@@ -12,6 +12,7 @@ import type { OrthographicCamera } from 'three'
 import { createSeededRng, defineModule } from 'threejs-scene'
 import type { SeededRng } from 'threejs-scene'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
+import { drawnDeck } from './cloud-shadow.ts'
 import { moonIllumination, moonPhase, moonPlace } from './daylight.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -377,7 +378,7 @@ export function createNightSky ({
       const reveal                                              = deckReveal(span, config().camera)
       const focus                                               = deckFocus(camera)
       const base                                                = config().terrain.waterLevel +
-        Math.max(auroraHeight, cloudHeight + CLEARANCE) + CLEARANCE
+        Math.max(auroraHeight, drawnDeck(cloudHeight) + CLEARANCE) + CLEARANCE
 
       // Made invisible rather than transparent below the threshold: a deck of
       // points contributing nothing still costs every vertex it carries, and

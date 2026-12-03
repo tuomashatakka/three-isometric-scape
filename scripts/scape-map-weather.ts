@@ -1,5 +1,5 @@
 import { weatherBankTile, skyRepeats } from '../src/scene/weather-bank.ts'
-import { shadeAmount, shadowThrow, skyCover } from '../src/scene/cloud-shadow.ts'
+import { drawnDeck, shadeAmount, shadowThrow, skyCover } from '../src/scene/cloud-shadow.ts'
 import {
   KEY_FLOOR,
   darkAmount,
@@ -654,7 +654,7 @@ export function shaftStats (config: ScapeConfig): WeatherStats['shafts'] {
     cloudHeight,
   )
 
-  const heights = shaftSheetHeights(config.terrain.waterLevel, cloudHeight, reach, 2)
+  const heights = shaftSheetHeights(config.terrain.waterLevel, drawnDeck(cloudHeight), reach, 2)
   const column  = heights[1] - heights[0]
 
   return {
@@ -666,7 +666,7 @@ export function shaftStats (config: ScapeConfig): WeatherStats['shafts'] {
 
     // The run of the top sheet over the foot of the stack: the full ground
     // throw is the run of the deck itself, and the lit column stops short of it.
-    lean:   round(hypot(at.x, at.z) * (column / Math.max(cloudHeight, 1e-3)), 1),
+    lean:   round(hypot(at.x, at.z) * (column / Math.max(drawnDeck(cloudHeight), 1e-3)), 1),
     column: round(column, 1),
     top:    round(heights[1], 1),
   }
