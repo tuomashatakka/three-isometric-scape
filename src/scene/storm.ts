@@ -11,6 +11,7 @@ import type { OrthographicCamera } from 'three'
 import { createSeededRng, defineModule, hash2, smoothstep } from 'threejs-scene'
 import type { SeededRng } from 'threejs-scene'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
+import { drawnDeck } from './cloud-shadow.ts'
 import type { DaylightState } from './daylight.ts'
 import type { ArchipelagoSurvey } from './landscape/archipelago.ts'
 import { LAYER } from './layers.ts'
@@ -512,7 +513,7 @@ export function createStormFlashes ({
   if (!sites.length || !schedule.length)
     return null
 
-  const height = live.atmosphere.cloudHeight
+  const height = drawnDeck(live.atmosphere.cloudHeight)
   const rng    = createSeededRng(live.seed ^ 0x7e11)
   const forks  = Array.from(
     { length: FORK_SHAPES },

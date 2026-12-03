@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { CLOUD_CUT, CLOUD_EDGE } from './cloud-shadow.ts'
-import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, DECK_ALPHA, DECK_EDGE, deckAlpha, deckBody, deckLift, topLight } from './clouds.ts'
+import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
+import { DECK_ALPHA, DECK_EDGE, deckAlpha, deckBody, deckLift, topLight } from './clouds.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
 
@@ -16,7 +16,7 @@ describe('the cloud deck', () => {
   const source = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
   test('draws the shadow\'s own field at the cloud\'s place, with no bake of its own', () => {
-    expect(source).toContain('scapeCloudRaw(at)')
+    expect(source).toContain('scapeCloudHeap(at)')
     expect(source).toContain('vDeckWorld.xz + uCloudThrow')
     expect(source).not.toContain('bakeAlphaField')
   })
@@ -52,9 +52,28 @@ describe('the cloud deck', () => {
 
   test('a top is heaped of billows at two scales, a cumulus cell and its turrets, read off a slope-carrying map', () => {
     expect(BILLOW_TILES[0]).toBeGreaterThan(BILLOW_TILES[1] * 2)
-    expect(source).toContain('uBillowMap')
-    expect(source).toContain('cell.gb')
-    expect(source).toContain('turret.gb')
+    expect(CLOUD_SHADOW_GLSL).toContain('uniform sampler2D uBillowMap')
+    expect(CLOUD_SHADOW_GLSL).toContain('cell.gb')
+    expect(CLOUD_SHADOW_GLSL).toContain('turret.gb')
+    expect(source).toContain('heaped.zw')
+  })
+
+  /**
+   * The run's claim: one sky. The deck, the shadow and the sea's mirror read
+   * one heaped field, so wherever the deck draws a cloud's core the shadow's
+   * field is full, and wherever the deck is clear the shadow is too — at every
+   * zoom, billows and all.
+   */
+  test('the deck and its shadow are one heaped cloud: a core over a full shadow, a gap over sunlight', () => {
+    expect(source).not.toMatch(/texture2D\(uBillowMap/)
+    for (const keep of [ 0, 0.5, 1 ])
+      for (let raw = 0.3; raw <= 0.9; raw += 0.05)
+        for (const billow of [ -0.6, -0.2, 0, 0.3, 0.7 ]) {
+          if (deckBody(raw, billow, keep) === 0)
+            expect(cloudField(raw, billow, keep)).toBe(0)
+          if (cloudField(raw, billow, keep) === 1)
+            expect(deckBody(raw, billow, keep)).toBe(1)
+        }
   })
 
   test('the deck has an edge: clear to body over a sixth of the shadow\'s soft edge', () => {

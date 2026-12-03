@@ -857,7 +857,17 @@ at the archipelago frame the camera has climbed past the deck, and there the dec
 - **an edge.** the deck cuts at the shadow's `CLOUD_CUT` over `DECK_EDGE` 0.12, not the shadow's soft 0.22-plus-spread, so the cloud has an edge and its shadow keeps a penumbra.
 - **relief and occlusion.** the billows' slope heaps turrets on the broad facet the sun lights; the hollows between them hold shade (light that went in came out of a neighbour); the core is opaque (`DECK_ALPHA` 0.9) and the fringe keeps `DECK_FRINGE` 0.45 of it.
 
-the shadow on the ground is unchanged: it is the field cast from 34 m, and soft is what it should be.
+the shadow on the ground was left soft; it is not any more (next section).
+
+## one sky: the cloud stands beside its shadow, and the air under it is out of the sun
+
+three readers of one sky disagreed about its shape. the deck drew turreted cumulus; the shadow on the ground and the sea's mirror read the weather bank cut with a wide soft spread — a blurred grey blot under a crisp cloud. and the shadow was thrown from the deck's drawn 34 m, seventy metres at the tour's hours, a few pixels of a 1400 m frame: it lay under its own cloud, and the deck hid it. zeroing `atmosphere.cloudShadow` moved **0.3 %** of the archipelago frame.
+
+- **one heaped field** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts)): `scapeCloudHeap` is the raw field plus the two billow scales (`BILLOW_TILES`, off the sea's `water.wave`, now a shared cloud uniform), and `scapeCloudField` cuts it at `CLOUD_CUT` over `CLOUD_EDGE` at every zoom — `CLOUD_SPREAD` is gone, the billows are the detail it stood in for. the deck reads the same heap (its slope too) and cuts it narrower (`DECK_EDGE`), so wherever the deck draws a core the shadow is full, and a gap in the deck is sunlight on the ground (`clouds.test.ts` states it). its private billow fetches are deleted.
+- **the base is not the sheet.** `atmosphere.cloudHeight` is the cloud base the shadow is thrown from, 150 m; the sheets that draw the sky — the deck, the shafts' column, the bolt, the starfield and the aurora above it — stay at `DRAWN_DECK` (34 m, `drawnDeck`), because an orthographic frame sees where a shadow lands, not how high its cloud is, and the camera at full zoom-out stands eighty metres up. at the wide frames' hours each cloud now stands beside the slate patch it casts.
+- **the air in the shadow is out of the sun** (`AIR_SHADE` 0.6): the archipelago frame is mostly haze and mirror, not albedo, so a shadow that darkened albedos alone could not show there. the haze's colour is shaded by the shadow over the fragment — three-fifths as hard as the ground, the sun's share of the airlight — through a define (`SCAPE_AIR_SHADE`) the four shadow-taking programs set and the fog chunk reads ([`aerial.ts`](src/scene/aerial.ts)). no uniform, no program.
+
+cost: two billow fetches on each shadow-taking fragment (the ground, the foliage, both lakes), off a map already uploaded; no draw, triangle, program or texture. `far` moved 60 % of its pixels, `default` 27 %, `noon` 21 %; `near`, `night` and `winter` under 1 %.
 
 **the panel, one row fewer.** *indirect light* goes: occlusion and ground bounce are the light of the place, measured at one. `look.ao` stays a config leaf.
 
@@ -1016,7 +1026,7 @@ the camouflage over the default frame — every island and the whole far shore p
 | cloud shadow detail | 92 m | 550 m | 1470 m |
 | the sea's swell faces (shade and normal) | 70 m crest | 700 m | 1540 m |
 
-a tile goes to its **mean**, not to nothing: the grain's dirt term keeps its average darkening, and the cloud cut widens by `CLOUD_SPREAD` so a wide frame keeps roughly the share of shade a close one has, drawn in the weather bank's kilometre-wide shapes. the count is the same for every fragment, so the branches are uniform and the wide frame skips the relief march, the normal fetch, the wear fetch and both cloud-detail fetches outright.
+a tile goes to its **mean**, not to nothing: the grain's dirt term keeps its average darkening, and the cloud field past the band is the weather bank with the deck's own billows heaped on it (`scapeCloudHeap`), so a wide frame keeps the share of shade a close one has, in the shapes of the clouds over it. the count is the same for every fragment, so the branches are uniform and the wide frame skips the relief march, the normal fetch, the wear fetch and both cloud-detail fetches outright.
 
 the swell was the same fault on the water: three plain sines thirty crests across the archipelago frame ruled the whole sea in diagonal stripes. past the band its shade and normal go flat (`SWELL_REPEATS` in [`swell.ts`](src/scene/landscape/swell.ts)) and the three wave reads are skipped; the vertex swell stays, sub-pixel there. the falling weather has the same rule on another axis: rain streaks and hail stones are screen-sized marks, right in the farmyard and a column of white confetti over open sea, so `fallMarks` in [`squall.ts`](src/scene/squall.ts) fades them out on exactly the curve the squall on the water fades in, and past it both layers are hidden.
 

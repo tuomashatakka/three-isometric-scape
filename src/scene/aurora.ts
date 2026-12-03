@@ -13,6 +13,7 @@ import type { OrthographicCamera, Texture } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
 import { bakeAlphaField } from 'threejs-scene/modules/assets'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
+import { drawnDeck } from './cloud-shadow.ts'
 import type { DaylightState } from './daylight.ts'
 import { sampleHeight } from './noise.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -307,7 +308,7 @@ export function createAuroraLayer ({
       // contributing nothing still costs every pixel it covers — and for most of
       // the year, and most of every day, it contributes nothing.
       const light = auroraBrightness(daylight.dark, auroraStrength(starlight)) * zoom
-      const base  = config().terrain.waterLevel + Math.max(auroraHeight, cloudHeight + CLEARANCE)
+      const base  = config().terrain.waterLevel + Math.max(auroraHeight, drawnDeck(cloudHeight) + CLEARANCE)
 
       for (const [ index, veil ] of veils.entries()) {
         const material = veil.mesh.material as MeshBasicMaterial

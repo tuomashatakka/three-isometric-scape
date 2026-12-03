@@ -180,10 +180,10 @@ export function createScapeControls (): ControlSection[] {
         // exactly when you want to scrub it. How fast the day, the year and
         // the fronts turn (`daylight.speed`, `season.speed`, `weather.speed`)
         // are rates, not looks — config leaves for `--set` and the url, and the
-        // day's own switch went the way of the other two.
+        // day's own switch went the way of the other two. The front's phase
+        // is the front's: it lives in that row's drawer, under the weather.
         { ...range('daylight.time', 'time of day', 0, 1, 0.002), live: true },
         { ...range('season.time', 'time of year', 0, 1, 0.002), live: true },
-        { ...range('weather.time', 'time in the front · the light greys under it', 0, 1, 0.002), live: true },
       ],
     },
     {
@@ -209,7 +209,9 @@ export function createScapeControls (): ControlSection[] {
         // cloud-shadow.ts) and the shower closes the distance
         // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
         // \`atmosphere.cloudShadow\` are config leaves for \`--set\` and the url.
-        toggled('the front · cloud, rain, hail, the wet and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9),
+        toggled('the front · cloud, rain, hail, the wet and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9, [
+          { ...range('weather.time', 'where in the front', 0, 1, 0.002), live: true },
+        ]),
         // One air: the haze rides the mist (`airHaze` in aerial.ts), so a damp
         // day is hazy as well as misty — \`atmosphere.fogDensity\` is a config
         // leaf. The mist lies on whichever surface it meets: the land, and the

@@ -142,12 +142,10 @@ describe('the lookup itself', () => {
   test('the deck draws the field the shadow is cut from, at the shadow\'s own cut', () => {
     const deck = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
-    expect(CLOUD_SHADOW_GLSL).toContain(`${CLOUD_CUT.toFixed(2)} - spread`)
-    expect(CLOUD_SHADOW_GLSL).toContain(`${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)} + spread`)
-    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudField(ground)')
+    expect(CLOUD_SHADOW_GLSL).toContain(`smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x)`)
     expect(deck).toContain('CLOUD_SHADOW_GLSL')
-    expect(deck).toContain('scapeCloudRaw(at)')
-    expect(deck).toMatch(/import \{ CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)
+    expect(deck).toContain('scapeCloudHeap(at)')
+    expect(deck).toMatch(/import \{[^}]*CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)
     expect(deck).not.toMatch(/CLOUD_CUT\s*=/)
   })
 

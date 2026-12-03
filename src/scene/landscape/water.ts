@@ -9,7 +9,7 @@ import {
   Vector4,
 } from 'three'
 import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'three'
-import { CLOUD_SHADOW_GLSL } from '../cloud-shadow.ts'
+import { AIR_SHADE_DEFINE, CLOUD_SHADOW_GLSL } from '../cloud-shadow.ts'
 import { WEATHER_BANK_GLSL } from '../weather-bank.ts'
 import { skyGloss } from '../sky-light.ts'
 import type { CloudShadow } from '../cloud-shadow.ts'
@@ -894,7 +894,7 @@ export function createWater (
       .replace('#include <project_vertex>', WATER_WORLD_VERTEX)
 
     program.fragmentShader = program.fragmentShader
-      .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${seaChopGlsl(!lite)}`)
+      .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${AIR_SHADE_DEFINE('cloudShade')}\n${seaChopGlsl(!lite)}`)
       .replace('#include <map_fragment>', waterColorFragment(!lite))
       .replace('#include <roughnessmap_fragment>', WATER_ROUGHNESS_FRAGMENT)
       .replace('#include <normal_fragment_begin>', lite ? WATER_NORMAL_FRAGMENT_LITE : WATER_NORMAL_FRAGMENT)

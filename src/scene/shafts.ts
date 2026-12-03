@@ -9,7 +9,7 @@ import {
   Vector2,
 } from 'three'
 import { defineModule } from 'threejs-scene'
-import { CLOUD_CUT, CLOUD_EDGE, shadowThrow, skyCover } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_EDGE, drawnDeck, shadowThrow, skyCover } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { glareAmount } from './film.ts'
@@ -433,7 +433,7 @@ export function createShaftsLayer ({
   const uniforms      = {
     uBase:     { value: 0 },
     uTop:      { value: 1 },
-    uDeck:     { value: config().atmosphere.cloudHeight },
+    uDeck:     { value: drawnDeck(config().atmosphere.cloudHeight) },
     uTaper:    { value: config().shafts.taper },
     uShare:    { value: 2 / Math.max(1, count) },
     uCloudMap: { value: textures.get('sky.cloudShadow') },
@@ -510,11 +510,11 @@ export function createShaftsLayer ({
       uniforms.uDrift.value.set(wind.dirX * drift, wind.dirZ * drift)
       uniforms.uThrow.value.set(throwAt.x * tile, throwAt.z * tile)
       uniforms.uScale.value = tile
-      uniforms.uDeck.value  = atmosphere.cloudHeight
+      uniforms.uDeck.value  = drawnDeck(atmosphere.cloudHeight)
       uniforms.uBase.value  = terrain.waterLevel
       uniforms.uTop.value   = shaftColumnTop(
         terrain.waterLevel,
-        atmosphere.cloudHeight,
+        drawnDeck(atmosphere.cloudHeight),
         shafts.reach,
       )
       uniforms.uTaper.value    = shafts.taper
