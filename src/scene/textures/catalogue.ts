@@ -28,7 +28,7 @@ import { normalFromHeight, slopeFromHeight } from './normals.ts'
  */
 export type TextureId =
   'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' |
-  'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' |
+  'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' | 'water.coastline' |
   'weather.squall' | 'sky.deck' | 'sky.aurora' | 'sky.gradient' | 'mist.field' |
   'ground.sky' | 'ground.contact'
 
@@ -129,6 +129,14 @@ export const TEXTURES: readonly TextureEntry[] = [
     size:      512,
     module:    'landscape/shore-mask.ts',
     consumers: [ 'uShoreMap' ],
+  },
+  {
+    id:        'water.coastline',
+    origin:    'baked',
+    purpose:   'the far coast\u2019s waterline radius in r and its shelf\u2019s width in g, per half-degree bearing — the bed past the mask',
+    size:      720,
+    module:    'landscape/coastline.ts',
+    consumers: [ 'uCoastline' ],
   },
   {
     id:        'water.shelterMask',

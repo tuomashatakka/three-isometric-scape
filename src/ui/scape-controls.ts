@@ -177,11 +177,11 @@ export function createScapeControls (): ControlSection[] {
       title:    'the clocks',
       controls: [
         // The phases sit outside their switch on purpose: freezing a clock is
-        // exactly when you want to scrub it. Only the day runs from the panel;
-        // how fast the year and the fronts turn (`season.speed`,
-        // `weather.speed`) are rates, config leaves for `--set` and the url.
+        // exactly when you want to scrub it. How fast the day, the year and
+        // the fronts turn (`daylight.speed`, `season.speed`, `weather.speed`)
+        // are rates, not looks — config leaves for `--set` and the url, and the
+        // day's own switch went the way of the other two.
         { ...range('daylight.time', 'time of day', 0, 1, 0.002), live: true },
-        toggled('day cycle', range('daylight.speed', 'cycles per minute', 0, 2, 0.01), 0.4),
         { ...range('season.time', 'time of year', 0, 1, 0.002), live: true },
         { ...range('weather.time', 'time in the front · the light greys under it', 0, 1, 0.002), live: true },
       ],

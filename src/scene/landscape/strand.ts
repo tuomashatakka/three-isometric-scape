@@ -58,6 +58,16 @@ const SKIRT = 2.6
 /** Lateral wander of the centreline, as a multiple of the width. */
 const WANDER = 4.6
 
+/**
+ * How far the whole bar bows off the straight line, as a share of its span.
+ *
+ * A tombolo is built by the swell refracting round both islands and meeting in
+ * their lee, so it lies as one long arc, concave to the weather — never as the
+ * ruler between two shores. With the wander alone (a few widths) a bar of three
+ * hundred metres read from the archipelago frame as a laid causeway.
+ */
+const BOW = 0.13
+
 /** How much of the crest the undulation is allowed to take away. */
 const UNDULATION = 0.38
 
@@ -190,6 +200,7 @@ export function createStrand (
   // Across the line, so a lateral wander is a wander and not a longer bar.
   const acrossX = -(to.z - from.z) / span
   const acrossZ = (to.x - from.x) / span
+  const bow     = (sways % 2 < 1 ? 1 : -1) * BOW * span
 
   const points: Vec2[] = Array.from({ length: steps + 1 }, (_unused, index) => {
     const t = index / steps
@@ -198,7 +209,7 @@ export function createStrand (
     // centreline that wandered away from them would leave the bar starting in
     // open water a few metres off its own shore.
     const held = Math.sin(t * Math.PI)
-    const sway = (valueNoise1d(t * span, swaySpan, sways) - 0.5) * 2 * width * WANDER * held
+    const sway = (valueNoise1d(t * span, swaySpan, sways) - 0.5) * 2 * width * WANDER * held + bow * held
 
     return {
       x: from.x + (to.x - from.x) * t + acrossX * sway,

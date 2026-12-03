@@ -745,6 +745,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `carters.ts` | every cart being worked in one dynamic `InstancedMesh`, told the time rather than a delta |
 | `water.ts` | baked bathymetry, swell, foam, glitter, winter ice and shader boat wakes |
 | `swell.ts` | the shape of the sea — the deep-water dispersion, the fan of three trains the wind turns, green's law on the mask's own depth, the integrated clock `water.waveSpeed` drives, and the glsl both stages share |
+| `coastline.ts` | the far coast's waterline per bearing (`farCoastline`), baked as a 720×1 half-float strip (`bakeCoastline`), read by `scapeShore` via `COASTLINE_GLSL` beyond `uCoastNear`; the lesser bed of it and the mask wins |
 | `shelf.ts` | the shelf every island stands on: a chamfer distance from the shallows on the shore mask's depth grid, a width field 30–210 m; only ever shallower (`shelveDepth`) |
 | `water-body.ts` | the water's own colour: the wet bed seen through beer–lambert absorption, against `deepWater`; water's 2 % reflectance |
 | `water-caustics.ts` | the net the sun draws on the bottom of the shallows, and how bright it is today |

@@ -76,8 +76,9 @@ describe('STILL covers everything the overlay can animate', () => {
     const rates  = live.filter(path => RATE.test(path) && !(path in NOT_A_RATE))
     const missed = rates.filter(path => !stillPaths.has(path))
 
-    // Named so a failure says which knob, not just that one is missing.
-    expect(rates.length).toBeGreaterThan(0)
+    // Named so a failure says which knob, not just that one is missing. The
+    // panel exposes no rate today (the day's switch was the last), so this
+    // only bites when one comes back — which is when it has to.
     expect(missed).toEqual([])
   })
 
