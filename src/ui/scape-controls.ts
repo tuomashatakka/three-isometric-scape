@@ -193,12 +193,12 @@ export function createScapeControls (): ControlSection[] {
       group:    'weather',
       title:    'the weather',
       controls: [
-        // How far the leaves turn is the year's own colour, carried by the
-        // clock above: \`season.turn\` is a config leaf for \`--set\` and the url.
-        // One winter: the land's cover and the sound's freeze are one decision
-        // (`winterFreeze`), and the plates standing on the sound follow it;
-        // \`pack.cover\` stays a config leaf for \`--set\` and the url.
-        toggled('winter · snow, sea ice and floes', range('season.snow', 'how hard', 0, 1, 0.01), 0.85),
+        // How far the leaves turn and how hard the winter bites are the
+        // year's own, carried by the clock above: the time of year brings the
+        // snow, the sound's freeze and the floes (`winterFreeze`), and how
+        // severe this latitude's winter is — \`season.snow\` — is the place's
+        // climate, a config leaf for \`--set\` and the url like \`season.turn\`
+        // and \`pack.cover\`.
         // Hail falls out of the same showers, so it rides this row:
         // \`weather.hail\` is its share (a config leaf). What the rain leaves
         // is one film on every surface (`wetAlbedo` in runoff.ts). The far
