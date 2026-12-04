@@ -3,7 +3,7 @@ import { MeshStandardMaterial, Vector3 } from 'three'
 import { SCAPE_CONFIG } from '../config.ts'
 import type { ScapeConfig } from '../config.ts'
 import { SHORE_STEPS, patchReach, surveyFarShore } from './farshore.ts'
-import { SKYLINE_RINGS, createFarShore, plateauAt, sectionAt, skylineSubdivision } from './skyline.ts'
+import { SKYLINE_RINGS, SPLASH_ZONE, createFarShore, littoral, plateauAt, sectionAt, skylineSubdivision } from './skyline.ts'
 
 
 const material = new MeshStandardMaterial()
@@ -224,5 +224,42 @@ describe('the far coast, as geometry', () => {
     const open: ScapeConfig = { ...SCAPE_CONFIG, farShore: { ...farShore, rise: 0 }}
 
     expect(createFarShore(open, surveyFarShore(open), material)).toBeNull()
+  })
+})
+
+
+describe('the littoral', () => {
+  const half = SCAPE_CONFIG.tide.range * 0.5
+
+  test('weed and wet rock below the low-water mark, scoured rock above it, turf past the splash zone', () => {
+    expect(littoral(-half - 1, half).wet).toBe(1)
+    expect(littoral(1, half)).toEqual({ wet: 0, bare: 1 })
+    expect(littoral(SPLASH_ZONE * 1.5, half)).toEqual({ wet: 0, bare: 0 })
+  })
+
+  test('the far coast is no darker at the waterline than one ring up: no ink line', () => {
+    const colour = mesh.geometry.getAttribute('color')
+    const water  = SCAPE_CONFIG.terrain.waterLevel
+    let shoreLuma  = 0
+    let shoreCount = 0
+    let landLuma   = 0
+    let landCount  = 0
+
+    for (let at = 0; at < position.count; at += 1) {
+      const above = position.getY(at) - water
+      const luma  = colour.getX(at) * 0.3 + colour.getY(at) * 0.6 + colour.getZ(at) * 0.1
+
+      if (above > 0.5 && above < SPLASH_ZONE) {
+        shoreLuma += luma
+        shoreCount += 1
+      }
+      else if (above > SPLASH_ZONE * 2 && above < SPLASH_ZONE * 6) {
+        landLuma += luma
+        landCount += 1
+      }
+    }
+
+    expect(shoreCount).toBeGreaterThan(0)
+    expect(shoreLuma / shoreCount).toBeGreaterThan(landLuma / Math.max(1, landCount))
   })
 })

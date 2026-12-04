@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the shore is stone, not ink — the far coast takes a littoral, and the wide frame stops drawing trees it cannot see
+
+the far coast — the largest surface in every wide frame — painted 3 m of dark wet rock at the water, and its face rings are ~19 m apart: the band smeared into a black outline round the whole coast, a paper cutout on the sea.
+
+- **the littoral** ([`skyline.ts`](src/scene/landscape/skyline.ts), `littoral`): weed and wet rock below the low-water mark (seen through the sea), a pale splash zone the waves scour bare up to `SPLASH_ZONE` (4.5 m — the tide's half range and an exposed run-up), then the turf. the black-lichen tide line is narrower than a ring and is not drawn
+- **cost cut:** `lod.pixels` 0.9 → 2 — a family under two pixels is a speck of its darkest texel, not a crown. phone `default` / `noon` 134 draws / 1.02M triangles → 127 / 0.66M, no visible change in an A/B crop
+- **refactor:** the panel loses the *winter* row — the time of year brings the snow, the freeze and the floes; how severe the winter is (`season.snow`) is the place's climate, a config leaf for `--set` and the url
+- **tests:** `skyline.test.ts` — the littoral's bands, and the far coast is brighter in the splash zone than on the land above it (no ink line)
+
 ## the deck takes the sun — a front's tops are white, a core is opaque, and a fringe against the sun glows
 
 the deck was lit by the horizon colour × 1.22, and under a front the horizon is the overcast's grey — but a front's tops stand in the sun. and its opacity was cover × reveal, 0.53 at the archipelago frame, so every cumulus over the far coast was land seen through grey cloud.

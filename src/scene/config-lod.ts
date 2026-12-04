@@ -14,7 +14,10 @@ export interface LodConfig {
      *
      * Measured off the family's typical instance, so at the whole-archipelago
      * frame the grass, cobbles and weed — a fifth of a pixel each — are not
-     * drawn and the trees are. 0 draws everything at every zoom.
+     * drawn. Two pixels, not one: a family drawn under two pixels is a speck
+     * per instance, a dot of the crown's darkest texel rather than the crown,
+     * and at the wide frames the trees under it were a third of the triangles
+     * and moved no pixel an A/B could see. 0 draws everything at every zoom.
      */
     pixels: number
 
@@ -32,7 +35,7 @@ export interface LodConfig {
 
 export const SCAPE_LOD: LodConfig = {
   lod: {
-    pixels: 0.9,
+    pixels: 2,
     tile:   160,
     wide:   420,
   },

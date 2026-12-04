@@ -300,6 +300,7 @@ export function sampleBetween (shore: FarShore, at: number, out: ShoreSample): S
 const tones = {
   rock:   new Color(),
   wet:    new Color(),
+  splash: new Color(),
   scree:  new Color(),
   forest: new Color(),
   heath:  new Color(),
@@ -307,9 +308,38 @@ const tones = {
 const blend = new Color()
 
 /**
+ * Metres above mean water the waves keep the rock bare: the spring tide's half
+ * range plus the run-up of an ordinary exposed sea. A rocky shore seen from a
+ * kilometre is a pale rim — salt-scoured, lichen-free stone between the weed
+ * and the first turf — not a dark one.
+ */
+export const SPLASH_ZONE = 4.5
+
+/**
+ * The littoral at one height above mean water, as two weights: `wet` — weed
+ * and wet rock, from the low-water mark down (seen through the sea) — and
+ * `bare`, the splash zone the waves scour pale. The tide line itself, a metre
+ * or so of black lichen, is narrower than any ring, so it is not drawn: a
+ * colour that narrow smeared over a 19 m face ring was the ink line the far
+ * coast used to wear in every wide frame.
+ */
+export interface Littoral {
+  wet:  number
+  bare: number
+}
+
+export function littoral (height: number, tideHalf: number, out: Littoral = { wet: 0, bare: 0 }): Littoral {
+  out.wet  = 1 - smoothstep(-tideHalf - 0.5, 0, height)
+  out.bare = smoothstep(-tideHalf - 0.5, 0, height) * (1 - smoothstep(SPLASH_ZONE * 0.6, SPLASH_ZONE * 1.4, height))
+  return out
+}
+
+const shore: Littoral = { wet: 0, bare: 0 }
+
+/**
  * What the ground is made of at one vertex, after the normals are known.
  *
- * Wet rock at the water; forest over the gentle low ground, broken into
+ * The littoral at the water ({@link littoral}); forest over the gentle low ground, broken into
  * stands and heath clearings by world-space noise (the old bearing-swept
  * stands drew spokes at any fine octave); bare rock wherever the face is too
  * steep to hold soil; scree above a treeline that climbs where the stand is
@@ -324,6 +354,7 @@ function groundTone (
   steep:  number,
   stand:  number,
   crag:   number,
+  tideHalf: number,
   out:    Color,
 ): Color {
   out.lerpColors(tones.heath, tones.forest, smoothstep(0.3, 0.6, stand))
@@ -334,7 +365,8 @@ function groundTone (
   // reads at a kilometre is the pattern of outcrop against vegetation, and the
   // slope alone puts rock only on the seaward face.
   out.lerp(tones.rock, Math.max(smoothstep(0.3, 0.6, steep), smoothstep(0.55, 0.75, crag) * smoothstep(0.3, 0.55, share)))
-  return out.lerp(tones.wet, 1 - smoothstep(0.5, 3, height))
+  littoral(height, tideHalf, shore)
+  return out.lerp(tones.splash, shore.bare).lerp(tones.wet, shore.wet)
 }
 
 function setTones (config: ScapeConfig): void {
@@ -342,6 +374,9 @@ function setTones (config: ScapeConfig): void {
 
   tones.rock.set(palette.scree).lerp(blend.set(palette.seaRock), 0.6)
   tones.wet.set(palette.seaRock).multiplyScalar(0.7)
+  // Scoured granite and gneiss: the scree's stone with the weather's grime
+  // and the lichen washed off it.
+  tones.splash.set(palette.scree).lerp(blend.set(0xc9c4b8), 0.45)
   tones.scree.set(palette.scree)
   tones.forest.set(palette.farForest)
   tones.heath.set(palette.heath)
@@ -396,7 +431,7 @@ function paintRing (
       valueNoise(x / 120, z / 120, config.seed + 9.7) * 0.4
     const crag = reliefAt(x, z, 0, config.seed, 0)
 
-    groundTone(y - water, (y - water) / rise, 1 - normal[at * 3 + 1], stand, crag, blend)
+    groundTone(y - water, (y - water) / rise, 1 - normal[at * 3 + 1], stand, crag, config.tide.range * 0.5, blend)
       .toArray(colour, at * 4)
     colour[at * 4 + 3] = massifAlpha(smoothstep(0.3, 0.6, stand))
   }
