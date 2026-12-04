@@ -5,6 +5,7 @@ import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudHeap, draw
 import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
+import { SKY_FILL } from './sky-light.ts'
 import { deckReveal, deckViewSize } from './sky-deck.ts'
 import { LAYER } from './layers.ts'
 
@@ -29,12 +30,65 @@ export interface CloudOptions {
 export const DECK_ALPHA = 0.9
 
 /**
- * The tone of a cloud's sunlit side and its lee, as gains on the sky's own
- * horizon colour: a top in the sun is whiter than the horizon behind it, the
- * side turned away from it a good deal greyer.
+ * The deck's light, as a surface in the scene rather than a tint of the sky.
+ *
+ * It was the horizon colour times 1.22 on a lit facet and 0.52 in the lee.
+ * Under a front the horizon is the overcast's grey, so a rain front seen from
+ * above printed as dirty cotton — but the tops of a front stand in the sun:
+ * the veil is what the cloud does to the ground under it, not to itself. So a
+ * top is lambertian at a thick cumulus' albedo under the *unveiled* key and the
+ * clear dome above it, in the same linear units every lit material in the
+ * frame is shaded in (three's `BRDF_Lambert`: albedo over π times irradiance),
+ * and goes through the same exposure and film — a sunlit top is several times
+ * the turf under it, and the shoulder of the film is what keeps it from paper.
  */
-export const LIT_GAIN   = 1.22
-export const SHADE_GAIN = 0.52
+export const CLOUD_ALBEDO = 0.85
+
+/**
+ * The lee's light, as shares of the dome and the key: a side turned from the
+ * sun sees part of the sky, and the light that went in the sunlit side comes
+ * out of it diffused — a lee is grey, never black.
+ */
+export const LEE_SKY = 0.6
+export const LEE_KEY = 0.14
+
+/**
+ * The silver lining: light scattered forward through a cloud's thin fringe
+ * toward an eye looking into the sun (Henyey–Greenstein, `LINING_G` the
+ * asymmetry of cloud droplets' scattering, as a share of the key).
+ */
+export const LINING_G    = 0.75
+export const LINING_GAIN = 0.12
+
+/** Henyey–Greenstein's phase over 4π, for the cosine between the eye's ray and the sun. 1 is isotropic. */
+export function henyeyGreenstein (cosine: number, g: number): number {
+  return (1 - g * g) / (1 + g * g - 2 * g * cosine) ** 1.5
+}
+
+export interface DeckLight {
+  lit:    [number, number, number]
+  lee:    [number, number, number]
+  lining: [number, number, number]
+}
+
+/**
+ * The deck's three colours in linear radiance, for the key (colour × strength,
+ * unveiled), the dome (colour × strength) and the cosine between the eye's ray
+ * and the key: `lit` on a facet square to the sun, `lee` turned from it, and
+ * `lining` on a fringe with the sun behind it. The glsl mixes them.
+ */
+export function deckLight (key: readonly number[], dome: readonly number[], toward: number): DeckLight {
+  const k       = CLOUD_ALBEDO / Math.PI
+  const forward = Math.max(0, henyeyGreenstein(toward, LINING_G) - 1) * LINING_GAIN
+  const each    = (f: (key: number, dome: number) => number): [number, number, number] =>
+    [ 0, 1, 2 ].map(i => f(key[i], dome[i])) as [number, number, number]
+
+  return {
+    lit:    each((s, d) => k * (s + d)),
+    lee:    each((s, d) => k * (LEE_SKY * d + LEE_KEY * s)),
+    lining: each(s => k * s * forward),
+  }
+}
 
 /**
  * How tall a whole unit of the raw field stands, in metres: the relief the
@@ -62,7 +116,17 @@ export const DECK_FRINGE = 0.45
 /** How far past the world the deck runs, as a multiple of the world's width. */
 const DECK_REACH = 4.4
 
-const WHITE = new Color('#ffffff')
+/**
+ * The product of cover and reveal past which a core is as dense as it gets.
+ *
+ * The deck's opacity was cover × reveal: at the archipelago frame (cover 0.5,
+ * the camera most of the way out) every core was half transparent, and a
+ * cumulus over the far coast printed as a grey-brown smear of land through
+ * cloud. A cumulus core is opaque from any distance; how much sky is clouded
+ * is the field's cut (`skyCover`), so cover and the camera's climb only fade
+ * the deck in over the first stretch, and then the core hides what is under it.
+ */
+export const DECK_SOLID = 0.25
 
 /**
  * How much of a cloud the eye sees through, given its cut field (0..1), the
@@ -71,7 +135,7 @@ const WHITE = new Color('#ffffff')
  * the field is, and only the last fringe is thin.
  */
 export function deckAlpha (field: number, cover: number, reveal: number): number {
-  return smoothstep(EDGE_CUT, 0.6, field) * Math.min(1, cover * 1.2) * reveal * DECK_ALPHA
+  return smoothstep(EDGE_CUT, 0.6, field) * smoothstep(0, DECK_SOLID, cover * reveal) * DECK_ALPHA
 }
 
 /**
@@ -131,6 +195,7 @@ const DECK_FRAGMENT = /* glsl */`
 ${CLOUD_SHADOW_GLSL}
   uniform vec3 uLit;
   uniform vec3 uShade;
+  uniform vec3 uLining;
   uniform vec3 uSunDir;
   uniform float uDeckAlpha;
   varying vec3 vDeckWorld;
@@ -173,6 +238,11 @@ ${CLOUD_SHADOW_GLSL}
     float lit    = wrap * mix(0.6, 1.0, depth) * mix(0.55, 1.0, hollow);
     vec3 colour  = mix(uShade, uLit, lit);
 
+    // The fringe is thin enough to see the sun through: an eye looking into
+    // it gets the light the droplets scattered forward (uLining, zero with the
+    // sun behind the eye).
+    colour      += uLining * (1.0 - depth) * smoothstep(0.0, 0.6, wrap);
+
     // Thin at the fringe, opaque in the core: a cumulus a few hundred metres
     // deep hides the sea under it; only its last wisps let it through.
     gl_FragColor = vec4(colour, body * mix(${DECK_FRINGE.toFixed(2)}, 1.0, depth) * uDeckAlpha);
@@ -201,12 +271,12 @@ ${CLOUD_SHADOW_GLSL}
  * picture.
  */
 export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOptions): ScapeModule {
-  const size     = config().archipelago.worldSize * DECK_REACH
-  const geometry = new PlaneGeometry(size, size)
-  const tint     = new Color()
-
+  const size                      = config().archipelago.worldSize * DECK_REACH
+  const geometry                  = new PlaneGeometry(size, size)
   const lit: IUniform<Color>      = { value: new Color() }
   const shade: IUniform<Color>    = { value: new Color() }
+  const lining: IUniform<Color>   = { value: new Color() }
+  const forward                   = new Vector3()
   const sunDir: IUniform<Vector3> = { value: new Vector3(0, 1, 0) }
   const opacity: IUniform<number> = { value: 0 }
   const lift: IUniform<number>    = { value: deckLift(drawnDeck(config().atmosphere.cloudHeight), config().farShore.rise) }
@@ -215,7 +285,7 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
     name:           'cloud-deck',
     vertexShader:   DECK_VERTEX,
     fragmentShader: DECK_FRAGMENT,
-    uniforms:       { ...shadow.uniforms, uLit: lit, uShade: shade, uSunDir: sunDir, uDeckAlpha: opacity, uDeckLift: lift },
+    uniforms:       { ...shadow.uniforms, uLit: lit, uShade: shade, uLining: lining, uSunDir: sunDir, uDeckAlpha: opacity, uDeckLift: lift },
     transparent:    true,
     depthWrite:     false,
     side:           DoubleSide,
@@ -249,12 +319,21 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
       if (!mesh.visible)
         return
 
-      // Lit by the same sky the fog and the sun are: cloud is the one surface
-      // with nothing on it but the sky, so if it does not follow the clock it
-      // stays daylight-white through the night.
-      tint.copy(daylight.horizon).lerp(WHITE, 0.42 * daylight.day + 0.1)
-      lit.value.copy(tint).multiplyScalar(LIT_GAIN)
-      shade.value.copy(tint).multiplyScalar(SHADE_GAIN)
+      // Lit by the same key and dome as every surface, before the front's
+      // veil — the tops are above it (\`deckLight\`). The night needs no case:
+      // the key is the moon's then, and the film's eye takes the rest.
+      const { sun, sunStrength, hemiSky, hemiStrength } = daylight
+      const fill                                        = hemiStrength * SKY_FILL
+      forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
+
+      const light = deckLight(
+        [ sun.r * sunStrength, sun.g * sunStrength, sun.b * sunStrength ],
+        [ hemiSky.r * fill, hemiSky.g * fill, hemiSky.b * fill ],
+        forward.dot(daylight.direction),
+      )
+      lit.value.setRGB(...light.lit)
+      shade.value.setRGB(...light.lee)
+      lining.value.setRGB(...light.lining)
 
       sunDir.value.copy(daylight.direction)
       opacity.value = alpha

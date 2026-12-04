@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the deck takes the sun — a front's tops are white, a core is opaque, and a fringe against the sun glows
+
+the deck was lit by the horizon colour × 1.22, and under a front the horizon is the overcast's grey — but a front's tops stand in the sun. and its opacity was cover × reveal, 0.53 at the archipelago frame, so every cumulus over the far coast was land seen through grey cloud.
+
+- **a surface in the scene** ([`clouds.ts`](src/scene/clouds.ts), `deckLight`): cloud albedo 0.85 under the unveiled key and the dome, in the units every lit material is shaded in; a lee of the dome and the key diffused through; a Henyey–Greenstein silver lining on the fringe toward a low sun
+- **opaque cores** (`DECK_SOLID`): cover and the climb fade the deck in, then a core hides what is under it
+- **refactor:** `LIT_GAIN`, `SHADE_GAIN` and the deck's horizon tint deleted; `SKY_FILL` moves to `sky-light.ts` and is shared (the exposure test's copy is gone); the aerial chunk's haar, ground fog and sea smoke are one `aerialVeil`
+- **cost:** one uniform and a multiply-add on the deck; draws, triangles and programs unchanged (phone `default` 134 / 1.02M, `near` 85 / 0.95M); 0 errors
+- **verification:** `scape:diff` vs main — `default` 6.4 %, `noon` 10.6 %, `winter` 10.2 %, `night` 1.8 % of pixels changed; `near` and `far` (camera under the deck) unchanged; no structural change
+- **tests:** `clouds.test.ts` — a sunlit top is over 4× the turf under the same light, the lee grey and never black, the lining forward-only, a core opaque at the archipelago frame
+
 ## one sky — the cloud stands beside its own shadow, and the air under it is out of the sun
 
 the deck drew heaped cumulus while the shadow and the sea's mirror read the weather bank cut soft — and the shadow, thrown from the deck's drawn 34 m, lay under its own cloud where the deck hid it: zeroing the shadow moved 0.3 % of the archipelago frame.

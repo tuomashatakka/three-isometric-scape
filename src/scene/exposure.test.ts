@@ -6,10 +6,9 @@ import {
   ADAPT_RATE, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL,
   adaptExposure, exposureCeiling, frontVeil, incidentLight, meteredExposure, overcast,
 } from './exposure.ts'
+import { SKY_FILL } from './sky-light.ts'
 import { luminance } from './white-balance.ts'
 
-/** The rig's sky fill, as `atmosphere.ts` casts the hemisphere. */
-const SKY_FILL = 2.6
 
 interface Reading {
   incident: number

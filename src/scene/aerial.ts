@@ -376,10 +376,16 @@ const VERTEX = (hazeHeight: number) => /* glsl */`
 #endif
 `
 
+// One veil, three times: what is behind a bank of optical depth \`tau\` and
+// tone \`tone\` keeps \`exp(-tau)\` of itself. The haar, the ground fog and the
+// sea smoke are each one call.
 const PARS_FRAGMENT = /* glsl */`
 #ifdef USE_FOG
   uniform vec3 fogColor;
   varying vec4 vAerial;
+  vec3 aerialVeil ( vec3 behind, vec3 tone, float tau ) {
+    return mix( behind, tone, 1.0 - exp( - tau ) );
+  }
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #else
@@ -411,19 +417,16 @@ const FRAGMENT = (waterLevel: number, haar: HaarBand) => /* glsl */`
     if ( haarAmount > 0.004 ) {
       float haarColumn = clamp( ${glsl(haar.ceiling)} - vAerial.z, 0.0, ${glsl(Math.max(0, haar.depth))} );
       float haarTau    = haarAmount * ${glsl(HAAR_DENSITY)} * ( ${glsl(HAAR_LANE)} + ${glsl(1 - HAAR_LANE)} * vAerial.w ) * haarColumn;
-      vec3 haarTone    = mix( fogColor, vec3( 1.0 ), clamp( 0.14 + 0.6 * fogLuma, 0.0, 1.0 ) );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, haarTone, 1.0 - exp( - haarTau ) );
+      gl_FragColor.rgb = aerialVeil( gl_FragColor.rgb, mix( fogColor, vec3( 1.0 ), clamp( 0.14 + 0.6 * fogLuma, 0.0, 1.0 ) ), haarTau );
     }
     if ( fogGround > 0.0 ) {
       float fogTau   = fogGround * ${glsl(1 / FOG_NEAR_STEPS)} * vAerial.w * ( 1.0 - exp( - fogAbove / ${glsl(GROUND_FOG_FOOT)} ) ) * exp( - fogAbove / ${glsl(GROUND_FOG_HEIGHT)} );
-      vec3 fogBank   = mix( fogColor, vec3( 1.0 ), ${glsl(GROUND_FOG_WHITEN)} * fogLuma );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogBank, 1.0 - exp( - fogTau ) );
+      gl_FragColor.rgb = aerialVeil( gl_FragColor.rgb, mix( fogColor, vec3( 1.0 ), ${glsl(GROUND_FOG_WHITEN)} * fogLuma ), fogTau );
     }
     float smokeAmount = fogFar - aerialFar;
     if ( smokeAmount > 0.004 ) {
       float smokeTau = smokeAmount * ${glsl(SEA_SMOKE_DEPTH)} * vAerial.w * exp( - fogAbove / ${glsl(SEA_SMOKE_HEIGHT)} );
-      vec3 smokeTone = mix( fogColor, vec3( 1.0 ), ${glsl(SEA_SMOKE_WHITEN)} * min( 1.0, 2.0 * fogLuma ) );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, smokeTone, 1.0 - exp( - smokeTau ) );
+      gl_FragColor.rgb = aerialVeil( gl_FragColor.rgb, mix( fogColor, vec3( 1.0 ), ${glsl(SEA_SMOKE_WHITEN)} * min( 1.0, 2.0 * fogLuma ) ), smokeTau );
     }
   #endif
   // The air in a cloud's shadow is out of the sun (see \`AIR_SHADE\` in
