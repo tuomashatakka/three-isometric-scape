@@ -24,7 +24,7 @@ import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundBounce } from './ground-bounce.ts'
 import { gradeAmount, installDirectFilm, mesopic, nightAmount, packExposure } from './film.ts'
-import { installSkyLight } from './sky-light.ts'
+import { SKY_FILL, installSkyLight } from './sky-light.ts'
 import { landmassTerrain } from './config.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import { createDaylight } from './daylight.ts'
@@ -82,18 +82,6 @@ interface LightingRig {
 const SUN_DISTANCE = 150
 const MAX_FOG      = 0.94
 const SKY_STEPS    = 64
-
-/**
- * What the sky light is scaled by: the one ambient term in the rig, on every
- * tier (the desktop's PMREM room environment is gone — the sky mirror in
- * `sky-light.ts` reflects the sky instead of a studio interior). It was 1.28, a guess, and the phone's `near` frame
- * printed every shaded wall near black: the chapel's white boards were a
- * silhouette on the phone and white on the desktop. Measured, not guessed — the
- * phone's `near` frame reaches the desktop's mean luminance (93 of 255) at
- * about three times the authored sky, and the horizon band in `sky-light.ts`
- * carries part of that, so the tier costs detail rather than exposure.
- */
-const SKY_FILL = 2.6
 
 /** Canopy clearance over the terrain's own relief, in metres. */
 const CANOPY = 7

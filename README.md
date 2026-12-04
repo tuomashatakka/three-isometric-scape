@@ -228,7 +228,7 @@ src/
     ├── camera-controls.ts          pointer, touch, keyboard, focus, orbit
     ├── camera-follow.ts            riding a moving fleet instance instead of the map
     ├── beacon.ts                   the coastal light: the lamp, and the beams it sweeps
-    ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief off the raw field, dense cores
+    ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief lit by the scene's unveiled sun and sky, opaque cores, a silver lining
     ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
     ├── contact.ts                  contact shade: small solids as spheres, binned round the frame — their shade, their shadow on the phone, the seat
     ├── sky-occlusion.ts            the sky map: every solid rasterised from above once, how much sky each point sees, and the sun's shadow marched across it
@@ -838,7 +838,7 @@ the barns, sheds, boathouses and the chapel were flat painted cards: one colour 
 from the archipelago frame the whole picture was grey. the culprit was found by zeroing knobs, not by hiding meshes: two or three cloud sheets of a private 128² alpha bake, scrolled on drifts of their own, laid white wisps over every island and the open water — and no cloud in them stood over its shadow, because the shadow was another bake. under them the sea mirrored a two-colour lerp multiplied by the cloud *shadow* at its own point, so the water reflected the shade lying on it rather than the sky above it.
 
 - **one field.** [`cloud-shadow.ts`](src/scene/cloud-shadow.ts) splits its lookup into `scapeCloudField` (the cut field, where the cloud *is*), `scapeCloudShade` (the shadow) and `scapeCloudCover` (the field at the sky's cover), and publishes the downsun throw as `uCloudThrow`. the shadow at ground `g` is the cloud at `g - throw`, so a reader that wants the cloud over a point adds the throw back.
-- **the deck draws it.** [`clouds.ts`](src/scene/clouds.ts) is one sheet, not two or three, with no bake: a `ShaderMaterial` reading the shadow's own uniforms at the cloud's place. one more read of the field `RIM_REACH` (26 m) toward the sun lights the flank the sun is on (`LIT_GAIN`) and greys the lee (`SHADE_GAIN`); the field's cut is the gap, so the sea shows between clouds. `deckAlpha` caps a core at `DECK_ALPHA` 0.5 of what is behind it.
+- **the deck draws it.** [`clouds.ts`](src/scene/clouds.ts) is one sheet, not two or three, with no bake: a `ShaderMaterial` reading the shadow's own uniforms at the cloud's place. one more read of the field `RIM_REACH` (26 m) toward the sun lights the flank the sun is on (`LIT_GAIN`) and greys the lee (`SHADE_GAIN`; both since replaced by the scene's own light, `deckLight`); the field's cut is the gap, so the sea shows between clouds. `deckAlpha` caps a core at `DECK_ALPHA` 0.5 of what is behind it.
 - **the sea mirrors the sky along the reflected ray.** [`landscape/water-gleam.ts`](src/scene/landscape/water-gleam.ts) reflects the eye about the normal the swell and the ripple have bent, takes the ray to world space, and reads the dome by how high it climbs and the cloud where it meets a base `MIRROR_DECK` (90 m) up. a degree of ripple tilt drags the image metres along the ray, so a cloud's reflection is broken into the wind's streaks; the reflection lies displaced from the shadow, as a mirror displaces it. the old `skyChop` dome guess is gone; a rough patch still mirrors less (`SKY_CHOP_GAIN_GLSL`) and higher.
 
 **the panel, two rows and a section fewer.** *the sky in the water · sea, glitter, tarns* (`water.mirror`) turns the sea's mirror, the sun's glitter (`sunGlint` = `water.sparkle` × mirror), the moon's track (a share of the glitter) and the tarns' polish (`tarn.mirror` × mirror). *glitter · sun and moon* and *the tarns* are config leaves now; *running water* joined the sea, and *fresh water* is gone.
@@ -870,6 +870,16 @@ three readers of one sky disagreed about its shape. the deck drew turreted cumul
 cost: two billow fetches on each shadow-taking fragment (the ground, the foliage, both lakes), off a map already uploaded; no draw, triangle, program or texture. `far` moved 60 % of its pixels, `default` 27 %, `noon` 21 %; `near`, `night` and `winter` under 1 %.
 
 **the panel, one row fewer.** *indirect light* goes: occlusion and ground bounce are the light of the place, measured at one. `look.ao` stays a config leaf.
+
+## the deck takes the sun: a front's tops are white, and a core is opaque
+
+from the archipelago frame the deck printed as dirty cotton: grey-brown smears over the far coast, a rain front a grey felt over the sound. two numbers did it. the deck's light was the horizon colour times `LIT_GAIN` 1.22 — and under a front the horizon is the overcast's grey, though the tops of a front stand in the sun (the veil is what a cloud does to the ground under it, not to itself). and its opacity was cover × reveal: at the `default` frame every core was **53 %** transparent, so a cumulus over land was land seen through cloud.
+
+- **a surface in the scene** ([`clouds.ts`](src/scene/clouds.ts), `deckLight`): a top is lambertian at a thick cumulus' albedo (`CLOUD_ALBEDO` 0.85) under the *unveiled* key and the dome (`SKY_FILL`, now exported from [`sky-light.ts`](src/scene/sky-light.ts)), in the units every lit material is shaded in — several times the turf under the same light, through the same exposure and film. the lee takes `LEE_SKY` 0.6 of the dome and `LEE_KEY` 0.14 of the key diffused through the cloud. the night needs no case: the key is the moon's
+- **a silver lining**: a Henyey–Greenstein forward lobe (`LINING_G` 0.75) on the thin fringe, from the cosine between the camera's axis and the sun — zero with the sun behind the eye, a glowing rim when the camera looks into a low sun
+- **a core is opaque**: cover and the climb fade the deck in up to `DECK_SOLID` (0.25 of cover × reveal); past it a core hides what is under it. how much sky is clouded stays the field's cut (`skyCover`)
+- **refactor:** `LIT_GAIN`, `SHADE_GAIN` and the horizon-to-white tint are deleted; the aerial chunk's three veils (haar, ground fog, sea smoke) are one glsl `aerialVeil`
+- **cost:** one `vec3` uniform and one multiply-add on the deck's fragment; no draw, texture or program
 
 ## the sea reads as water
 

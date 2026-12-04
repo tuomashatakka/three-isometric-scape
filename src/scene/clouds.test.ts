@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
-import { DECK_ALPHA, DECK_EDGE, deckAlpha, deckBody, deckLift, topLight } from './clouds.ts'
+import { CLOUD_ALBEDO, DECK_ALPHA, DECK_EDGE, DECK_SOLID, deckAlpha, deckBody, deckLift, deckLight, henyeyGreenstein, topLight } from './clouds.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
 
@@ -94,5 +94,41 @@ describe('the cloud deck', () => {
   test('billows with no lean leave the cover where the shadow\'s field put it', () => {
     for (const raw of [ 0.2, 0.5, 0.6, 0.9 ])
       expect(deckBody(raw, 0, 0.5) > 0.5).toBe(raw > CLOUD_CUT + DECK_EDGE / 2)
+  })
+
+  test('a core is opaque at the archipelago frame: cover and the climb fade the deck in, not the cloud out', () => {
+    expect(deckAlpha(1, 0.5, 0.6)).toBeCloseTo(DECK_ALPHA, 6)
+    expect(deckAlpha(1, DECK_SOLID / 2, 1)).toBeLessThan(DECK_ALPHA)
+  })
+
+  describe('its light is the scene\'s, not a tint of the sky', () => {
+    const key  = [ 1.5, 1.45, 1.35 ]
+    const dome = [ 1.1, 1.2, 1.35 ]
+
+    test('a sunlit top is several times the turf under the same light', () => {
+      const turf = 0.15 / Math.PI * (key[1] * 0.7 + dome[1])
+      expect(deckLight(key, dome, -0.5).lit[1] / turf).toBeGreaterThan(4)
+      expect(deckLight(key, dome, -0.5).lit[1]).toBeCloseTo(CLOUD_ALBEDO / Math.PI * (key[1] + dome[1]), 6)
+    })
+
+    test('the lee is grey, never black, and darker than the lit side', () => {
+      const { lit, lee } = deckLight(key, dome, 0)
+      for (const i of [ 0, 1, 2 ]) {
+        expect(lee[i]).toBeGreaterThan(0.2 * lit[i])
+        expect(lee[i]).toBeLessThan(lit[i])
+      }
+    })
+
+    test('the silver lining shows only to an eye looking into the sun', () => {
+      expect(deckLight(key, dome, -0.6).lining).toEqual([ 0, 0, 0 ])
+      expect(deckLight(key, dome, 0.8).lining[0]).toBeGreaterThan(deckLight(key, dome, 0.4).lining[0])
+      expect(henyeyGreenstein(0.3, 0)).toBeCloseTo(1, 9)
+    })
+
+    test('a night with no key leaves the deck to the dome', () => {
+      const { lit, lining } = deckLight([ 0, 0, 0 ], dome, 1)
+      expect(lining).toEqual([ 0, 0, 0 ])
+      expect(lit[2]).toBeCloseTo(CLOUD_ALBEDO / Math.PI * dome[2], 9)
+    })
   })
 })
