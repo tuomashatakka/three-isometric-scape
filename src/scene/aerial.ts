@@ -235,6 +235,21 @@ export function airHaze (density: number, mist: number): number {
   return density * (0.5 + 0.5 * Math.max(0, mist) / AIR_MIST)
 }
 
+/**
+ * How much of the gap to a full mist the air takes on when the ground is
+ * soaked: the air over wet ground after a shower is near saturation, so the
+ * haze, the ground mist and the night bank thicken with what the front left
+ * (`weather.wet`). The front's row carries the air; `atmosphere.mistAmount`
+ * is the place's dry-day mist, a config leaf.
+ */
+export const DAMP_AIR = 0.4
+
+/** The mist the frame is in: the place's dry-day `mist` thickened by the `wet` the front left. */
+export function dampAir (mist: number, wet: number): number {
+  const dry = Math.min(1, Math.max(0, mist))
+  return dry + (1 - dry) * DAMP_AIR * Math.min(1, Math.max(0, wet))
+}
+
 /** The extinction length (metres of sea-level air that take 63 %) for a density, with the breath applied and clamped. */
 export function hazeExtinction (density: number, breath = 1, maxDensity = 0.94): number {
   const amount = Math.min(maxDensity, Math.max(0, density * breath))

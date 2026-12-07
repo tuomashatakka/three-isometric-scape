@@ -2,6 +2,16 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the grey day comes from above — the sky light is a measured overcast, and the air row goes into the front
+
+three's hemisphere is a sky of one luminance all round, and the hand-tuned horizon band on top of it lit an upright face with 0.71 of a field's sky — so under the overcast that covers most frames, walls, boulder flanks and the turf's banks took as much light as the ground and the frame printed as one grey. a real overcast (CIE, Moon & Spencer) is three times as bright at the zenith as at the horizon: the light comes from above.
+
+- **two measured skies** ([`sky-light.ts`](src/scene/sky-light.ts)): the CIE overcast integrated over what a tilted face sees (`overcastShare`: the even sky's `(1 + up) / 2` × `0.79 + 0.21 up`, a wall 0.40 of a field) and the clear sky's bright horizon and sun side (`CLEAR_BAND`), mixed by the key's share of the light. under a front tops go pale and flanks fall away; at a clear noon nothing moves. the mirror reads the same sky, so an overcast's grazing reflections dim with the horizon
+- **refactor:** `HORIZON_BAND`, `ASPECT_GAIN` and `ASPECT_LEAN` (three hand-picked constants) are one `CLEAR_BAND` beside the measured overcast. the panel loses the *air* row: the mist rides the wet the front leaves (`dampAir` in [`aerial.ts`](src/scene/aerial.ts), `DAMP_AIR` of the gap to a full mist), so a soaked island stands in its own haze, ground mist and night bank; `atmosphere.mistAmount` is the place's dry-day mist, a config leaf. the weather drawer is three rows
+- **cost:** ~5 scalar operations more in the hemisphere term every lit program already evaluates; draws, triangles and programs unchanged (phone `default` 127 / 0.66M, `near` 85 / 0.95M); 0 errors
+- **verification:** `scape:diff` vs main at a 0.02 tolerance — `near` 16.5 %, `default` 5.2 %, `far` 7.2 %, `noon` 2.1 %, `night` 33.8 %, `winter` 23.5 % of pixels moved; mean luminance +1 to +4 levels a pose; no structural change
+- **tests:** `sky-light.test.ts` — `overcastShare` against the CIE sky integrated over the hemisphere at 30°–120°, a wall under a grey sky under 0.42 of a field, monotone at every key share; `aerial.test.ts` — `dampAir` holds the dry mist, rises with the wet, never past one
+
 ## the shore is stone, not ink — the far coast takes a littoral, and the wide frame stops drawing trees it cannot see
 
 the far coast — the largest surface in every wide frame — painted 3 m of dark wet rock at the water, and its face rings are ~19 m apart: the band smeared into a black outline round the whole coast, a paper cutout on the sea.

@@ -19,7 +19,7 @@ import { defineModule } from 'threejs-scene'
 import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
 import { skyCover } from './cloud-shadow.ts'
-import { airHaze, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
+import { airHaze, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundBounce } from './ground-bounce.ts'
@@ -257,6 +257,8 @@ export function createAtmosphereLayer ({
 
   /** The share of the key the front takes this frame. */
   let veil = 0
+  // The mist the frame is in this frame: the dry-day mist thickened by the wet (`dampAir`).
+  let mist = 0
 
   function expose (renderer: WebGLRenderer, next: number): void {
     exposure                     = next
@@ -390,7 +392,7 @@ export function createAtmosphereLayer ({
       const facing = viewFlat.normalize().dot(sunFlat.normalize())
       const toward = Math.max(0, facing) ** 2
       const away   = Math.max(0, -facing)
-      const amount = Math.min(1, airHaze(config().atmosphere.fogDensity, config().atmosphere.mistAmount) * 1.4)
+      const amount = Math.min(1, airHaze(config().atmosphere.fogDensity, mist) * 1.4)
 
       horizon.lerp(sky.sun, toward * SUN_SCATTER * amount)
       horizon.lerp(sky.skyTop, away * AWAY_SCATTER * amount)
@@ -434,7 +436,9 @@ export function createAtmosphereLayer ({
       Math.sin(elapsed * 0.041) * 0.6 +
       Math.sin(elapsed * 0.017) * 0.4
     ) * config().atmosphere.fogBreath
-    const haze       = hazeExtinction(airHaze(config().atmosphere.fogDensity, config().atmosphere.mistAmount), breath, MAX_FOG)
+    mist             = dampAir(config().atmosphere.mistAmount, weather?.wet ?? 0)
+
+    const haze       = hazeExtinction(airHaze(config().atmosphere.fogDensity, mist), breath, MAX_FOG)
     // A shower closes the distance: the fall's extinction adds to the haze's
     // (`showerExtinction`), so a squall takes the far shore and a snow shower
     // the next island, while the yard, metres from its eye, stays clear.
@@ -443,13 +447,12 @@ export function createAtmosphereLayer ({
     // `near` is not a distance here: the aerial chunk reads it as the ground
     // fog's optical depth with the night bank in its fraction, and the clear
     // radius is compiled in. See `haar.ts`.
-    const { atmosphere: air, haar } = config()
-    const bank                      = wind && weather ? haarAmount(haar, sky.day, wind.strength, weather.wet, air.mistAmount) : 0
-    fog.near                        = packFogNear(groundFogAmount(air.mistAmount, breath, sky.day), bank)
+    const bank = wind && weather ? haarAmount(config().haar, sky.day, wind.strength, weather.wet, mist) : 0
+    fog.near   = packFogNear(groundFogAmount(mist, breath, sky.day), bank)
     // The sea smoke rides the extinction length's fraction: the same fog on
     // the ground as the mist, decided by the year — the water steams in the
     // weeks it is open under a winter sky. See `seaSmoke` in `aerial.ts`.
-    fog.far  = packFogFar(extinction, seaSmokeShare(seaSmokeAmount(config().season.time), config().atmosphere.mistAmount))
+    fog.far  = packFogFar(extinction, seaSmokeShare(seaSmokeAmount(config().season.time), mist))
     scatter()
 
     if (!rig)
