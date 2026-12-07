@@ -3,6 +3,7 @@ import { ShaderChunk } from 'three'
 import {
   AIR_MIST,
   airHaze,
+  dampAir,
   AIR_SPECTRUM, GROUND_FOG_HEIGHT, aerialHaze, aerialHazeRgb, groundFog, groundFogAmount, groundFogBank, groundFogProfile, hazeExtinction, aerialEye, airColumn,
   SEA_SMOKE_PER_MIST, installAerialPerspective, packFogFar, seaSmoke, seaSmokeShare, unpackFogFar,
 } from './aerial.ts'
@@ -161,5 +162,13 @@ describe('one air', () => {
     expect(airHaze(0.3, AIR_MIST)).toBeCloseTo(0.3, 6)
     expect(airHaze(0.3, 0)).toBeCloseTo(0.15, 6)
     expect(airHaze(0.3, 1)).toBeGreaterThan(0.3)
+  })
+
+  test('the mist rides the wet: the dry mist holds on dry ground, thickens on soaked, never past one', () => {
+    expect(dampAir(0.34, 0)).toBeCloseTo(0.34, 6)
+    expect(dampAir(0.34, 1)).toBeGreaterThan(dampAir(0.34, 0.5))
+    expect(dampAir(0.34, 0.5)).toBeGreaterThan(0.34)
+    expect(dampAir(1, 1)).toBe(1)
+    expect(dampAir(2, 3)).toBeLessThanOrEqual(1)
   })
 })

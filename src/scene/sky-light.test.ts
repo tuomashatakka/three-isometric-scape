@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { ShaderChunk } from 'three'
-import { HORIZON_BAND, installSkyLight, skyLightInstalled, skyRay, skyShare } from './sky-light.ts'
+import { CLEAR_BAND, installSkyLight, overcastShare, skyLightInstalled, skyRay, skyShare } from './sky-light.ts'
 
 
 describe('the sky light', () => {
@@ -36,15 +36,41 @@ describe('the sky light', () => {
     expect(skyShare(-1)).toBe(0)
   })
 
-  it('lets an upright face see the horizon instead of half the ground', () => {
-    expect(skyShare(0)).toBeCloseTo(0.5 + 0.5 * HORIZON_BAND, 6)
+  it('takes an overcast sky three times as bright at the zenith as at the horizon', () => {
+    // the CIE overcast integrated over the sky a tilted face sees, against a horizontal one
+    const irradiance = (tilt: number): number => {
+      const n = [ Math.sin(tilt), Math.cos(tilt) ]
+      let sum = 0
+      for (let i = 0; i < 90; i++) {
+        const el = (i + 0.5) / 90 * Math.PI / 2
+        for (let j = 0; j < 180; j++) {
+          const az = (j + 0.5) / 180 * 2 * Math.PI
+          const c  = Math.cos(el) * Math.cos(az) * n[0] + Math.sin(el) * n[1]
+          if (c > 0)
+            sum += (1 + 2 * Math.sin(el)) / 3 * c * Math.cos(el)
+        }
+      }
+      return sum
+    }
+    const flat = irradiance(0)
+    for (const deg of [ 30, 60, 90, 120 ])
+      expect(overcastShare(Math.cos(deg * Math.PI / 180))).toBeCloseTo(irradiance(deg * Math.PI / 180) / flat, 1)
 
-    // monotone from floor to roof: the band never makes a tilt darker than a steeper one
-    let last = -1
-    for (let up = -1; up <= 1.0001; up += 0.05) {
-      const share = skyShare(up)
-      expect(share).toBeGreaterThanOrEqual(last)
-      last = share
+    // a wall under a grey sky takes less than half a field's light: the light is from above
+    expect(skyShare(0, 0)).toBeLessThan(0.42)
+  })
+
+  it('lets an upright face see the bright horizon of a clear sky in the sun', () => {
+    expect(skyShare(0, 1)).toBeCloseTo(0.5 + 0.5 * CLEAR_BAND, 6)
+
+    // monotone from floor to roof at any share of the key
+    for (const share of [ 0, 0.5, 1 ]) {
+      let last = -1
+      for (let up = -1; up <= 1.0001; up += 0.05) {
+        const s = skyShare(up, share)
+        expect(s).toBeGreaterThanOrEqual(last)
+        last = s
+      }
     }
   })
 

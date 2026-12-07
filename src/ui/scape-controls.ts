@@ -209,14 +209,14 @@ export function createScapeControls (): ControlSection[] {
         // cloud-shadow.ts) and the shower closes the distance
         // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
         // \`atmosphere.cloudShadow\` are config leaves for \`--set\` and the url.
-        toggled('the front · cloud, rain, hail, the wet and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9, [
+        toggled('the front · cloud, rain, hail, the wet, the mist and the veil', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9, [
           { ...range('weather.time', 'where in the front', 0, 1, 0.002), live: true },
         ]),
-        // One air: the haze rides the mist (`airHaze` in aerial.ts), so a damp
-        // day is hazy as well as misty — \`atmosphere.fogDensity\` is a config
-        // leaf. The mist lies on whichever surface it meets: the land, and the
-        // steam off the open water in the weeks of the year it has.
-        toggled('air · haze, ground mist, sea smoke, night bank', range('atmosphere.mistAmount', 'density', 0, 1, 0.01), 0.34),
+        // One air: the haze rides the mist (`airHaze` in aerial.ts) and the
+        // mist rides the wet the front leaves (`dampAir`), so a soaked island
+        // stands in its own haze, ground mist and night bank — the air row went
+        // into the front's. The dry-day mist, \`atmosphere.mistAmount\`, is the
+        // place's climate: a config leaf like \`atmosphere.fogDensity\`.
         // The night sky is the place's: the stars, the aurora and the moon's
         // share of the light are what this latitude has on a clear night, and
         // the film's eye (\`mesopic\` in film.ts) is what makes them read —

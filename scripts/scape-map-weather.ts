@@ -31,6 +31,7 @@ import { swellStats } from '../src/scene/landscape/swell.ts'
 import type { SwellStats } from '../src/scene/landscape/swell.ts'
 import { moonGlint, phosphorAmount, trackAmount } from '../src/scene/landscape/water-gleam.ts'
 import { haarAmount } from '../src/scene/haar.ts'
+import { dampAir } from '../src/scene/aerial.ts'
 import { TILE_UNITS } from '../src/scene/mist.ts'
 import { shaftAmount, shaftSheetHeights } from '../src/scene/shafts.ts'
 import {
@@ -772,7 +773,7 @@ export function haarStats (
   const gust = wind.strength * (1 + wind.gust)
 
   const at = (sun: number, strength: number): number =>
-    haarAmount(haar, dayAmount(sun), strength, wet, config.atmosphere.mistAmount)
+    haarAmount(haar, dayAmount(sun), strength, wet, dampAir(config.atmosphere.mistAmount, wet))
 
   const ceiling = terrain.waterLevel + haar.top
   const clear   = landmasses.filter(landmass => landmass.peak.height > ceiling).length
