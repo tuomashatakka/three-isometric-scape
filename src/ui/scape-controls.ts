@@ -173,26 +173,21 @@ export function createScapeControls (): ControlSection[] {
       ],
     },
     {
-      group:    'time',
-      title:    'the clocks',
-      controls: [
-        // The phases sit outside their switch on purpose: freezing a clock is
-        // exactly when you want to scrub it. How fast the day, the year and
-        // the fronts turn (`daylight.speed`, `season.speed`, `weather.speed`)
-        // are rates, not looks — config leaves for `--set` and the url, and the
-        // day's own switch went the way of the other two. The front's phase
-        // is the front's: it lives in that row's drawer, under the weather.
-        { ...range('daylight.time', 'time of day', 0, 1, 0.002), live: true },
-        { ...range('season.time', 'time of year', 0, 1, 0.002), live: true },
-      ],
-    },
-    {
       // One weather: the year's cover, the front, the air and the sea are
       // what the sky is doing over the place, and they were three sections
       // under two headings — one drawer now, four rows.
       group:    'weather',
-      title:    'the weather',
+      title:    'the day & the weather',
       controls: [
+        // The clocks were a section of their own, two rows under one heading.
+        // The hour and the year are what the sky is doing as much as the front
+        // is, so they head the weather's drawer: one section fewer. They sit
+        // outside any switch on purpose: freezing a clock is exactly when you
+        // want to scrub it. How fast the day, the year and the fronts turn
+        // (`daylight.speed`, `season.speed`, `weather.speed`) are rates, not
+        // looks — config leaves for `--set` and the url.
+        { ...range('daylight.time', 'time of day', 0, 1, 0.002), live: true },
+        { ...range('season.time', 'time of year', 0, 1, 0.002), live: true },
         // How far the leaves turn and how hard the winter bites are the
         // year's own, carried by the clock above: the time of year brings the
         // snow, the sound's freeze and the floes (`winterFreeze`), and how

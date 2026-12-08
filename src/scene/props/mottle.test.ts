@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { SCAPE_PALETTE } from '../config-palette.ts'
-import { GULLY_CELL, MOTTLE_FINE, MOTTLE_PARS_FRAGMENT, gullyField, mottleClass, mottleField, mottleFragment, mottleNoise, slopeField } from './mottle.ts'
+import { GULLY_CELL, MOTTLE_FINE, MOTTLE_PARS_FRAGMENT, gullyField, ladenCanopy, mottleClass, mottleField, mottleFragment, mottleNoise, scourShare, slopeField } from './mottle.ts'
 
 
 const linear = (hex: number): [number, number, number] => {
@@ -113,5 +113,33 @@ describe('mottle', () => {
     expect(slopeField(0.4, -0.6, 0)).toBeGreaterThan(0)
     expect(slopeField(0.4, -0.6, 1)).toBeLessThan(-0.3)
     expect(mottleFragment(false)).toContain('nonPerturbedNormal')
+  })
+
+  it('bares the crests and fills the hollows: the rock follows the relief, not the noise', () => {
+    // The leopard print: rock wherever the noise ran low, the same on a crest
+    // and in a hollow. A field value that bares a crest must not bare a hollow,
+    // and across the whole field the crest is the barer of the two.
+    let crest  = 0
+    let hollow = 0
+
+    for (let field = -1; field <= 1; field += 0.05) {
+      crest  += scourShare(field, 0.1, 0.2, 0.75)
+      hollow += scourShare(field, 0.1, 0.2, 0.25)
+      expect(scourShare(field, 0.1, 0.2, 0.25)).toBeLessThanOrEqual(scourShare(field, 0.1, 0.2, 0.75))
+    }
+
+    expect(hollow).toBe(0)
+    expect(crest).toBeGreaterThan(5)
+  })
+
+  it('lays a level, mean snowfield bare of rock nowhere', () => {
+    for (let field = -1; field <= 1; field += 0.05)
+      expect(scourShare(field, 0, 0, 0.5)).toBe(0)
+  })
+
+  it('darkens a snowfield under forest to about two fifths of the open field', () => {
+    expect(ladenCanopy(0.8)).toBeGreaterThan(0.3)
+    expect(ladenCanopy(0.8)).toBeLessThan(0.5)
+    expect(ladenCanopy(0.38)).toBeLessThan(ladenCanopy(1))
   })
 })

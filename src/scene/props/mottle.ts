@@ -29,6 +29,19 @@ import { hypot } from '../hypot.ts'
  * one patch as a gentle tilt in the turf and the wide frame sees the quilt.
  * Placed after the year, so the snow it cuts is the snow the season laid.
  *
+ * **The wind decides where the rock shows, and the wind reads the relief.**
+ * The first version cut rock wherever its own noise ran low, which on a
+ * snowfield seen from a kilometre is a leopard print: dark blots of one size,
+ * evenly spread, knowing nothing of the land. On a real winter fell the wind
+ * strips the crests and the steep ribs and packs what it takes into the
+ * hollows and the lee, so the bare rock follows the form. The test now reads
+ * the massif's own level (`scapeRelief`, see `massif.ts`): a crest is
+ * scoured, a hollow holds, and the noise only breaks the edge up. And a
+ * conifer forest under snow is the darkest ground on a winter coast after the
+ * sea — snow on the crown tops, needles and shade in the gaps — so the
+ * massif's canopy is laid back over the snow the year put on it
+ * ({@link ladenCanopy}).
+ *
  * **On a slope the patches run down the fall line.** Snow lies in the gullies
  * and the rock between them is bare in ribs; scree and the wet streaks on a
  * crag run the same way. Isotropic blobs on a mountainside read as a camouflage
@@ -67,6 +80,27 @@ export const BARE_EDGE = [ -0.42, -0.78 ] as const
  * faces and the crests. Fades out by a lean of 0.4.
  */
 export const LEVEL_HOLD = 0.32
+
+/**
+ * The wind's scour: how far the relief's level (0.5 the mean, see `massif.ts`)
+ * is stretched before it is clamped to -1..1, how hard a full crest pulls the
+ * snow off, and how much of the noise field is left to break the edge up.
+ */
+export const SCOUR_SPAN  = 4
+export const SCOUR       = 0.9
+export const SCOUR_FIELD = 0.6
+
+/**
+ * A snow-laden conifer canopy over open snow, linear multipliers: the gaps
+ * (needles and the shade under the crowns) and the crown tops holding snow.
+ * Measured winter albedo is ~0.8 for open snow and ~0.25-0.35 for a snowy
+ * boreal forest, so the canopy's mean is about 0.4 of the open field's.
+ */
+export const CANOPY_GAP = 0.1
+export const CANOPY_TOP = 0.55
+
+/** The massif's crown shade at a gap and on a crown top (`CROWN_GAP`, 1). */
+const SHADE_SPAN = [ 0.38, 1 ] as const
 
 /** Where the snow class begins and is full, in linear luminance. */
 export const SNOW_LUMA = [ 0.22, 0.5 ] as const
@@ -191,6 +225,24 @@ export function gullyField (x: number, z: number, nx: number, nz: number): numbe
   return Math.min(1, Math.max(-1, sum / 3 * GULLY_GAIN * lerp(1, 1.6, lean)))
 }
 
+/**
+ * How much of the snow the wind takes off a face, 0..1 — the cpu twin of the
+ * fragment's `bare` before the detail gain: `field` the slope field, `steep`
+ * one less the face's up component, `lean` the smooth normal's horizontal
+ * length, `level` the relief's level (0.5 on the mean ground).
+ */
+export function scourShare (field: number, steep: number, lean: number, level: number): number {
+  const relief = Math.min(1, Math.max(-1, (level - 0.5) * SCOUR_SPAN))
+  const key    = SCOUR_FIELD * field - SCOUR * relief - steep * MOTTLE_STEEP + LEVEL_HOLD * (1 - Math.min(1, lean * 2.5))
+
+  return 0.9 * smooth(BARE_EDGE[0], BARE_EDGE[1], key)
+}
+
+/** What a snow-laden canopy leaves of the open snow's albedo, at the massif's crown shade. */
+export function ladenCanopy (shade: number): number {
+  return lerp(CANOPY_GAP, CANOPY_TOP, smooth(SHADE_SPAN[0], SHADE_SPAN[1], shade))
+}
+
 /** The field a face is tested against: the round mottle on the level, the gully on the steep. */
 export function slopeField (m: number, gully: number, lean: number): number {
   return m + (gully - m) * (GULLY_LEVEL + (GULLY_STEEP - GULLY_LEVEL) * Math.min(1, lean * 2))
@@ -248,13 +300,20 @@ export function mottleFragment (full: boolean): string {
     float steep   = 1.0 - clamp(vScapeFace.x, 0.0, 1.0);
     float gain    = smoothstep(0.0, 0.25, uDetailStrength);
 
-    // Rock through the snow: low in the field, or steep.
-    float bare = 0.9 * snow * smoothstep(${f(BARE_EDGE[0])}, ${f(BARE_EDGE[1])}, ms - steep * ${f(MOTTLE_STEEP)} + ${f(LEVEL_HOLD)} * (1.0 - min(1.0, lean * 2.5))) * gain;
+    // Rock through the snow where the wind takes it: the crests and the steep,
+    // read off the relief; the noise only breaks the edge (\`scourShare\`).
+    float relief = clamp((scapeRelief.x - 0.5) * ${f(SCOUR_SPAN)}, -1.0, 1.0);
+    float key    = ${f(SCOUR_FIELD)} * ms - ${f(SCOUR)} * relief - steep * ${f(MOTTLE_STEEP)} + ${f(LEVEL_HOLD)} * (1.0 - min(1.0, lean * 2.5));
+    float bare   = 0.9 * snow * smoothstep(${f(BARE_EDGE[0])}, ${f(BARE_EDGE[1])}, key) * gain;
     vec3 turf  = m < 0.0 ? mix(c, c * ${vec3(PEAT)}, -m) : mix(c, c * ${vec3(STRAW)}, m * 0.7);
     vec3 o     = c * (1.0 + (neutral - snow) * ms * ${f(STONE_SWING)} * gain);
 
     o = mix(o, turf, leaf * gain);
     o = mix(o, ${vec3(BARE_ROCK)} * (1.0 + ms * 0.4), bare);
+
+    // The forest under snow (\`ladenCanopy\`): white crown tops, dark gaps.
+    float laden = snow * scapeRelief.y * (1.0 - bare);
+    o *= mix(vec3(1.0), vec3(0.9, 1.0, 0.94) * mix(${f(CANOPY_GAP)}, ${f(CANOPY_TOP)}, smoothstep(${f(SHADE_SPAN[0])}, ${f(SHADE_SPAN[1])}, scapeRelief.z)), laden);
     diffuseColor.rgb = o;
     roughnessFactor  = clamp(roughnessFactor + bare * 0.25 - leaf * m * 0.05 * gain, 0.05, 1.0);
   }

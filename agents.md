@@ -683,6 +683,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `vegetation.ts` | spruce, pine, birch, grass, reeds, crops — and all four runtime vertex deformers: `applyTaper`/`applyBend`/`applyTwist` on a blade, `displaceByNoise` on every canopy |
 | `stone.ts` | erratics, field stones, cobbles, cairns; `stonePart`, the one way any prop makes a stone |
 | `soften.ts` | smoothing groups over a `part()` soup: worn stones shade round, joints past the crease keep their edge |
+| `slab.ts` | `slabOutline` + `slab`: a fractured outline (uneven corners, knocked sides, fitted to 2 × 2) and the prism on it — the one way a prop makes a flat broken plate (the floe) |
 | `chisel.ts` | joint planes and inward pitting on every rock `stonePart` takes; subdivides only stones ≥ 1 m (cost) |
 | `objects.ts` | hollow clinker rowboat, bales, firewood, barrel, mailbox, driftwood |
 | `fence.ts` / `wall.ts` | ground-following runs — take a polyline, not an rng |

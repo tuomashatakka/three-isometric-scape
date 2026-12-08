@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { SeededRng } from 'threejs-scene'
-import { box, cyl, deg, mergeParts, part } from 'threejs-scene/modules/assets'
+import { box, deg, mergeParts, part } from 'threejs-scene/modules/assets'
 import type { NordicPalette } from './palette.ts'
+import { slab, slabOutline } from './slab.ts'
 
 
 /**
@@ -33,9 +34,6 @@ import type { NordicPalette } from './palette.ts'
  * — see `config-packice.ts`.
  */
 
-/** Sides round a plate. Seven, so no two plates in a field share a silhouette. */
-const SIDES = 7
-
 /** Share of the stand the wet rim takes, under the waterline end of the plate. */
 const RIM = 0.34
 
@@ -55,23 +53,25 @@ const RIM = 0.34
 export function buildFloe (rng: SeededRng, palette: NordicPalette): BufferGeometry {
   const parts: BufferGeometry[] = []
 
+  // One fractured outline (`slab.ts`) for both courses: the wet rim and the
+  // plate above it are the same piece of ice. It was a jittered heptagon, and
+  // from the archipelago frame a field of those is a tray of coins.
+  const outline = slabOutline(rng)
+
   // The wet course at the waterline, wider than the ice standing on it. This is
   // the band the sea keeps washing and it is the darkest thing on the plate —
   // without it the floe has no join with the water and floats above its own
   // surface.
-  parts.push(part(cyl(0.49, 0.5, RIM, SIDES), {
-    at:     [ 0, RIM * 0.5, 0 ],
+  parts.push(part(slab(outline, 0, RIM, 0.5, 0.49, false), {
     color:  palette.floeWet,
-    jitter: 0.06,
+    jitter: 0.03,
     rng,
   }))
 
-  // The plate itself, narrowing to its top. Jittered hard: a radius the same at
-  // every side is a heptagon, and a heptagon is a manufactured object.
-  parts.push(part(cyl(0.41, 0.49, 1 - RIM, SIDES), {
-    at:     [ 0, RIM + (1 - RIM) * 0.5, 0 ],
+  // The plate itself, narrowing to its top.
+  parts.push(part(slab(outline, RIM, 1, 0.49, 0.41), {
     color:  palette.floe,
-    jitter: 0.16,
+    jitter: 0.06,
     rng,
   }))
 

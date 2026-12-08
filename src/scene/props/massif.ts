@@ -258,6 +258,10 @@ function octave (index: number): string {
  * mottle cuts through it is the crest's.
  */
 export const MASSIF_FRAGMENT = /* glsl */`
+  // What the ground's later terms read of the relief (the mottle's wind
+  // scour and the winter canopy): the field's level, the forest's share and
+  // its crown pattern. A program with no far-coast mark keeps a level field.
+  vec3 scapeRelief = vec3(0.5, 0.0, 1.0);
 #ifdef USE_COLOR_ALPHA
   {
     float coarse = clamp(vColor.a - 1.0, 0.0, 1.0);
@@ -299,6 +303,7 @@ ${MASSIF_SCALES.map((_, index) => octave(index)).join('\n')}
     o = mix(o, ${vec3(TARN_BODY)}, tarn);
 
     diffuseColor.rgb = mix(c, o, mix(${f(ISLAND_COVER)}, 1.0, coarse));
+    scapeRelief      = vec3(level, trees * (1.0 - tarn), shade);
     roughnessFactor  = mix(clamp(roughnessFactor + trees * 0.08, 0.05, 1.0), 0.06, tarn);
     normal           = normalize(mix(normal, nonPerturbedNormal, tarn));
   }
