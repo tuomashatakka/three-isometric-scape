@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Box3 } from 'three'
 import { createSeededRng } from 'threejs-scene'
 import { buildFloe } from './ice.ts'
+import { slabOutline } from './slab.ts'
 import { resolvePalette } from './palette.ts'
 
 
@@ -54,13 +55,18 @@ describe('the plate', () => {
     second.dispose()
   })
 
-  test('is one plate for the whole archipelago, and the field varies by scale', () => {
-    // Deliberately not varied per instance: the variety in a pack comes from the
-    // survey dealing every plate its own length, width and yaw — see
-    // `planPackIce` — and a second geometry would be a second draw call for a
-    // difference the scale is already making.
-    expect(Array.from(build(1).min.toArray()))
-      .toEqual(Array.from(build(2).min.toArray()))
+  test('breaks, rather than turns: no two seeds give one outline, and no side repeats', () => {
+    // A jittered heptagon was a tray of coins from the archipelago frame. One
+    // geometry is still drawn for the whole pack (a second would be a draw),
+    // but its outline is a fracture (`slab.ts`), not a regular polygon.
+    const outline = slabOutline(createSeededRng(1))
+    const sides   = outline.map(([ x, z ], i) => {
+      const [ u, w ] = outline[(i + 1) % outline.length]
+      return Math.round(Math.hypot(u - x, w - z) * 100)
+    })
+
+    expect(new Set(sides).size).toBeGreaterThan(outline.length * 0.6)
+    expect(slabOutline(createSeededRng(2))).not.toEqual(outline)
   })
 
   test('stays paler than the snow it is drawn beside and darker than the limewash', () => {

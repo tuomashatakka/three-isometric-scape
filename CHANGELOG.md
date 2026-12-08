@@ -2,6 +2,18 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the winter fell is drawn by its relief — the wind bares the crests, the snow fills the hollows, and the forest stands dark in it
+
+the winter frame's far coast was grey felt sprinkled with black blots of one size, evenly spread: the mottle cut rock through the snow wherever its own noise ran low, knowing nothing of the relief the massif already draws. and every floe in the pack was a jittered heptagon — a tray of coins from the archipelago frame.
+
+- **the wind reads the relief** ([`props/mottle.ts`](src/scene/props/mottle.ts)): the massif hands its level, forest share and crown shade to the later ground terms (`scapeRelief`, [`props/massif.ts`](src/scene/props/massif.ts)); the rock test scours the crests and the steep (`SCOUR`, `SCOUR_SPAN`) and a hollow holds its snow, the noise only breaking the edge (`SCOUR_FIELD`). `scourShare` is the cpu twin
+- **the forest under snow** (`ladenCanopy`): a conifer stand lays its canopy back over the year's white — crown tops pale, gaps of needles and shade — at about two fifths of the open field, as measured winter albedos have it
+- **a broken plate in the kit** ([`props/slab.ts`](src/scene/props/slab.ts)): `slabOutline` (5–8 corners at uneven bearings and reach, each side knocked once, fitted to 2 × 2) and `slab` (the prism on it); the floe's rim and deck are one fractured outline
+- **refactor:** the panel's *clocks* section opens the weather's drawer (*the day & the weather*) — three sections, not four; the mottle's round-blob rock test is gone
+- **cost:** two multiply-adds and a smoothstep per ground fragment, no texture, uniform, program or draw; the floe is ~104 triangles (was ~81) — winter `default` 131 draws, 0.66M → 0.67M triangles; 0 errors
+- **verification:** `scape:diff` vs main — `winter` 1.79 % of pixels changed (max block 46.5 %), the five other tour poses `same`; no structural change; gate clean
+- **tests:** `mottle.test.ts` — a crest is barer than a hollow at every field value and a hollow is never bared, a level mean snowfield bares nowhere, the laden canopy is 0.3–0.5 of the open field; `ice.test.ts` — the floe's outline is a fracture (uneven sides, seed-dependent)
+
 ## the grey day comes from above — the sky light is a measured overcast, and the air row goes into the front
 
 three's hemisphere is a sky of one luminance all round, and the hand-tuned horizon band on top of it lit an upright face with 0.71 of a field's sky — so under the overcast that covers most frames, walls, boulder flanks and the turf's banks took as much light as the ground and the frame printed as one grey. a real overcast (CIE, Moon & Spencer) is three times as bright at the zenith as at the horizon: the light comes from above.
