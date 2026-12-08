@@ -34,10 +34,10 @@ export type Outline = readonly (readonly [number, number])[]
 
 /** A fractured outline filling a 2 × 2 box: the plate's shape in plan. */
 export function slabOutline (rng: SeededRng): Outline {
-  const corners = SLAB_CORNERS[0] + Math.floor(rng.next() * (SLAB_CORNERS[1] - SLAB_CORNERS[0] + 1))
-  const gaps    = Array.from({ length: corners }, () => 0.5 + rng.next())
-  const total   = gaps.reduce((sum, gap) => sum + gap, 0)
-  const spin    = rng.next() * Math.PI * 2
+  const corners                    = SLAB_CORNERS[0] + Math.floor(rng.next() * (SLAB_CORNERS[1] - SLAB_CORNERS[0] + 1))
+  const gaps                       = Array.from({ length: corners }, () => 0.5 + rng.next())
+  const total                      = gaps.reduce((sum, gap) => sum + gap, 0)
+  const spin                       = rng.next() * Math.PI * 2
   const points: [number, number][] = []
 
   let angle = spin
