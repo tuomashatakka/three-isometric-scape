@@ -246,9 +246,11 @@ export function vignette (reach: number, amount: number): number {
  * {@link EXPOSURE_SPAN}), then the grade in {@link STRENGTH_STEPS} steps, the
  * lens in {@link LENS_STEPS} and the night in {@link NIGHT_STEPS}. The largest
  * value is under 2¹⁵, which leaves a 32-bit float a five-hundredth of a stop.
+ * The span is three because the meter is calibrated to a grey card now
+ * (`exposure.ts`): the daylight's widest stop is past two.
  */
-export const EXPOSURE_SPAN  = 2
-export const STRENGTH_STEPS = 50
+export const EXPOSURE_SPAN  = 3
+export const STRENGTH_STEPS = 40
 export const LENS_STEPS     = 20
 export const NIGHT_STEPS    = 10
 

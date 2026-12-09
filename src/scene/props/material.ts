@@ -26,6 +26,7 @@ import type { TextureCatalogue } from '../textures/catalogue.ts'
 import { GROUND_NORMAL_GAIN } from '../textures/normals.ts'
 import { GRAVEL_FRAGMENT, GRAVEL_PARS_FRAGMENT } from './gravel.ts'
 import { SWARD_FRAGMENT, SWARD_PARS_FRAGMENT } from './sward.ts'
+import { LOOSE_NORMAL_VERTEX, LOOSE_PARS_VERTEX, LOOSE_VERTEX } from './loose.ts'
 import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT, HUMMOCK_SNOW } from './hummock.ts'
 import { PUDDLE_DECLARE, PUDDLE_FRAGMENT, PUDDLE_HOLLOW } from './puddle.ts'
 import type { WeatherState } from '../weather.ts'
@@ -40,6 +41,12 @@ export interface ScapeMaterials {
 
   /** Instanced vegetation — same look, plus a vertex sway. */
   foliage: MeshStandardMaterial
+
+  /**
+   * The ground, for instanced things that lie loose — floes, boulders, field
+   * stones: every instance bent to its own outline (`loose.ts`).
+   */
+  loose: MeshStandardMaterial
 
   /**
    * Advance the wind, the year and the weather. Allocation-free.
@@ -725,6 +732,34 @@ const GROUND_DRIFT = 'vScapeFace.z'
 const FOLIAGE_ASPECT = '0.0'
 
 /** The upright grain the one soil knob implies. */
+/**
+ * The vertex stage every scape material shares, and what each kind adds: the
+ * face varying for the ground, the sway's uniforms for foliage, the outline a
+ * loose instance is cut to (`loose.ts`).
+ */
+interface VertexKind {
+  wind?:  unknown
+  loose?: boolean
+}
+
+function scapeVertex (shader: string, extra: VertexKind, up: boolean): string {
+  const patched = shader
+    .replace('#include <common>', [
+      '#include <common>',
+      CLOUD_PARS_VERTEX,
+      extra.wind ? WIND_PARS_VERTEX : '',
+      up ? UP_PARS_VERTEX : '',
+      extra.loose ? LOOSE_PARS_VERTEX : '',
+    ].join('\n'))
+    .replace('#include <project_vertex>', CLOUD_WORLD_VERTEX + (up ? UP_WORLD_VERTEX : ''))
+
+  return extra.loose
+    ? patched
+      .replace('#include <beginnormal_vertex>', LOOSE_NORMAL_VERTEX)
+      .replace('#include <begin_vertex>', LOOSE_VERTEX)
+    : patched
+}
+
 export function propGrain (detailGrain: number): number {
   return Math.min(1, detailGrain * PROP_GRAIN_GAIN)
 }
@@ -854,6 +889,9 @@ export function createScapeMaterials (
 
     /** How lying snow weights itself on this material. Absent means no season. */
     lie?: string
+
+    /** Whether each instance takes its own outline (`loose.ts`). */
+    loose?: boolean
   }
 
   function attachScape (material: MeshStandardMaterial, key: string, extra: Injection = {}): void {
@@ -920,14 +958,7 @@ export function createScapeMaterials (
         // cloud shadow, so foliage — which has nothing to read it — never
         // declares a varying it cannot use. Tidy rather than load-bearing: see
         // the note above CLOUD_PARS_VERTEX for what this was once thought to fix.
-        program.vertexShader = program.vertexShader
-          .replace('#include <common>', [
-            '#include <common>',
-            CLOUD_PARS_VERTEX,
-            extra.wind ? WIND_PARS_VERTEX : '',
-            up ? UP_PARS_VERTEX : '',
-          ].join('\n'))
-          .replace('#include <project_vertex>', CLOUD_WORLD_VERTEX + (up ? UP_WORLD_VERTEX : ''))
+        program.vertexShader = scapeVertex(program.vertexShader, extra, up)
 
         // Foliage is the material with the wind in it: it sways, and its far
         // side is lit through the crown (`transmission.ts`).
@@ -970,20 +1001,26 @@ export function createScapeMaterials (
 
   const ground  = kitMaterial({ roughness: 0.96, metalness: 0, flatShading: false })
   const foliage = kitMaterial({ roughness: 0.92, metalness: 0, flatShading: false })
+  const loose   = kitMaterial({ roughness: 0.96, metalness: 0, flatShading: false })
 
   // `?skip=detail` keeps the cloud shadow — one texture fetch — and drops the
   // ground grain, which is six. The two halves of the injection cost very
   // different amounts, so which of them a device cannot take is worth knowing
   // separately: the cloud shadow is the more visible of the two by far.
-  attachScape(ground, 'scape-ground', skip.has('detail') ? { lie: GROUND_LIE } : { detail, lie: GROUND_LIE })
+  const groundInjection: Injection = skip.has('detail') ? { lie: GROUND_LIE } : { detail, lie: GROUND_LIE }
+  attachScape(ground, 'scape-ground', groundInjection)
+  // A program of its own, compiled only where a loose family is drawn.
+  attachScape(loose, 'scape-loose', { ...groundInjection, loose: true })
   attachScape(foliage, 'scape-foliage', { wind, lie: FOLIAGE_LIE })
 
   markShared(ground)
   markShared(foliage)
+  markShared(loose)
 
   return {
     ground,
     foliage,
+    loose,
 
     // Uniforms are refreshed from the config every frame rather than captured
     // at build. The scape's tuning surface is the config object, and a knob
@@ -1031,9 +1068,11 @@ export function createScapeMaterials (
       // consumer ends up sampling a disposed texture after a rebuild.
       ground.dispose()
       foliage.dispose()
+      loose.dispose()
     },
   }
 }
 
-// perf: two materials for the entire scape — two shader compiles, and every
-// mesh and InstancedMesh shares them, so the renderer never changes program.
+// perf: three materials for the entire scape — the ground, the foliage and the
+// loose ground (one more compile, only where a loose family is drawn), and
+// every mesh and InstancedMesh shares them.

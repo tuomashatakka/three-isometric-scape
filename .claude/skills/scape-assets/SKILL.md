@@ -18,7 +18,7 @@ bun run assets --json             # the same rows, for a script
 | section | source of truth | a row is |
 | --- | --- | --- |
 | **props** | `PROPS` in `src/scene/props/index.ts` | name · `hero` / `scatter` / `unplaced` · triangles · metres · the file that builds it |
-| **kit** | exported non-`build*` functions in `src/scene/props/*.ts` | helper · `file:line` — what a prop is built *through* (`stonePart`, `chisel`, `soften`, the timber and wall helpers, the two shared materials in `material.ts`) |
+| **kit** | exported non-`build*` functions in `src/scene/props/*.ts` | helper · `file:line` — what a prop is built *through* (`stonePart`, `chisel`, `soften`, the timber and wall helpers, the three shared materials in `material.ts`) |
 | **textures** | `TEXTURES` in `src/scene/textures/catalogue.ts` | id · built here or baked from the survey · size · owning module · purpose |
 
 `hero` props are placed by hand and merged into one draw; `scatter` props are one
@@ -52,7 +52,11 @@ imports only the roster, so it loads when the scene itself is broken.
   cliff no ledges. Per-instance colour
   is the same idea on the cpu: `landscape/instance-tone.ts` leans every stamped
   family warm or cool by its own chroma — change a look for *all* scatter there,
-  not in one prop's palette.
+  not in one prop's palette. Per-instance *shape* is the same idea in the vertex
+  stage: `materials.loose` (`props/loose.ts`) bends each instance of a loose
+  family to its own outline, keyed on that instance colour — add a family to
+  `LOOSE` in `landscape/dressing-helpers.ts` rather than building outline
+  variants (a second outline is a second draw).
 - **A new prop:** a pure `build*(rng, palette)` returning one merged
   `BufferGeometry` in `src/scene/props/`, a row in `PROPS`, and a place in
   `HERO_PROPS` or `SCATTER_PROPS`. Deterministic: fork the seeded rng by name.

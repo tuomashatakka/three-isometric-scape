@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the camera prints a grey card grey, and no two floes are cut alike
+
+the meter's reference stop was a picked 0.92 "to keep the snow" — 0.64 of the stop that prints an 18 % card as grey, so every frame on every tier was held two thirds of a stop shut and the phone `near` yard printed at a median of 56 of 255. and every instanced family of shapes was one shape: the pack ice was one fractured floe rotated 420 times.
+
+- **a calibrated meter** ([`exposure.ts`](src/scene/exposure.ts)): `EXPOSURE_NOON = π / METER_REF` — a lambertian card returns ρE/π, so that stop puts `CARD_GREY` at linear 0.18 into the film's curve whatever the light; the film's shoulder keeps the snow and the glare (no frame clips: 0 % of pixels at ≥ 250 in the tour)
+- **no two alike, in the kit** ([`props/loose.ts`](src/scene/props/loose.ts)): `materials.loose`, the ground's program plus a vertex term — each instance's radius scaled by the second and third harmonics of its bearing and its height on its own, the normal through the same scale, keyed on a PCG hash of the instance colour (stable across scatter tiles and a working floe). used by the pack ice (which now writes a per-floe white with a trace of old blue) and the loose stone families (`LOOSE`: erratic, talus, fieldStone, cobble)
+- **refactor:** three hand-tuned exposures (`EXPOSURE_NOON` 0.92, `EXPOSURE_NIGHT` 1.16, `EXPOSURE_OPEN` 1.5) are one derived stop and two limits in stops (`NIGHT_STOPS`, `OPEN_STOPS`); the materials' vertex patch is one function (`scapeVertex`) instead of inline in the compile hook; the direct film's packed exposure spans 3 (it would have clamped the new daylight stop at 2), the grade in 40 steps
+- **cost:** one program more (28 → 29, compiled only where a loose family is drawn), ~15 ALU a vertex on loose instances; draws and triangles unchanged (phone `default` 127 / 0.66M, `near` 85 / 0.95M, `far` 100 / 1.01M); 0 errors
+- **look:** phone median luminance `near` 56 → 67, `default` 103 → 113, `noon` 91 → 101, `far` 103 → 110, `night` 66 → 72, `winter` 87 → 95
+- **tests:** `exposure.test.ts` — the reference light prints a grey card at 0.18, the limits are their stops, the widest stop fits the packed channel; `loose.test.ts` — the roll is a pure function of the colour, 200 plates give 200 outlines, the warp stays inside its amplitudes and spreads both ways; `film.test.ts` follows the 40 grade steps
+
 ## the winter fell is drawn by its relief — the wind bares the crests, the snow fills the hollows, and the forest stands dark in it
 
 the winter frame's far coast was grey felt sprinkled with black blots of one size, evenly spread: the mottle cut rock through the snow wherever its own noise ran low, knowing nothing of the relief the massif already draws. and every floe in the pack was a jittered heptagon — a tray of coins from the archipelago frame.

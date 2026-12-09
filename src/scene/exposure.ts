@@ -26,17 +26,36 @@
 import { Color } from 'three'
 import { luminance } from './white-balance.ts'
 
-/** Exposure for the reference light (clear midsummer noon): stopped down, so snow and sea glare keep their detail. */
-export const EXPOSURE_NOON = 0.92
-
-/** The widest the iris opens in the dark of night: about a third of a stop over noon. */
-export const EXPOSURE_NIGHT = 1.16
-
-/** The widest it opens in full daylight, under an overcast or a low winter sun: about two thirds of a stop. */
-export const EXPOSURE_OPEN = 1.5
-
-/** The meter's reading at the reference light, in the rig's units (`METER_REF` meters to {@link EXPOSURE_NOON}). */
+/** The meter's reading at the reference light (clear midsummer noon), in the rig's units: a level card's irradiance. */
 export const METER_REF = 2.2
+
+/** The reflectance a meter is calibrated to: the photographer's grey card. */
+export const CARD_GREY = 0.18
+
+/**
+ * Exposure for the reference light, derived rather than picked.
+ *
+ * A lambertian card of reflectance ρ under an irradiance E sends ρE/π back to
+ * the lens (three's diffuse is `albedo / π`), so the stop that prints the grey
+ * card *as* grey — linear 0.18 into the film's curve, where AgX puts its
+ * middle — is π/E, whatever ρ is. The noon stop used to be 0.92, picked "to
+ * keep the snow and sea glare": 0.64 of this, two thirds of a stop under, so a
+ * turf yard under a front printed at a median of 56 of 255. The film's shoulder
+ * is what keeps the snow (`film.ts`), not an iris held shut on everything else.
+ */
+export const EXPOSURE_NOON = Math.PI / METER_REF
+
+/** The widest the iris opens in the dark of night, in stops over noon: about a third. */
+export const NIGHT_STOPS = 1 / 3
+
+/** The widest it opens in full daylight, under an overcast or a low winter sun, in stops over noon. */
+export const OPEN_STOPS = 0.7
+
+/** The night's widest stop, as an exposure. */
+export const EXPOSURE_NIGHT = EXPOSURE_NOON * 2 ** NIGHT_STOPS
+
+/** The daylight's widest stop, as an exposure. */
+export const EXPOSURE_OPEN = EXPOSURE_NOON * 2 ** OPEN_STOPS
 
 /** The share of a full correction the iris makes, as a power on the light ratio. 0 is a fixed iris, 1 prints every light as mid-grey. */
 export const METER_GAIN = 0.75
