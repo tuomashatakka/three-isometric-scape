@@ -22,13 +22,14 @@ import { skyCover } from './cloud-shadow.ts'
 import { airHaze, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
-import { groundBounce } from './ground-bounce.ts'
+import { groundAlbedo, groundBounce } from './ground-bounce.ts'
+import { luminance } from './white-balance.ts'
 import { gradeAmount, installDirectFilm, mesopic, nightAmount, packExposure } from './film.ts'
 import { SKY_FILL, installSkyLight } from './sky-light.ts'
 import { landmassTerrain } from './config.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import { createDaylight } from './daylight.ts'
-import { FRONT_SCATTER, adaptExposure, frontVeil, incidentLight, meteredExposure, overcast } from './exposure.ts'
+import { FRONT_SCATTER, adaptExposure, frontVeil, groundKey, incidentLight, meteredExposure, overcast } from './exposure.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
 import type { WeatherState } from './weather.ts'
@@ -277,6 +278,7 @@ export function createAtmosphereLayer ({
   const turf        = new Color(authored.palette.meadow)
   const snow        = new Color(authored.palette.snow)
   const floor       = new Color()
+  const ground      = new Color()
   const tallest     = Math.max(
     ...authored.archipelago.landmasses.map(
       landmass => landmassTerrain(authored, landmass).height,
@@ -485,9 +487,11 @@ export function createAtmosphereLayer ({
       bounce:       config().look.ao,
     }))
     rig.hemi.intensity = sky.hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil)
+    // The meter reads the light, then the ground it is pointed at (`groundKey`).
     metered = meteredExposure(
       incidentLight(rig.sun.color, rig.sun.intensity, direction.y, rig.hemi.color, rig.hemi.intensity, shade),
       sky.day,
+      groundKey(luminance(groundAlbedo(ground, turf, snow, snowAmount(config().season.time) * config().season.snow))),
     )
 
     rig.sun.position.copy(target).addScaledVector(direction, SUN_DISTANCE)

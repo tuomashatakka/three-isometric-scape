@@ -2,7 +2,11 @@ import { describe, expect, it } from 'bun:test'
 import { AgXToneMapping, CustomToneMapping, MeshBasicMaterial, NoToneMapping, ShaderChunk } from 'three'
 import type { WebGLRenderer } from 'three'
 import {
+  FILM_GRADE,
+  VEILING_GLARE,
+  glareAmount,
   gradeAmount,
+  veilingGlare,
   CONTRAST_REACH,
   DYE_DENSITY,
   EXPOSURE_SPAN,
@@ -199,10 +203,35 @@ describe('one curve', () => {
 
 describe('the camera row', () => {
   it('carries the grade up to a full camera, and the glass alone past it', () => {
-    expect(gradeAmount({ intensity: 0.8, lens: 1 })).toBeCloseTo(0.8, 6)
-    expect(gradeAmount({ intensity: 0.8, lens: 2 })).toBeCloseTo(0.8, 6)
-    expect(gradeAmount({ intensity: 0.8, lens: 0.5 })).toBeCloseTo(0.4, 6)
-    expect(gradeAmount({ intensity: 0.8, lens: 0 })).toBe(0)
+    expect(gradeAmount({ lens: 1 })).toBeCloseTo(FILM_GRADE, 6)
+    expect(gradeAmount({ lens: 2 })).toBeCloseTo(FILM_GRADE, 6)
+    expect(gradeAmount({ lens: 0.5 })).toBeCloseTo(FILM_GRADE / 2, 6)
+    expect(gradeAmount({ lens: 0 })).toBe(0)
+  })
+
+  it('turns the glare with the same row, and keeps raising it past a full camera', () => {
+    expect(glareAmount({ lens: 0 })).toBe(0)
+    expect(glareAmount({ lens: 1.5 })).toBeGreaterThan(glareAmount({ lens: 1 }))
+  })
+})
+
+describe('the print', () => {
+  it('pivots the grade on the card through the iris: a metered grey card prints as itself', () => {
+    for (const exposure of [ 0.8, 1.43, 2.3 ]) {
+      const card  = MID_GREY / exposure
+      const out   = film([ card, card, card ], 1, 0, exposure)
+      const print = (0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]) * exposure
+      expect(print).toBeGreaterThan(MID_GREY * 0.93)
+      expect(print).toBeLessThan(MID_GREY * 1.07)
+    }
+  })
+
+  it('lifts a black shadow with the glass, and leaves a grey card nearly where it was', () => {
+    const mean   = [ MID_GREY, MID_GREY, MID_GREY ] as const
+    const shadow = veilingGlare([ 0, 0, 0 ], mean, 1)
+    expect(shadow[1]).toBeCloseTo(VEILING_GLARE * MID_GREY, 8)
+    expect(veilingGlare(mean.slice() as [number, number, number], mean, 1)[1] / MID_GREY).toBeLessThan(1.05)
+    expect(veilingGlare([ 0, 0, 0 ], mean, 0)[1]).toBe(0)
   })
 })
 
@@ -254,7 +283,7 @@ describe('the eye on both paths', () => {
   it('declares the night the lens grades with', () => {
     const pass = createLensPass({ halation: false, grain: false })
     expect(pass.material.fragmentShader).toMatch(/uniform float [^;]*uNight/)
-    expect(pass.material.fragmentShader).toContain('scapeFilm(max(col, vec3(0.0)), uGrade, uNight)')
+    expect(pass.material.fragmentShader).toContain('scapeFilm(max(col, vec3(0.0)), uGrade, uNight, uExposure)')
   })
 
   it('spares a light source on the direct path', () => {

@@ -117,11 +117,28 @@ export function exposureCeiling (day: number): number {
   return EXPOSURE_NIGHT + (EXPOSURE_OPEN - EXPOSURE_NIGHT) * Math.min(1, Math.max(0, day))
 }
 
-/** The exposure a reading calls for, before the iris adapts to it. */
-export function meteredExposure (incident: number, day: number): number {
+/**
+ * The reflected half of the meter: how far the iris opens for the ground it is
+ * pointed at, given that ground's linear albedo luminance.
+ *
+ * An incident reading prints every surface at its true reflectance, which is a
+ * light meter's job and not a camera's: a camera averages the frame and places
+ * it at the card, and the adapted eye does the same (a peat moor under cloud
+ * does not *look* a stop darker than a field of stubble). The near yard is turf,
+ * peat and wet earth at 0.06–0.13, so under the incident meter alone it printed
+ * at a median of 68 of 255. A dark place opens the iris by the card over its
+ * albedo; a bright one never closes it — snow stays white, which is the stop a
+ * photographer dials in by hand, and the film's shoulder keeps it.
+ */
+export function groundKey (albedo: number): number {
+  return Math.max(1, CARD_GREY / Math.max(albedo, 1e-3))
+}
+
+/** The exposure a reading calls for, before the iris adapts to it: the incident light, then the ground's key. */
+export function meteredExposure (incident: number, day: number, key = 1): number {
   const ratio = METER_REF / Math.max(1e-4, incident)
 
-  return Math.min(exposureCeiling(day), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN))
+  return Math.min(exposureCeiling(day), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN * Math.max(1, key)))
 }
 
 /** One step of the iris toward `target`, for `delta` seconds. Frame-rate independent. */

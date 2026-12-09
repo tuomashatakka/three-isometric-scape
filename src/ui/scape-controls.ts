@@ -162,14 +162,14 @@ export function createScapeControls (): ControlSection[] {
       open:     true,
       controls: [
         // The grade, the glass and the light it scatters are one camera
-        // (`gradeAmount` and `glareAmount` in film.ts): \`look.intensity\` is
-        // the grade and \`look.glare\` the bloom, streak and the rays through
-        // the deck at a full camera — config leaves for \`--set\` and the url.
+        // (`gradeAmount` and `glareAmount` in film.ts): the grade at a full
+        // camera is the stock's (`FILM_GRADE`), and the veil, bloom, streak and
+        // the rays through the deck are the glass's — all of it this one row.
         // The light that arrives second-hand — the sky a neighbour hides and the
         // sunlit ground lighting every face from below (\`ground-bounce.ts\`) —
         // is the light of the place, not a look: \`look.ao\` is a config leaf
         // for \`--set\` and the url, measured at one and left there.
-        toggled('camera', range('look.lens', 'grade, glare, fringe, halation, grain', 0, 2, 0.01), 1),
+        toggled('camera', range('look.lens', 'grade, glare & veil, fringe, halation, grain', 0, 2, 0.01), 1),
       ],
     },
     {

@@ -175,10 +175,11 @@ export function mesopic (colour: Rgb, night: number): Rgb {
  * {@link FILM_GLSL} evaluates, kept here so a test can state what it does. The
  * eye's night scales with the grade: a raw sensor (`look.lens` 0) has no eye.
  */
-export function film (colour: Rgb, strength: number, night = 0): Rgb {
+export function film (colour: Rgb, strength: number, night = 0, exposure = 1): Rgb {
   const s       = clamp01(strength)
   const power   = 1 + CONTRAST_REACH * s
-  const seen    = mesopic(colour, night * s)
+  const iris    = Math.max(1e-3, exposure)
+  const seen    = each(mesopic(colour, night * s), value => value * iris)
   const pivoted = each(seen, value => MID_GREY * Math.pow(Math.max(0, value) / MID_GREY, power))
   const grey    = luma(pivoted)
   const vivid   = each(pivoted, value => Math.max(0, grey + (value - grey) * (1 + FILM_SATURATION * s)))
@@ -187,21 +188,44 @@ export function film (colour: Rgb, strength: number, night = 0): Rgb {
   const dense   = each(vivid, value => value * density)
   const lit     = luma(dense)
 
-  return each(dense, (value, channel) => value * splitTone(lit, channel, s))
+  return each(dense, (value, channel) => value * splitTone(lit, channel, s) / iris)
+}
+
+/**
+ * Veiling glare: the share of the frame's mean light the glass scatters over
+ * the whole image — reflections between the elements, haze in the cement, the
+ * barrel. ISO 9358 measures it as a few percent for a good lens, and it is the
+ * reason a photograph's shadows are never the black of a render: a shadow on a
+ * bright day takes the day's light from the glass. A floor on every pixel, in
+ * the frame's own colour where the chain can measure it (the lens pass) and the
+ * grey card the meter prints the frame at where it cannot (the direct film).
+ */
+export const VEILING_GLARE = 0.035
+
+/** A colour with the glass's veil of a frame whose mean is `mean`, at `look.lens` share `amount` 0..1. */
+export function veilingGlare (colour: Rgb, mean: Rgb, amount: number): Rgb {
+  const share = VEILING_GLARE * clamp01(amount)
+
+  return each(colour, (value, channel) => value + share * mean[channel])
 }
 
 const vec3 = (c: readonly number[]): string => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`
 
 /** `vec3 scapeFilm(vec3 colour, float strength, float night)` — the eye and the grade, for any fragment stage. */
 export const FILM_GLSL = /* glsl */ `
-  vec3 scapeFilm (vec3 col, float strength, float night) {
+  vec3 scapeFilm (vec3 col, float strength, float night, float exposure) {
     const vec3 W = ${vec3(LUMA)};
     float s = clamp(strength, 0.0, 1.0);
+    float iris = max(exposure, 1e-3);
 
     // The eye first (\`mesopic\`): below a lamp's luminance the rods take the
     // pixel — no colour, peaked at 507 nm, read blue.
     float rodShare = ${MESOPIC_REACH.toFixed(2)} * clamp(night * s, 0.0, 1.0) * (1.0 - smoothstep(${ROD_LUMA.toFixed(2)}, ${CONE_LUMA.toFixed(2)}, dot(col, W)));
     col = mix(col, max(dot(col, ${vec3(ROD_WEIGHTS)}), 0.0) * ${vec3(BLUE_SHIFT)}, rodShare);
+
+    // The grade reads the print, not the scene: through the iris, the metered
+    // grey card is mid-grey, and the pivot and the split tone's bands sit on it.
+    col *= iris;
 
     // Contrast about mid-grey as a power, so black stays black and no shade
     // under the pivot is crushed to it; then the chroma the curve takes back.
@@ -218,7 +242,7 @@ export const FILM_GLSL = /* glsl */ `
          * ((1.0 - smoothstep(0.0, 0.25, lit)) * (${vec3(SHADE_TINT)} - 1.0)
             + smoothstep(0.35, 1.5, lit) * (${vec3(LIGHT_TINT)} - 1.0));
 
-    return col;
+    return col / iris;
   }
 `
 
@@ -317,10 +341,16 @@ const DIRECT_TONE_MAPPING = /* glsl */ `
       float slant = 1.0 / ( 1.0 + dot( centre, centre ) * 1.4 );
       color *= mix( 1.0, slant * slant, ${LENS_VIGNETTE.toFixed(2)} * lens );
     #endif
+    // The glass's veil (\`VEILING_GLARE\`): the meter prints the frame's mean at
+    // the card, so the floor is a share of the card through the iris. Opaque
+    // programs only — an additive layer would add the floor once per layer.
+    #ifdef OPAQUE
+      color += ${(VEILING_GLARE * MID_GREY).toFixed(5)} * lens / max( exposure, 1e-3 );
+    #endif
     #ifdef ${LIGHT_SOURCE}
       dark = 0.0;
     #endif
-    color = scapeFilm( color, ( steps - upper * ${RADIX[0].toFixed(1)} ) / ${STRENGTH_STEPS.toFixed(1)}, dark / ${NIGHT_STEPS.toFixed(1)} );
+    color = scapeFilm( color, ( steps - upper * ${RADIX[0].toFixed(1)} ) / ${STRENGTH_STEPS.toFixed(1)}, dark / ${NIGHT_STEPS.toFixed(1)}, exposure );
     float tone = clamp( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
     float seed = fract( sin( dot( gl_FragCoord.xy, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
     color = max( color + ( seed - 0.5 ) * ${LENS_GRAIN.toFixed(4)} * lens * ( 0.35 + 2.6 * tone * ( 1.0 - tone ) ), 0.0 );
@@ -353,27 +383,30 @@ export function installDirectFilm (renderer: WebGLRenderer, direct: boolean): vo
 // and the app a 144 kB cube and its cpu bake.
 
 /**
- * How hard the film is developed: the grade, read off the one camera row.
- *
- * The grade and the glass were two rows; they are one decision — how much of
- * a camera stands between the place and the eye — so `look.lens` carries both,
- * and `look.intensity` is the grade at a full camera (a config leaf). Over one
- * the row adds glass, never more grade; at zero the frame is a raw sensor.
+ * How hard a full camera develops the film: contrast, chroma, dye and the split
+ * tone at `look.lens` 1. It was `look.intensity`, a config leaf nobody turned
+ * apart from the row; it is the stock's, now, like the vignette and the grain.
  */
-type LookType = { intensity: number, lens: number }
-type GlareLook = { glare: number, lens: number }
+export const FILM_GRADE = 0.78
 
-export function gradeAmount (look: LookType): number {
-  return look.intensity * Math.min(1, Math.max(0, look.lens))
+type CameraLook = { lens: number }
+
+/**
+ * How hard the film is developed, read off the one camera row: the grade and
+ * the glass are one decision — how much of a camera stands between the place
+ * and the eye. Over one the row adds glass, never more grade; at zero the frame
+ * is a raw sensor.
+ */
+export function gradeAmount (look: CameraLook): number {
+  return FILM_GRADE * clamp01(look.lens)
 }
 
 /**
  * How much light the glass scatters: the bloom, the streak, and the rays the
- * deck's gaps throw. Read off the same camera row, because a lens with no
- * glass in it (`look.lens` 0) scatters nothing either; `look.glare` is the
- * scatter at a full camera, a config leaf, so a run can tune a cleaner or a
- * dirtier lens without a second slider on the panel.
+ * deck's gaps throw. The same row, because a lens with no glass in it scatters
+ * nothing either, and a dirtier lens is more of it — over one it keeps rising.
+ * It was `look.glare`, a config leaf that only ever multiplied this one.
  */
-export function glareAmount (look: GlareLook): number {
-  return look.glare * Math.max(0, look.lens)
+export function glareAmount (look: CameraLook): number {
+  return Math.max(0, look.lens)
 }

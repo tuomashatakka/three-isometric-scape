@@ -44,7 +44,7 @@ const LENS_SHARPEN    = 0.3
 const LENS_HALATION   = 0.35
 
 /**
- * What one unit of `look.glare` is: the bloom's strength and the anamorphic
+ * What one unit of `look.lens`'s glare is: the bloom's strength and the anamorphic
  * streak's scale. One knob — it carries the sun shafts too — because they are one physical thing — the light a
  * bright point scatters inside the glass, round off the elements and drawn
  * into a line by a cylindrical one — and two sliders let a run tune a lens
@@ -249,7 +249,7 @@ export function createAtmospherePost ({
    * can follow the config live, which is what makes the tuning overlay
    * immediate rather than a reload.
    */
-  function syncLook (): void {
+  function syncLook (exposure = 1): void {
     const { look, daylight, season } = config()
     const day                        = dayAmount(sunHeight(daylight.time - Math.floor(daylight.time), season.time, daylight.latitude, daylight.axialTilt))
 
@@ -261,6 +261,8 @@ export function createAtmospherePost ({
       grain:      quality.grain ? LENS_GRAIN * Math.min(1, look.lens) : 0,
       intensity:  gradeAmount(look),
       night:      nightAmount(day),
+      exposure,
+      veil:       Math.min(1, look.lens),
     })
 
     // The bloom pass belongs to the composer rather than to `effects`, so it is
@@ -335,7 +337,7 @@ export function createAtmospherePost ({
       tickFilm()
       aimSun()
       syncSurface()
-      syncLook()
+      syncLook(ctx.renderer.toneMappingExposure)
       inner.update?.(state, frame, ctx)
     },
 

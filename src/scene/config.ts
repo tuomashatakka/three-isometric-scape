@@ -1091,19 +1091,11 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
   look: {
 
     /**
-     * How much of the film's grade the frame gets (`film.ts`): contrast, the
-     * shoulder, the stock and the split tone, in the lens where the tier has a
-     * post chain and inside the materials where it does not. 0 is the raw render.
+     * The camera, as one decision: the film's grade (`gradeAmount`), the glass's
+     * scatter — veiling glare, bloom, the streak and the rays (`glareAmount`) —
+     * and its fringes, vignetting, halation and grain. 0 is a pinhole on a raw
+     * sensor; over one adds glass, never more grade.
      */
-    intensity: number
-
-    /**
-     * What the glass does to a bright point: the bloom round it and, on the
-     * ultra tier, the anamorphic streak through it and the shafts smeared off the sun. 0 is perfectly clean glass.
-     */
-    glare: number
-
-    /** The glass and the film: defocus, fringes, vignetting, halation and grain; 0 is a pinhole on clean sensor. */
     lens: number
 
     /**
@@ -1570,10 +1562,8 @@ export const SCAPE_CONFIG = {
     moonStrength: 0.16,
   },
   look: {
-    intensity: 0.78,
-    glare:     1,
-    lens:      1,
-    ao:        1,
+    lens: 1,
+    ao:   1,
   },
   ...SCAPE_PALETTE,
 
