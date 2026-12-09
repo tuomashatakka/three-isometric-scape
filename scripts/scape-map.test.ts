@@ -267,10 +267,10 @@ describe('the command line', () => {
   test('overrides land on the path they name', () => {
     const config = clone()
 
-    applyOverrides(config, [ 'seed=42', 'look.glare=0', 'runtime.effects=all' ])
+    applyOverrides(config, [ 'seed=42', 'look.ao=0', 'runtime.effects=all' ])
 
     expect(config.seed).toBe(42)
-    expect(config.look.glare).toBe(0)
+    expect(config.look.ao).toBe(0)
     expect(config.runtime.effects).toBe('all')
   })
 

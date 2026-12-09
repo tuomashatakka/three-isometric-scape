@@ -110,8 +110,8 @@ bare land and sea: what is still wrong then is material, not atmosphere. Hidden 
 - **The default tier is mobile**: no post chain (no defocus, bloom, halation), the
   one-tap ground path, no shadows. The *film* is there all the same —
   `film.ts` runs the grade, the vignette and the grain inside every material's
-  tone mapping, so `look.intensity` and `look.lens` move a mobile look
-  (`--set look.intensity=0 --set look.lens=0` is the raw render; set `look.lens=0`
+  tone mapping, so `look.lens` moves a mobile look
+  (`--set look.lens=0` is the raw render: no grade, veil, vignette or grain; set `look.lens=0`
   when comparing two frames, or the grain and falloff are in the diff). A change to `post.ts`, `lens.ts`, ground
   detail or shadows is invisible there — look with `--tier desktop`, or with
   `--set runtime.effects=all --rebuild` to put it on the mobile build.

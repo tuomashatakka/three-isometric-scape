@@ -58,9 +58,11 @@ describe('the tuning surface', () => {
 })
 
 describe('the glass', () => {
-  test('spreads a highlight with one knob: bloom and streak are not tuned apart', () => {
+  test('is one knob: the grade, the glare, bloom and streak ride the camera row', () => {
     const look = SCAPE_CONFIG.look as Record<string, unknown>
-    expect(look.glare).toBe(1)
+    expect(look.lens).toBe(1)
+    expect(look.glare).toBeUndefined()
+    expect(look.intensity).toBeUndefined()
     expect(look.bloom).toBeUndefined()
     expect(look.anamorphic).toBeUndefined()
   })
