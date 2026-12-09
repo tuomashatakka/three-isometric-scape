@@ -126,6 +126,13 @@ export function isFoliage (name: PropName): boolean {
   return FOLIAGE.has(name)
 }
 
+/** The families that lie loose on the ground, each instance cut to its own outline (`props/loose.ts`). */
+const LOOSE: ReadonlySet<string> = new Set([ 'erratic', 'talus', 'fieldStone', 'cobble' ])
+
+export function isLoose (name: PropName): boolean {
+  return LOOSE.has(name)
+}
+
 
 /** The point on the track a given distance out from the yard, and its heading. */
 export function trackPointNear (layout: ScapeLayout, distance: number): Spot | null {

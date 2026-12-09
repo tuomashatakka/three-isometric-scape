@@ -3,9 +3,10 @@ import { Color } from 'three'
 import { SCAPE_CONFIG } from './config.ts'
 import { createDaylight } from './daylight.ts'
 import {
-  ADAPT_RATE, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL,
+  ADAPT_RATE, CARD_GREY, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL, METER_REF, NIGHT_STOPS, OPEN_STOPS,
   adaptExposure, exposureCeiling, frontVeil, incidentLight, meteredExposure, overcast,
 } from './exposure.ts'
+import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
 import { luminance } from './white-balance.ts'
 
@@ -33,6 +34,16 @@ function exposureAt (time: number, season: number, fall = 0): number {
 }
 
 describe('the meter', () => {
+  test('the reference light prints a lambertian grey card as linear grey', () => {
+    expect(EXPOSURE_NOON * CARD_GREY * METER_REF / Math.PI).toBeCloseTo(CARD_GREY, 9)
+  })
+
+  test('the night and daylight limits are stops over the noon stop, the night the narrower', () => {
+    expect(Math.log2(EXPOSURE_NIGHT / EXPOSURE_NOON)).toBeCloseTo(NIGHT_STOPS, 9)
+    expect(Math.log2(EXPOSURE_OPEN / EXPOSURE_NOON)).toBeCloseTo(OPEN_STOPS, 9)
+    expect(EXPOSURE_NIGHT).toBeLessThan(EXPOSURE_OPEN)
+  })
+
   test('a clear midsummer noon meters to the noon stop', () => {
     expect(exposureAt(0.5, 0.5)).toBeCloseTo(EXPOSURE_NOON, 1)
   })
@@ -88,5 +99,12 @@ describe('the meter', () => {
     const halves = adaptExposure(adaptExposure(1.16, 0.92, 0.5), 0.92, 0.5)
     expect(halves).toBeCloseTo(once, 9)
     expect(ADAPT_RATE).toBeGreaterThan(0)
+  })
+})
+
+describe('the direct film carries the iris', () => {
+  test('every stop the meter can call for fits the packed exposure', () => {
+    expect(EXPOSURE_OPEN).toBeLessThan(EXPOSURE_SPAN)
+    expect(unpackExposure(Math.fround(packExposure(EXPOSURE_OPEN, 1, 1, 1))).exposure).toBeCloseTo(EXPOSURE_OPEN, 2)
   })
 })

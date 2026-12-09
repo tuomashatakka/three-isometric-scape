@@ -21,7 +21,7 @@ import type { ArchipelagoSurvey, LandmassSurvey } from './archipelago.ts'
 import { BEACON_FOOTING } from './beacon.ts'
 import { CROFT_FOOTING } from './croft.ts'
 import { KILN_FOOTING, kilnSill } from './kiln.ts'
-import { createGroundContact, isFoliage, raiseArch, raiseHillSites, raiseWreck, trackPointNear } from './dressing-helpers.ts'
+import { createGroundContact, isFoliage, isLoose, raiseArch, raiseHillSites, raiseWreck, trackPointNear } from './dressing-helpers.ts'
 import { raiseWaterfront } from './dressing-harbour.ts'
 import { raiseEnclosures } from './dressing-enclosures.ts'
 import type { Walling } from './dressing-enclosures.ts'
@@ -1050,7 +1050,7 @@ export function createDressing (
     const chroma   = familyChroma(geometry)
     const { mesh } = scatterInstances({
       geometry,
-      material: foliage ? materials.foliage : materials.ground,
+      material: foliage ? materials.foliage : isLoose(name) ? materials.loose : materials.ground,
       count,
 
       // The grey shade is the rule's own roll; the lean is where the instance

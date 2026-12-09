@@ -688,7 +688,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `objects.ts` | hollow clinker rowboat, bales, firewood, barrel, mailbox, driftwood |
 | `fence.ts` / `wall.ts` | ground-following runs — take a polyline, not an rng |
 | `ploppable.ts` | 2d placement with a ground-following foundation |
-| `material.ts` | the two shared materials, cloud shadow, wind, soil grain, wetness, snow |
+| `material.ts` | the three shared materials (ground, foliage, loose), cloud shadow, wind, soil grain, wetness, snow |
 | `weathering.ts` | moss and lichen on every neutral-grey albedo (stone, slate, old wood) — not the olive turf (`TURF_LEAN` / `TURF_COOL`), both tap paths; `weatherable` is its cpu twin |
 | `strata.ts` | bedding (8.5 m beds, 0.9 m laminae, lit lips, pixel-faded) on every steep stone face, inside `weatheringFragment`'s stone block; `strataShade` / `parting` are its cpu twins |
 | `fissure.ts` | two joint sets (lit, t-junctioned fractures) and crystal grain in every stone, inside the stone block after the strata; `fissureAt` / `jointCoord` / `jointHash` are its cpu twins |

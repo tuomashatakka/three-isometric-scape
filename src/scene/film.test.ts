@@ -14,6 +14,7 @@ import {
   MESOPIC_REACH,
   MID_GREY,
   NIGHT_STEPS,
+  STRENGTH_STEPS,
   SHADE_TINT,
   dyeDensity,
   film,
@@ -127,7 +128,7 @@ describe('the film on a tier with no post chain', () => {
             // As the gpu holds it: a 32-bit float.
             const back = unpackExposure(Math.fround(packExposure(exposure, strength, lens, night)))
             expect(back.exposure).toBeCloseTo(exposure, 2)
-            expect(back.strength).toBeCloseTo(strength, 5)
+            expect(back.strength).toBeCloseTo(Math.round(strength * STRENGTH_STEPS) / STRENGTH_STEPS, 5)
             expect(back.lens).toBeCloseTo(lens, 5)
             expect(back.night).toBeCloseTo(Math.round(night * NIGHT_STEPS) / NIGHT_STEPS, 5)
           }

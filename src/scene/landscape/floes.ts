@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere, Vector3 } from 'three'
+import { Color, DynamicDrawUsage, InstancedMesh, Object3D, Sphere, Vector3 } from 'three'
 import type { Material } from 'three'
 import { createSeededRng } from 'threejs-scene'
 import type { LiveConfig } from '../config.ts'
@@ -58,6 +58,12 @@ export interface PackIceOptions {
  * field breathe as one thing.
  */
 const WORK_RATE = 0.037
+
+/** The spread of a plate's whiteness, as a multiplier on the floe's albedo. */
+const FLOE_SHADE = [ 0.9, 1.04 ] as const
+
+/** The most red a plate's old ice gives up for blue. */
+const FLOE_BLUE = 0.06
 
 /** Radians a plate turns through as it works. A floe pivots in the lead it is in. */
 const WORK_TURN = 0.06
@@ -134,12 +140,21 @@ export function createPackIce ({
   if (!floes.length)
     return null
 
-  const geometry = buildProp(
-    'floe',
-    createSeededRng(config().seed).fork('pack-ice'),
-    resolvePalette(),
-  )
-  const mesh = new InstancedMesh(geometry, material, floes.length)
+  const rng      = createSeededRng(config().seed)
+  const geometry = buildProp('floe', rng.fork('pack-ice'), resolvePalette())
+  const mesh     = new InstancedMesh(geometry, material, floes.length)
+
+  // Each plate its own white, a trace bluer where it is older ice — and the
+  // colour is what the loose material keys each plate's outline on
+  // (`props/loose.ts`), so no two floes are cut alike.
+  const tones = rng.fork('pack-ice-tone')
+  const tone  = new Color()
+
+  for (const index of floes.keys()) {
+    const shade = tones.range(FLOE_SHADE[0], FLOE_SHADE[1])
+    const blue  = tones.range(0, FLOE_BLUE)
+    mesh.setColorAt(index, tone.setRGB(shade * (1 - blue), shade * (1 - blue * 0.4), shade))
+  }
 
   mesh.name          = 'pack-ice'
   mesh.castShadow    = true

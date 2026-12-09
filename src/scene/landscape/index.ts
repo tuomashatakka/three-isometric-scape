@@ -579,7 +579,7 @@ export function createLandscape (
           turnLookAhead: config().boats.turnLookAhead,
         },
       })
-      pack = createPackIce({ config, floes: planPackIce(archipelago, config(), quality.floeCount), material: materials.ground, tide })
+      pack = createPackIce({ config, floes: planPackIce(archipelago, config(), quality.floeCount), material: materials.loose, tide })
       root.add(fleet.mesh)
       if (pack)
         root.add(pack.mesh)
