@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the camera meters the place, not the light — and the glass has a floor
+
+the camera was an incident meter: it printed every surface at its true reflectance, so the phone `near` yard — turf, peat and wet earth at 6–13 % — came out at a median of 68 of 255, a stop under what a camera or an adapted eye makes of it. and the film's grade pivoted on 0.18 of the *unexposed* scene, half a stop above the card the meter prints, so everything under mid-grey was pushed down twice. a render's shade was also a render's black: no glass scattered the frame's light into it.
+
+- **a reflected key** ([`exposure.ts`](src/scene/exposure.ts)): `groundKey` opens the iris by the card over the floor's albedo (`groundAlbedo`, shared with the ground bounce), never closing it for a bright ground — snow stays white. every tier, one multiply a frame on the cpu
+- **the grade reads the print** ([`film.ts`](src/scene/film.ts)): `scapeFilm` takes the exposure and runs the contrast pivot and the split tone's bands through it, so a metered grey card prints as itself (the eye's mesopic test stays on the scene's absolute luminance)
+- **veiling glare** — a new optical stage: `VEILING_GLARE` (3.5 %, ISO 9358's range) of the frame's mean light over every pixel. the lens pass measures the mean on a fixed 4×4 grid (sixteen texels every fragment shares); the direct film takes the card through the iris, on opaque programs only
+- **refactor:** `look.intensity` and `look.glare` are retired — the grade at a full camera is the stock's (`FILM_GRADE` 0.78) and the glare is the camera row itself (`glareAmount = look.lens`); the camera row now carries the grade, the veil, bloom, streak, rays, fringe, vignette, halation and grain. the floor's albedo is one function (`groundAlbedo`) for the bounce and the meter
+- **cost:** draws, triangles and programs unchanged (phone `default` 127 / 0.66M, `near` 85 / 0.95M, `far` 100 / 1.01M); the lens gains sixteen cache-shared fetches on desktop; the direct film three ALU
+- **look (phone median):** `near` 68 → 82, `default` 114 → 124, `noon` 102 → 113, `far` 111 → 119; `night` 72 → 74, `winter` 96 → 98 (the night ceiling and the snow's key hold them)
+- **lesson:** raising `OPEN_STOPS` and `METER_GAIN` to full moved the `near` median by two levels — the iris was never at its ceiling; the dark yard was the meter's *mode* (incident), not its range
+- **tests:** `exposure.test.ts` — the key prints the turf at the card and never closes for snow, rides under the same ceiling; `film.test.ts` — a metered card prints as itself at three stops, the veil lifts black by `VEILING_GLARE × 0.18` and leaves the card within 5 %, the camera row carries the grade and the glare
+
 ## the camera prints a grey card grey, and no two floes are cut alike
 
 the meter's reference stop was a picked 0.92 "to keep the snow" — 0.64 of the stop that prints an 18 % card as grey, so every frame on every tier was held two thirds of a stop shut and the phone `near` yard printed at a median of 56 of 255. and every instanced family of shapes was one shape: the pack ice was one fractured floe rotated 420 times.

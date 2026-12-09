@@ -4,7 +4,7 @@ import { SCAPE_CONFIG } from './config.ts'
 import { createDaylight } from './daylight.ts'
 import {
   ADAPT_RATE, CARD_GREY, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL, METER_REF, NIGHT_STOPS, OPEN_STOPS,
-  adaptExposure, exposureCeiling, frontVeil, incidentLight, meteredExposure, overcast,
+  adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, meteredExposure, overcast,
 } from './exposure.ts'
 import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
@@ -106,5 +106,25 @@ describe('the direct film carries the iris', () => {
   test('every stop the meter can call for fits the packed exposure', () => {
     expect(EXPOSURE_OPEN).toBeLessThan(EXPOSURE_SPAN)
     expect(unpackExposure(Math.fround(packExposure(EXPOSURE_OPEN, 1, 1, 1))).exposure).toBeCloseTo(EXPOSURE_OPEN, 2)
+  })
+})
+
+describe('the ground the meter is pointed at', () => {
+  test('a dark place opens the iris until its ground prints at the card', () => {
+    const turf = luminance(new Color(SCAPE_CONFIG.palette.meadow))
+    expect(groundKey(turf)).toBeGreaterThan(1.2)
+    expect(turf * groundKey(turf)).toBeCloseTo(CARD_GREY, 6)
+  })
+
+  test('a bright one never closes it: the snow stays white', () => {
+    expect(groundKey(luminance(new Color(SCAPE_CONFIG.palette.snow)))).toBe(1)
+    expect(groundKey(CARD_GREY)).toBe(1)
+  })
+
+  test('the key rides on the incident reading, under the same ceiling', () => {
+    expect(meteredExposure(METER_REF, 1, 1.3)).toBeCloseTo(EXPOSURE_NOON * 1.3, 9)
+    expect(meteredExposure(METER_REF, 1, 0.5)).toBeCloseTo(meteredExposure(METER_REF, 1), 9)
+    expect(meteredExposure(0, 1, 4)).toBeCloseTo(EXPOSURE_OPEN, 9)
+    expect(meteredExposure(0, 0, 4)).toBeCloseTo(EXPOSURE_NIGHT, 9)
   })
 })

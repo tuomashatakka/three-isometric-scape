@@ -72,12 +72,16 @@ const albedo = new Color()
 const keyed  = new Color()
 
 /** The floor colour of the hemisphere, written into `out`. */
-export function groundBounce (out: Color, ground: GroundBounce): Color {
-  const cover = Math.min(1, Math.max(0, ground.cover)) * SNOW_SHARE
-  const lit   = Math.max(0, 1 - ground.shade) * Math.max(0, ground.keyHeight) * Math.max(0, ground.bounce)
-  const gain  = ground.keyIntensity * lit / Math.max(ground.skyIntensity, 1e-4)
+/** The floor's linear albedo — the turf with the snow lying on it by its cover. Into `out`. */
+export function groundAlbedo (out: Color, turf: Color, snow: Color, cover: number): Color {
+  return out.copy(turf).lerp(snow, Math.min(1, Math.max(0, cover)) * SNOW_SHARE)
+}
 
-  albedo.copy(ground.turf).lerp(ground.snow, cover)
+export function groundBounce (out: Color, ground: GroundBounce): Color {
+  const lit  = Math.max(0, 1 - ground.shade) * Math.max(0, ground.keyHeight) * Math.max(0, ground.bounce)
+  const gain = ground.keyIntensity * lit / Math.max(ground.skyIntensity, 1e-4)
+
+  groundAlbedo(albedo, ground.turf, ground.snow, ground.cover)
   keyed.copy(ground.key).multiplyScalar(gain)
 
   return out.copy(ground.sky).add(keyed)
