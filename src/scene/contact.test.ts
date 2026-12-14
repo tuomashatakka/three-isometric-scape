@@ -1,18 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 import { BoxGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three'
 import {
-  CONTACT_CELLS, CONTACT_RADIUS, binOccluders, contactGlsl, contactWindow, gatherOccluders, sphereShade, sphereSun,
+  CONTACT_CELLS, CONTACT_RADIUS, binOccluders, contactGlsl, contactWindow, gatherOccluders, capsuleShade, capsuleSun,
 } from './contact.ts'
+import { caster } from './props/casters.ts'
 import { SEAT_HEIGHT, seatShade } from './sky-occlusion.ts'
 
 
-const UP = [ 0, 1, 0 ]
+const UP   = [ 0, 1, 0 ]
+const ball = (x: number, y: number, z: number, r: number): number[] => caster([ x, y, z ], [ x, y, z ], r)
 
 describe('contact shade', () => {
   test('the ground at a stone\'s foot loses sky, and a stride off it keeps nearly all', () => {
-    const stone = [ 0, 0.5, 0, 0.5 ]
-    const foot  = sphereShade([ 0.6, 0, 0 ], UP, stone)
-    const away  = sphereShade([ 3, 0, 0 ], UP, stone)
+    const stone = ball(0, 0.5, 0, 0.5)
+    const foot  = capsuleShade([ 0.6, 0, 0 ], UP, stone)
+    const away  = capsuleShade([ 3, 0, 0 ], UP, stone)
 
     expect(foot).toBeLessThan(0.82)
     expect(away).toBeGreaterThan(0.97)
@@ -20,19 +22,39 @@ describe('contact shade', () => {
   })
 
   test('a stone does not shade itself: its own surface and anything turned away keep the sky', () => {
-    const stone = [ 0, 0.5, 0, 0.5 ]
+    const stone = ball(0, 0.5, 0, 0.5)
 
-    expect(sphereShade([ 0.5, 0.5, 0 ], [ 1, 0, 0 ], stone)).toBe(1)
-    expect(sphereShade([ 1.2, 0.5, 0 ], [ 1, 0, 0 ], stone)).toBe(1)
+    expect(capsuleShade([ 0.5, 0.5, 0 ], [ 1, 0, 0 ], stone)).toBe(1)
+    expect(capsuleShade([ 1.2, 0.5, 0 ], [ 1, 0, 0 ], stone)).toBe(1)
   })
 
   test('a stone casts a shadow on the ground away from the sun, crisp at its foot and none behind the light', () => {
-    const stone = [ 0, 0.5, 0, 0.5 ]
+    const stone = ball(0, 0.5, 0, 0.5)
     const sun   = [ Math.SQRT1_2, Math.SQRT1_2, 0 ]
 
-    expect(sphereSun([ -0.5, 0, 0 ], sun, stone)).toBeLessThan(0.1)
-    expect(sphereSun([ 1.5, 0, 0 ], sun, stone)).toBe(1)
-    expect(sphereSun([ -0.5, 0, 3 ], sun, stone)).toBe(1)
+    expect(capsuleSun([ -0.5, 0, 0 ], sun, stone)).toBeLessThan(0.1)
+    expect(capsuleSun([ 1.5, 0, 0 ], sun, stone)).toBe(1)
+    expect(capsuleSun([ -0.5, 0, 3 ], sun, stone)).toBe(1)
+  })
+
+  test('a fence span shades and shadows its whole length, and its rails let the rest through', () => {
+    const span  = caster([ -1.5, 0.6, 0 ], [ 1.5, 0.6, 0 ], 0.6, 0.32)
+    const dyke  = caster([ -1.5, 0.6, 0 ], [ 1.5, 0.6, 0 ], 0.6, 1)
+    const sun   = [ 0, Math.SQRT1_2, -Math.SQRT1_2 ]
+    const under = [ 1.2, 0, 0.8 ]
+
+    expect(capsuleShade([ 1.2, 0, 0.7 ], UP, span)).toBeLessThan(1)
+    expect(capsuleSun(under, sun, dyke)).toBeLessThan(0.1)
+    expect(capsuleSun(under, sun, span)).toBeCloseTo(1 - 0.32 * (1 - capsuleSun(under, sun, dyke)), 6)
+    expect(capsuleSun([ 4, 0, 0.8 ], sun, dyke)).toBe(1)
+  })
+
+  test('a capsule of no length is the ball it always was', () => {
+    const sun = [ Math.SQRT1_2, Math.SQRT1_2, 0 ]
+    const p   = [ -0.7, 0, 0.3 ]
+
+    expect(capsuleSun(p, sun, ball(0, 0.5, 0, 0.5))).toBeCloseTo(capsuleSun(p, sun, caster([ 0, 0.5, 0 ], [ 0, 0.5, 0 ], 0.5)), 9)
+    expect(capsuleShade([ 0.8, 0, 0 ], UP, ball(0, 0.5, 0, 0.5))).toBeLessThan(0.9)
   })
 
   test('the seat darkens the foot of a wall and nothing that faces the sky or stands clear', () => {
@@ -53,25 +75,25 @@ describe('the bins', () => {
 
   test('a cell holds at most its slots, largest first, and a sphere outside the window is never binned', () => {
     const window = contactWindow(0, 0, 10)
-    const near   = [ 0.1, 0.3, 0.1, 0.3, 0.2, 0.6, 0.2, 0.6, 0, 0.4, 0, 0.4 ]
-    const far    = [ 400, 0.5, 400, 0.5 ]
+    const near   = [ ...ball(0.1, 0.3, 0.1, 0.3), ...ball(0.2, 0.6, 0.2, 0.6), ...ball(0, 0.4, 0, 0.4) ]
+    const far    = ball(400, 0.5, 400, 0.5)
     const all    = new Float32Array([ ...near, ...far ])
-    const into   = new Float32Array(CONTACT_CELLS * CONTACT_CELLS * 2 * 4)
+    const into   = new Float32Array(CONTACT_CELLS * CONTACT_CELLS * 2 * 8)
     const binned = binOccluders(all, window, 2, into)
     const column = Math.floor((0.1 - window.x) / window.cell)
     const row    = Math.floor((0.1 - window.z) / window.cell)
-    const at     = (row * CONTACT_CELLS + column) * 2 * 4
+    const at     = (row * CONTACT_CELLS + column) * 2 * 8
 
     expect(binned).toBe(3)
     expect(into[at + 3]).toBeCloseTo(0.6, 6)
-    expect(into[at + 7]).toBeCloseTo(0.4, 6)
-    expect(into.some((value, index) => index % 4 === 0 && value === 400)).toBe(false)
+    expect(into[at + 11]).toBeCloseTo(0.4, 6)
+    expect(into.some((value, index) => index % 8 === 0 && value === 400)).toBe(false)
   })
 
   test('binning is a pure function of the spheres and the window', () => {
-    const all    = new Float32Array(Array.from({ length: 400 }, (_, i) => [ i * 37 % 23 - 11, 0.4, i * 53 % 19 - 9, 0.2 + i % 7 * 0.1 ]).flat())
+    const all    = new Float32Array(Array.from({ length: 400 }, (_, i) => ball(i * 37 % 23 - 11, 0.4, i * 53 % 19 - 9, 0.2 + i % 7 * 0.1)).flat())
     const window = contactWindow(0, 0, 12)
-    const a      = new Float32Array(CONTACT_CELLS * CONTACT_CELLS * 4 * 4)
+    const a      = new Float32Array(CONTACT_CELLS * CONTACT_CELLS * 4 * 8)
     const b      = new Float32Array(a.length)
 
     binOccluders(all, window, 4, a)
@@ -94,10 +116,25 @@ describe('the candidates', () => {
 
     const spheres = gatherOccluders([ stones, flock, tuft ])
 
-    expect(spheres.length).toBe(8)
+    expect(spheres.length).toBe(16)
     expect(spheres[0]).toBeCloseTo(2, 6)
     expect(spheres[3]).toBeGreaterThanOrEqual(CONTACT_RADIUS[0])
     expect(spheres[3]).toBeLessThanOrEqual(CONTACT_RADIUS[1])
+  })
+
+  test('a mesh that carries its own casters gives those, moved with it, and not its box', () => {
+    const steading = new Mesh(new BoxGeometry(40, 2, 40), new MeshBasicMaterial())
+
+    steading.userData.casters = caster([ 0, 0.5, 0 ], [ 3, 0.5, 0 ], 0.5, 0.3)
+    steading.position.set(10, 0, 0)
+    steading.updateMatrixWorld()
+
+    const casters = gatherOccluders([ steading ])
+
+    expect(casters.length).toBe(8)
+    expect(casters[0]).toBeCloseTo(10, 6)
+    expect(casters[4]).toBeCloseTo(13, 6)
+    expect(casters[7]).toBeCloseTo(0.3, 6)
   })
 
   test('the sun\'s half compiles only where there is no shadow map', () => {

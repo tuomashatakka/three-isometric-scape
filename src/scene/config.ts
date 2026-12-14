@@ -901,11 +901,16 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
      * is what keeps a bank of fog moving slower than the cloud above it without
      * either of them having a wind of its own.
      */
-    mistDrag:     number
-    skyTop:       number
-    sunStrength:  number
-    hemiSky:      number
-    hemiStrength: number
+    mistDrag: number
+    skyTop:   number
+
+    /**
+     * The day's light: the sun's beam at noon. The sky's is a share of it —
+     * the air's and the deck's scatter (`skyBeamShare` in sky-light.ts) — not a
+     * strength of its own, so a dry week casts shadows and a grey one does not.
+     */
+    sunStrength: number
+    hemiSky:     number
 
     /**
      * Drifting cloud-shadow darkness, 0..1.
@@ -1502,20 +1507,19 @@ export const SCAPE_CONFIG = {
     tiltFar:     52,
   },
   atmosphere: {
-    fogDensity:   0.3,
-    fogBreath:    0.08,
-    hazeHeight:   120,
-    mistAmount:   0.34,
-    mistDrag:     0.36,
-    skyTop:       0x55728a,
-    sunStrength:  2.85,
-    hemiSky:      0xc2cfd2,
-    hemiStrength: 0.72,
-    cloudShadow:  0.84,
+    fogDensity:  0.3,
+    fogBreath:   0.08,
+    hazeHeight:  120,
+    mistAmount:  0.34,
+    mistDrag:    0.36,
+    skyTop:      0x55728a,
+    sunStrength: 2.85,
+    hemiSky:     0xc2cfd2,
+    cloudShadow: 0.84,
     // A cumulus shadow is hundreds of metres, not a field: at 92 m the archipelago
     // frame was spotted like a leopard with sixteen shadows across the sea. 210 m
     // is a few clouds a frame at `default` and one shadow edge at `near`.
-    cloudScale:   210,
+    cloudScale:  210,
 
     // Measured against the cut rather than picked: the cloud field spans about
     // 0.17..0.83 and `CLOUD_CUT` is 0.55, so 0.6 of a full swing carries the

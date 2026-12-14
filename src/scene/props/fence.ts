@@ -4,6 +4,7 @@ import type { SeededRng } from 'threejs-scene'
 import { cyl, mergeParts, part } from 'threejs-scene/modules/assets'
 import type { NordicPalette } from './palette.ts'
 import { hypot } from '../hypot.ts'
+import { castersAlong, withCasters } from './casters.ts'
 
 
 /** A point on the ground plane. */
@@ -209,10 +210,14 @@ export function buildFenceRun ({
   raisePosts(parts, posts, rng, palette, postHeight, minHeight)
   spanRails(parts, posts, rng, palette, postHeight, rails, spacing, minHeight)
 
+  // A split-rail fence is mostly the air between its rails: a third of its box.
   return parts.length > 0
-    ? mergeParts(parts)
+    ? withCasters(mergeParts(parts), castersAlong(posts, postHeight, FENCE_FILL, closed, minHeight))
     : null
 }
+
+/** How much of a split-rail fence's side is wood. */
+const FENCE_FILL = 0.32
 
 // perf: one merged geometry for a whole run, however long. Built once, and the
 // posts resolve their own ground height so nothing floats.

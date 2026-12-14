@@ -230,7 +230,7 @@ src/
     ├── beacon.ts                   the coastal light: the lamp, and the beams it sweeps
     ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief lit by the scene's unveiled sun and sky, opaque cores, a silver lining
     ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
-    ├── contact.ts                  contact shade: small solids as spheres, binned round the frame — their shade, their shadow on the phone, the seat
+    ├── contact.ts                  contact shade: every caster (a ball, a fence span, a dyke course) binned round the frame — its shade, its shadow on the phone, the seat
     ├── sky-occlusion.ts            the sky map: every solid rasterised from above once, how much sky each point sees, and the sun's shadow marched across it
     ├── frame.ts                    how many repeats of a world-space tile the frame is wide, and how much of it a reader keeps
     ├── weather-bank.ts             the one world-sized field: what stops every frame-sized tile reading as wallpaper
@@ -465,6 +465,7 @@ src/
         ├── objects.ts              rowboat, bales, firewood, peat rick, barrel, mailbox, driftwood
         ├── stone.ts                erratics, field stones, cobbles, cairns; stonePart, the one way a stone is made
         ├── soften.ts               smoothing groups: worn stones shade round, joints keep their edge
+        ├── casters.ts              what a prop is to the contact shade: capsules along a run (castersAlong), a placed prop's oriented box (standCasting)
         ├── chisel.ts               joint planes and pitted relief on every stone, before part()
         ├── gravel.ts               stones in bare earth and shingle on the strand, in the terrain fragment
         ├── tread.ts                trodden earth: damp hollows, hoof- and boot-pits, standing water; the shared bareness key
@@ -686,6 +687,7 @@ the sky was two colours. three's hemisphere light mixes a ground colour and a sk
 
 - **the sky light** ([`sky-light.ts`](src/scene/sky-light.ts)) replaces three's `getHemisphereLightIrradiance` in `lights_pars_begin`, once, at the atmosphere's build — every lit program on every tier, no uniform, no program, no draw. two measured skies, mixed by the key's share of the light: the **CIE overcast** (three times as bright at the zenith as at the horizon), integrated over what a tilted face sees — `overcastShare`, the even sky's `(1 + up) / 2` × `0.79 + 0.21 up`, so a wall takes 0.40 of a field's light and a grey day models from above; and the **clear sky's** bright horizon and sun side — an upright face trades `CLEAR_BAND` (0.38) of its view of the ground for the horizon ring, and one turned to the key gains up to as much, leaning to the key's hue (turned away, to the sky's blue).
 - **the sky mirror.** with no environment map three's indirect specular is black, and the desktop's pmrem room environment was a studio interior every wet stone and slate was reflecting. `SKY_MIRROR` appends to `lights_fragment_maps`, behind `!defined( USE_ENVMAP )`: the radiance along the reflected ray is the same sky light's irradiance over pi, the ray leaning to the normal by roughness⁴ as three's ibl lookup does (`skyRay`), and three's `EnvironmentBRDF` weighs it by fresnel. so every standard material on every tier takes the overcast at grazing angles; water, which carries its own mirror, takes a share through a `SKY_GLOSS` define (sea 0.3, beck 0.55, the fall 0.6). the room environment, its pmrem bake, `quality.environment` and `daylight.environment` are gone: one lighting path on every tier.
+- **the sky is the sun's light, scattered.** `atmosphere.hemiStrength` is retired: the sky's intensity is a share of the sun's beam (`skyBeamShare` in [`sky-light.ts`](src/scene/sky-light.ts)) — ASHRAE's clear-sky diffuse factor (0.12 of the direct normal on the level, `SKY_CLEAR` in the rig's units) plus what the deck scatters (`SKY_CLOUD` × `skyCover`), measured at the opening cover so the frames the phone was calibrated on keep their light. a dry week lets the sun be most of the light, so the yard has shadows; a grey one does not.
 - **the phone's fill is measured, not guessed.** with no image-based fill the hemisphere was scaled by 1.28. the phone's `near` frame reaches the desktop's mean luminance at about three times the authored sky; `SKY_FILL` (2.6) in [`atmosphere.ts`](src/scene/atmosphere.ts) with the horizon band carries it.
 
 ## the camera, balanced to the light
@@ -782,7 +784,9 @@ the sky map's first reach is 1.2 m and the phone's texel is 1.48 m, so on the ti
 - **shadow, where there is no shadow map.** the same spheres cast a soft shadow along the sun, its penumbra widening a fifth of a metre per metre of throw (`CONTACT_PENUMBRA`). it compiles in only on the tiers whose march is on.
 - **the seat.** the solid's own side of the crease: a face not turned to the sky loses up to half its sky within 45 cm of the ground (`SEAT_HEIGHT`, off the bake's ground height), so every post, wall foot and stone goes into the turf. not on the terrain.
 
-**cost.** no draws, triangles or programs; one float texture (590 kb at 4 slots) uploaded when the window moves, and up to `contactSlots` fetches on close frames only. measured on the phone `near` frame: 18% of pixels moved, mean luminance 90.2 → 87.1, every other tour pose 0.00–0.02%.
+**and the long things cast too.** the steading's merged draw — every fence, dyke, snow fence and hand-placed prop — was one bounding sphere far past 2.6 m, so none of it had a seat or a shadow on the phone. a caster is a **capsule** now ([`props/casters.ts`](src/scene/props/casters.ts)): a segment, a radius and a *density*, and a ball is a capsule of no length. every run builder hangs its own on its geometry (`castersAlong`: a capsule per three metres of chord or per bend, axis at half the run's height, radius half the height — a wall's shadow is set by how tall it is), a placed prop carries its oriented box (`standCasting`: the long axis, the other two's larger half as the radius, its density the prop's own fill seen across its thin side — the triangles' projected area over the box face, so a gate is a frame and a cart a block), and the steading's mesh carries them all (`userData.casters`). a split-rail fence is a third wood (`FENCE_FILL` 0.32), a snow fence half: the shade and the shadow take the density, so the rails let the rest of the light through. the shade is the ball at the segment's nearest point; the shadow is the sun ray's closest pass by the segment. two texels a slot (`SLOT_TEXELS`); the home island carries 888 capsules.
+
+**cost.** no draws, triangles or programs; one float texture (1.2 mb at 4 slots) uploaded when the window moves, and up to `contactSlots` fetches on close frames only. measured on the phone `near` frame: 18% of pixels moved, mean luminance 90.2 → 87.1, every other tour pose 0.00–0.02%.
 
 ## the fog on the low ground
 

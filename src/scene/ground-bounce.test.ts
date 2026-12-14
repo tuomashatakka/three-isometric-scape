@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Color } from 'three'
 import { SCAPE_CONFIG } from './config.ts'
 import { groundBounce } from './ground-bounce.ts'
+import { SKY_FILL, skyBeamShare } from './sky-light.ts'
 import type { GroundBounce } from './ground-bounce.ts'
 
 
@@ -13,7 +14,7 @@ function floor (over: Partial<GroundBounce> = {}): Color {
     snow:         new Color(SCAPE_CONFIG.palette.snow),
     cover:        0,
     sky:          new Color(SCAPE_CONFIG.atmosphere.hemiSky),
-    skyIntensity: SCAPE_CONFIG.atmosphere.hemiStrength * 2.6,
+    skyIntensity: SCAPE_CONFIG.atmosphere.sunStrength * skyBeamShare(0.5) * SKY_FILL,
     key:          new Color(1, 0.96, 0.9),
     keyIntensity: SCAPE_CONFIG.atmosphere.sunStrength,
     keyHeight:    0.5,
@@ -43,7 +44,7 @@ describe('ground bounce', () => {
   test('the floor is never brighter than the light falling on the ground', () => {
     const sky   = new Color(SCAPE_CONFIG.atmosphere.hemiSky)
     const top   = floor({ cover: 1, shade: 0, keyHeight: 1, bounce: 1 })
-    const keyed = SCAPE_CONFIG.atmosphere.sunStrength / (SCAPE_CONFIG.atmosphere.hemiStrength * 2.6)
+    const keyed = SCAPE_CONFIG.atmosphere.sunStrength / (SCAPE_CONFIG.atmosphere.sunStrength * skyBeamShare(0.5) * SKY_FILL)
     expect(luma(top)).toBeLessThan(luma(sky) + keyed)
   })
 

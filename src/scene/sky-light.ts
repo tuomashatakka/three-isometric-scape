@@ -15,6 +15,61 @@ import type { Material } from 'three'
 export const SKY_FILL = 2.6
 
 /**
+ * The rain at which the deck's cover is exactly `atmosphere.cloudCover`: the
+ * opening config's.
+ */
+export const COVER_RAIN = 0.9
+
+/** The share of the authored cover a sky keeps with no front at all: fair-weather cumulus. */
+export const FAIR_COVER = 0.4
+
+/**
+ * How much of the sky the deck covers, given its authored cover and how hard
+ * the front rains.
+ *
+ * The cover and the rain were two rows, and they are one weather — a front that
+ * rains hard comes under a closed sky, and a dry week is broken cumulus — so the
+ * rain row turns both, the way the mist row turns the haze (`airHaze`):
+ * {@link FAIR_COVER} of the cover with no rain, the authored cover at
+ * {@link COVER_RAIN}, and a touch more past it. `atmosphere.cloudCover` stays a
+ * config leaf for `--set` and the url.
+ */
+export function skyCover (cover: number, rain: number): number {
+  const share = FAIR_COVER + (1 - FAIR_COVER) * Math.max(0, rain) / COVER_RAIN
+
+  return Math.min(1, Math.max(0, cover * share))
+}
+
+/**
+ * The sky's light under a clear sky, as a share of the sun's beam: ASHRAE's
+ * clear-sky diffuse factor (`C` ≈ 0.12 — the diffuse on the level is C times
+ * the direct normal), in the rig's units, where the sky's intensity is scaled
+ * by {@link SKY_FILL} and its colour is about two thirds the sun's luminance
+ * (0.12 / 1.7).
+ */
+export const SKY_CLEAR = 0.07
+
+/**
+ * What a full deck adds to it: cloud is the brightest thing in a broken sky,
+ * and an overcast sky is all of the light there is. Measured at the opening
+ * cover (`skyCover` 0.5 under the opening rain), where the sky's share was the
+ * authored 0.72 of 2.85 it was before this was a model — so the frames the
+ * phone was calibrated on keep their light, and a dry week's broken cumulus
+ * lets the sun be most of it.
+ */
+export const SKY_CLOUD = 0.36
+
+/**
+ * The sky's intensity as a share of the sun's, under a deck covering `cover`
+ * of it. It was its own authored strength, so a clear noon lit a wall in shade
+ * at two thirds of the sun and a post threw no shadow anyone could see; it is
+ * the sun's own light now, scattered by the air and the cloud.
+ */
+export function skyBeamShare (cover: number): number {
+  return SKY_CLEAR + SKY_CLOUD * Math.min(1, Math.max(0, cover))
+}
+
+/**
  * The sky as a light, in every lit program.
  *
  * three's hemisphere light is two colours mixed by how far a normal tips toward
