@@ -3,6 +3,7 @@ import { smoothstep } from 'threejs-scene'
 import type { LiveConfig } from './config.ts'
 import type { SkyPlace } from './sky-deck.ts'
 import { auroraStrength } from './aurora.ts'
+import { skyBeamShare, skyCover } from './sky-light.ts'
 import { adaptation, airlight, cardIlluminant, whiteBalance } from './white-balance.ts'
 
 
@@ -447,7 +448,7 @@ export function createDaylight (config: LiveConfig): Daylight {
     hemiSky:      new Color(),
     balance:      new Color(1, 1, 1),
     sunStrength:  authored.atmosphere.sunStrength,
-    hemiStrength: authored.atmosphere.hemiStrength,
+    hemiStrength: authored.atmosphere.sunStrength * skyBeamShare(skyCover(authored.atmosphere.cloudCover, authored.weather.rain)),
     day:          1,
     moon:         0,
     dark:         0,
@@ -520,10 +521,11 @@ export function createDaylight (config: LiveConfig): Daylight {
       // this week, and the starlight a moonless night still has in it.
       state.sunStrength = atmosphere.sunStrength *
         (day + lunar + STARLIGHT * astro) + lift * 0.4
-      state.hemiStrength = atmosphere.hemiStrength * (0.3 + 0.7 * day) + lift
-      state.day          = day
-      state.moon         = lunar
-      state.dark         = astro
+      state.hemiStrength = atmosphere.sunStrength * skyBeamShare(skyCover(atmosphere.cloudCover, config().weather.rain)) *
+        (0.3 + 0.7 * day) + lift
+      state.day  = day
+      state.moon = lunar
+      state.dark = astro
 
       // Last, so the gain is taken from the light as the rig will cast it.
       cardIlluminant(state.sun, state.sunStrength, state.direction.y, state.hemiSky, state.hemiStrength, card)

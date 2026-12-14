@@ -12,6 +12,7 @@ import type { ScapeMaterials } from '../props/material.ts'
 import { Ploppable, baseFootprint } from '../props/ploppable.ts'
 import type { Footprint } from '../props/ploppable.ts'
 import { BEACON_SINK } from '../props/beacon.ts'
+import { castersOf, standCasting } from '../props/casters.ts'
 import { CROFT_SINK } from '../props/croft.ts'
 import { MILL_SINK } from '../props/mill.ts'
 import type { AtmosphereQuality } from '../quality.ts'
@@ -266,17 +267,11 @@ export function createDressing (
     sink = 0.12,
     variant = '',
   ): void {
-    const geometry = buildProp(name, rng.fork(`hero-${name}${variant}`), palette)
-    geometry.rotateY(angle)
-    geometry.translate(x, heightAt(x, z) - sink, z)
-    heroes.push(geometry)
+    heroes.push(standCasting(buildProp(name, rng.fork(`hero-${name}${variant}`), palette), x, heightAt(x, z) - sink, z, angle))
   }
 
   function placeHeroAt (name: PropName, x: number, y: number, z: number, angle: number): void {
-    const geometry = buildProp(name, rng.fork(`hero-${name}`), palette)
-    geometry.rotateY(angle)
-    geometry.translate(x, y, z)
-    heroes.push(geometry)
+    heroes.push(standCasting(buildProp(name, rng.fork(`hero-${name}`), palette), x, y, z, angle))
   }
 
   /** The drop across a building's footprint, which is the plinth it would need. */
@@ -599,16 +594,18 @@ export function createDressing (
     if (heroes.length === 0)
       return
 
-    const merged = mergeGeometryList(heroes, false)
+    const merged  = mergeGeometryList(heroes, false)
+    const casters = castersOf(heroes)
     for (const geometry of heroes)
       geometry.dispose()
 
     merged.computeBoundingSphere()
 
-    const steading         = new Mesh(merged, materials.ground)
-    steading.name          = 'farmstead'
-    steading.castShadow    = true
-    steading.receiveShadow = true
+    const steading            = new Mesh(merged, materials.ground)
+    steading.name             = 'farmstead'
+    steading.castShadow       = true
+    steading.receiveShadow    = true
+    steading.userData.casters = casters
 
     // Every building in it is baked into the merged geometry at its own place,
     // so the mesh holding them all sits at the origin and never leaves.

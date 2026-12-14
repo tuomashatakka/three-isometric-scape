@@ -12,31 +12,12 @@ import { hypot } from './hypot.ts'
 import { frontVeil } from './exposure.ts'
 
 
-/**
- * The rain at which the deck's cover is exactly `atmosphere.cloudCover`: the
- * opening config's.
- */
-export const COVER_RAIN = 0.9
+// The deck's cover is the sky light's as much as the shadow's: it lives in
+// `sky-light.ts`, beside the share of the light the sky gets under it.
+import { skyCover } from './sky-light.ts'
 
-/** The share of the authored cover a sky keeps with no front at all: fair-weather cumulus. */
-export const FAIR_COVER = 0.4
 
-/**
- * How much of the sky the deck covers, given its authored cover and how hard
- * the front rains.
- *
- * The cover and the rain were two rows, and they are one weather — a front that
- * rains hard comes under a closed sky, and a dry week is broken cumulus — so the
- * rain row turns both, the way the mist row turns the haze (`airHaze`):
- * {@link FAIR_COVER} of the cover with no rain, the authored cover at
- * {@link COVER_RAIN}, and a touch more past it. `atmosphere.cloudCover` stays a
- * config leaf for `--set` and the url.
- */
-export function skyCover (cover: number, rain: number): number {
-  const share = FAIR_COVER + (1 - FAIR_COVER) * Math.max(0, rain) / COVER_RAIN
-
-  return Math.min(1, Math.max(0, cover * share))
-}
+export { COVER_RAIN, FAIR_COVER, skyCover } from './sky-light.ts'
 
 
 /**

@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the yard casts — every fence and dyke throws a shadow on the phone, and a dry week is lit by the sun
+
+the phone has no shadow map, and the contact shade only knew small solids as balls: the steading's one merged draw — every fence, dry-stone dyke, snow fence and hand-placed prop — was a single bounding sphere far too big to count, so none of it had a seat or a shadow. and the sky was a strength of its own (`atmosphere.hemiStrength` 0.72 × `SKY_FILL`), so a cloudless noon lit a wall in shade at two thirds of the sun and the yard never looked sunlit.
+
+- **capsule casters** ([`contact.ts`](src/scene/contact.ts), new kit helper [`props/casters.ts`](src/scene/props/casters.ts)): a caster is a segment, a radius and a density, and a ball is a capsule of no length. the run builders (`buildFenceRun`, `buildStoneWallRun`, `buildSnowFenceRun`) hang `castersAlong` on their geometry — a capsule per 3 m of chord or per bend, axis at half height, radius half the height — and a placed prop carries its oriented box (`standCasting`), its density its own fill (projected triangle area over the box face). the steading carries all 888 of the home island's in `userData.casters`. shade is the ball at the segment's nearest point; the shadow is the sun ray's closest pass by the segment, scaled by density (a split-rail fence is `FENCE_FILL` 0.32 wood)
+- **the sky is the sun's light, scattered** ([`sky-light.ts`](src/scene/sky-light.ts)): `skyBeamShare(cover)` — ASHRAE's clear-sky diffuse factor (`SKY_CLEAR`) plus the deck's scatter (`SKY_CLOUD` × `skyCover`), measured at the opening cover, so the opening frames keep their light and a dry week (rain 0) is sunlit with real shade. `skyCover` moved here from `cloud-shadow.ts` (re-exported)
+- **refactor:** `atmosphere.hemiStrength` retired — one light knob (`atmosphere.sunStrength`, the day's beam) where there were two; the sphere-only path (`sphereShade`, `sphereSun`) is gone, the capsule path covers it; `placeHero`/`placeHeroAt` share `standCasting`
+- **tour:** a seventh pose, `dry` (zoom 16, `weather.time=0.62`, `weather.rain=0`) — the backlog asked for a dry frame and the tour had none
+- **cost:** draws, triangles and programs unchanged (phone `default` 127 / 0.66M, `near` 85 / 0.95M, `far` 100 / 1.01M; desktop `default` 144 / 1.42M); the contact texture is two texels a slot (590 kb → 1.2 mb at 4 slots, uploaded when the window moves); a slot costs one more fetch and ~20 ALU
+- **look:** `scape:diff` vs main (0.1 tolerance): `near` 0.53 % changed (the fences' and dykes' shade), `dry` 1.27 %, every other pose 0 %. the sky share alone, A/B on the phone `dry` frame: mean 80 → 72, the 10th percentile (the shade) 29 → 22
+- **lesson:** `--set a=1 b=2` applies only the first leaf; three "nothing moved" A/Bs were the clear sky never being set. one `--set` a leaf (now a trap in the studio skill)
+- **tests:** `props/casters.test.ts` — a run is cut at spans and bends and broken by a drowned station, a closed run closes, a box's caster runs along its long side with its fill; `contact.test.ts` — a span shades and shadows its length and its density lets the rest through, a zero-length capsule is the old ball, a mesh's own casters replace its box
+
 ## the camera meters the place, not the light — and the glass has a floor
 
 the camera was an incident meter: it printed every surface at its true reflectance, so the phone `near` yard — turf, peat and wet earth at 6–13 % — came out at a median of 68 of 255, a stop under what a camera or an adapted eye makes of it. and the film's grade pivoted on 0.18 of the *unexposed* scene, half a stop above the card the meter prints, so everything under mid-grey was pushed down twice. a render's shade was also a render's black: no glass scattered the frame's light into it.

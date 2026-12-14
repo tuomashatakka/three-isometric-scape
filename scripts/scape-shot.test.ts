@@ -137,7 +137,7 @@ describe('the tour poses', () => {
   test('the tour still covers both zoom extremes and the year', () => {
     const names = TOURS.tour?.map(pose => pose.name) ?? []
 
-    expect(names).toEqual([ 'default', 'near', 'far', 'noon', 'night', 'winter' ])
+    expect(names).toEqual([ 'default', 'near', 'far', 'noon', 'night', 'winter', 'dry' ])
   })
 })
 

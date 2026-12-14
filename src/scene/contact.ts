@@ -1,5 +1,7 @@
 import { Box3, DataTexture, DynamicDrawUsage, FloatType, Matrix4, NearestFilter, RGBAFormat, Vector3, Vector4 } from 'three'
 import type { Camera, IUniform, InstancedMesh, Mesh } from 'three'
+import { hypot } from './hypot.ts'
+import { CASTER_STRIDE, caster } from './props/casters.ts'
 
 /**
  * Contact shade: every stone, bale, barrel and post meets the ground.
@@ -11,7 +13,8 @@ import type { Camera, IUniform, InstancedMesh, Mesh } from 'three'
  * load on the tier that can least afford either.
  *
  * Small solids are instead treated as what an overcast sky sees them as:
- * spheres. The occlusion a sphere of radius r at distance l casts on a surface
+ * balls — and the long ones (a fence's span, a dyke's course, a cart) as
+ * capsules, a ball swept along a segment (`props/casters.ts`). The occlusion a sphere of radius r at distance l casts on a surface
  * whose normal makes angle θ with it is `cos θ · r² / l²` (the solid angle it
  * covers, cosine-weighted) — exact for a sphere, and close enough for a stone,
  * a bale or a cairn course. The ground beside a stone darkens to its foot and
@@ -23,7 +26,7 @@ import type { Camera, IUniform, InstancedMesh, Mesh } from 'three'
  * family, sized off its bounding box). When the frame moves they are binned
  * into a {@link CONTACT_CELLS}² grid over the ground the frame can see — a
  * float texture of a few hundred kilobytes, written only when the window
- * moves — so a fragment reads the few spheres that reach its own cell and no
+ * moves — so a fragment reads the few casters that reach its own cell and no
  * others, however many stones the frame holds. A frame wider than
  * {@link CONTACT_FRAME} has no window, and the read returns on its first test.
  */
@@ -34,10 +37,10 @@ export const CONTACT_RADIUS = [ 0.14, 2.6 ] as const
 /** The view height, metres, past which no contact is drawn. */
 export const CONTACT_FRAME = 90
 
-/** The most of the sky a surface touching a sphere gives up. */
+/** The most of the sky a surface touching a caster gives up. */
 export const CONTACT_DEPTH = 0.8
 
-/** Packed x, y, z, radius per candidate. */
+/** Packed casters, {@link CASTER_STRIDE} floats each (see `props/casters.ts`). */
 export type Occluders = Float32Array
 
 const box      = new Box3()
@@ -46,12 +49,13 @@ const world    = new Matrix4()
 const centre   = new Vector3()
 const size     = new Vector3()
 const column   = new Vector3()
+const point    = new Vector3()
 
 function isInstanced (mesh: Mesh): mesh is InstancedMesh {
   return (mesh as InstancedMesh).isInstancedMesh === true
 }
 
-/** The sphere a box stands for under `matrix`: its centre, and half its largest extent. */
+/** The ball a box stands for under `matrix` — a caster of no length: its centre, and half its largest extent. */
 function sphereOf (matrix: Matrix4, out: number[]): void {
   box.getCenter(centre).applyMatrix4(matrix)
   box.getSize(size)
@@ -65,20 +69,41 @@ function sphereOf (matrix: Matrix4, out: number[]): void {
   // much taller than it is — a flat slab is not a ball.
   const r = Math.min(Math.max(sx, sz) * 0.5, sy * 0.75 + Math.min(sx, sz) * 0.2)
 
-  out.push(centre.x, centre.y, centre.z, r)
+  out.push(...caster(centre.toArray(), centre.toArray(), r))
+}
+
+/** A mesh's own casters (`userData.casters`, in its geometry's space) moved into the world. */
+function castersOfMesh (mesh: Mesh, casters: ArrayLike<number>, out: number[]): void {
+  for (let at = 0; at + CASTER_STRIDE <= casters.length; at += CASTER_STRIDE) {
+    const a = point.set(casters[at], casters[at + 1], casters[at + 2]).applyMatrix4(mesh.matrixWorld)
+      .toArray()
+    const b = point.set(casters[at + 4], casters[at + 5], casters[at + 6]).applyMatrix4(mesh.matrixWorld)
+      .toArray()
+
+    out.push(...caster(a, b, casters[at + 3], casters[at + 7]))
+  }
 }
 
 /**
- * Every small solid among these meshes as a sphere — the sky bake's own
+ * Every small solid among these meshes as a caster — the sky bake's own
  * `collectSolids`, so a scattered family counts once however many tiles share
- * it. Moving families (a dynamic instance buffer: the flock) are left out —
- * their spheres would stay where they were baked — and so is anything merged
- * into one large mesh, which the bake's reaches already see.
+ * it. A mesh that carries its own casters (the steading: every fence span,
+ * dyke course and placed prop merged into it) gives those; any other is its
+ * bounding ball, which a large merged mesh is too big to be. Moving families
+ * (a dynamic instance buffer: the flock) are left out — their casters would
+ * stay where they were baked.
  */
 export function gatherOccluders (meshes: readonly Mesh[]): Occluders {
   const out: number[] = []
 
   for (const mesh of meshes) {
+    const own = mesh.userData.casters as ArrayLike<number> | undefined
+
+    if (own) {
+      castersOfMesh(mesh, own, out)
+      continue
+    }
+
     if (!mesh.geometry.boundingBox)
       mesh.geometry.computeBoundingBox()
 
@@ -100,18 +125,34 @@ export function gatherOccluders (meshes: readonly Mesh[]): Occluders {
 
   const kept: number[] = []
 
-  for (let at = 0; at < out.length; at += 4)
-    if (out[at + 3] >= CONTACT_RADIUS[0] && out[at + 3] <= CONTACT_RADIUS[1])
-      kept.push(out[at], out[at + 1], out[at + 2], out[at + 3])
+  for (let at = 0; at < out.length; at += CASTER_STRIDE)
+    if (out[at + 3] >= CONTACT_RADIUS[0] && out[at + 3] <= CONTACT_RADIUS[1] && out[at + 7] > 0)
+      kept.push(...out.slice(at, at + CASTER_STRIDE))
 
   return new Float32Array(kept)
 }
 
-/** What a sphere at `sphere` (x, y, z, r) leaves of the sky at `point` with unit normal `normal`. */
-export function sphereShade (point: readonly number[], normal: readonly number[], sphere: readonly number[]): number {
-  const d  = [ sphere[0] - point[0], sphere[1] - point[1], sphere[2] - point[2] ]
+/** The point of a caster's segment nearest `p`. */
+function nearest (p: readonly number[], c: ArrayLike<number>): number[] {
+  const v  = [ c[4] - c[0], c[5] - c[1], c[6] - c[2] ]
+  const vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+  const t  = vv > 0 ? Math.min(1, Math.max(0, ((p[0] - c[0]) * v[0] + (p[1] - c[1]) * v[1] + (p[2] - c[2]) * v[2]) / vv)) : 0
+
+  return [ c[0] + v[0] * t, c[1] + v[1] * t, c[2] + v[2] * t ]
+}
+
+/**
+ * What a caster leaves of the sky at `point` with unit `normal`: the ball at
+ * the nearest point of its segment, taking `cos θ · r² / l²` (the solid angle
+ * it covers, cosine-weighted — exact for a ball, close for a capsule) times its
+ * density. A surface turned away takes nothing, which keeps a stone from
+ * shading itself.
+ */
+export function capsuleShade (point: readonly number[], normal: readonly number[], c: ArrayLike<number>): number {
+  const n  = nearest(point, c)
+  const d  = [ n[0] - point[0], n[1] - point[1], n[2] - point[2] ]
   const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
-  const r2 = sphere[3] * sphere[3]
+  const r2 = c[3] * c[3]
 
   if (l2 <= r2 * 1.02)
     return 1
@@ -119,38 +160,50 @@ export function sphereShade (point: readonly number[], normal: readonly number[]
   const l      = Math.sqrt(l2)
   const facing = Math.max(0, (normal[0] * d[0] + normal[1] * d[1] + normal[2] * d[2]) / l)
 
-  return 1 - CONTACT_DEPTH * facing * r2 / l2
+  return 1 - CONTACT_DEPTH * c[7] * facing * r2 / l2
 }
 
 /**
- * What a sphere leaves of the sun at `point`, toward unit `toSun`: the soft
- * shadow of a ball, its penumbra widening with the distance the light has to
- * travel past it (`CONTACT_PENUMBRA` of a metre per metre) — so a stone's
- * shadow is crisp at its foot and soft a stride away, as the sun's half-degree
- * disc and the sky round it make every shadow.
+ * What a caster leaves of the sun at `point`, toward unit `toSun`: the ray's
+ * closest pass by the segment (the segment's parameter at the ray's nearest
+ * approach, clamped to its ends — a sphere's is its centre), the penumbra
+ * widening with the distance the light has to travel past it
+ * (`CONTACT_PENUMBRA` of a metre per metre), so a shadow is crisp at a foot
+ * and soft a stride away, as the sun's half-degree disc and the sky round it
+ * make every shadow. A fence's rails let the rest of the light through.
  */
 export const CONTACT_PENUMBRA = 0.18
 
-export function sphereSun (point: readonly number[], toSun: readonly number[], sphere: readonly number[]): number {
-  const d     = [ sphere[0] - point[0], sphere[1] - point[1], sphere[2] - point[2] ]
-  const along = d[0] * toSun[0] + d[1] * toSun[1] + d[2] * toSun[2]
+export function capsuleSun (point: readonly number[], toSun: readonly number[], c: ArrayLike<number>): number {
+  const v     = [ c[4] - c[0], c[5] - c[1], c[6] - c[2] ]
+  const w     = [ point[0] - c[0], point[1] - c[1], point[2] - c[2] ]
+  const vv    = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-6
+  const uv    = toSun[0] * v[0] + toSun[1] * v[1] + toSun[2] * v[2]
+  const uw    = toSun[0] * w[0] + toSun[1] * w[1] + toSun[2] * w[2]
+  const vw    = v[0] * w[0] + v[1] * w[1] + v[2] * w[2]
+  const t     = Math.min(1, Math.max(0, (vw - uv * uw) / Math.max(vv - uv * uv, 1e-6)))
+  const along = uv * t - uw
 
   if (along <= 0)
     return 1
 
-  const miss = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - along * along))
-  const soft = sphere[3] * 0.35 + CONTACT_PENUMBRA * along
-  const t    = Math.min(1, Math.max(0, (miss - sphere[3] + soft * 0.5) / soft))
+  const m    = [ w[0] + toSun[0] * along - v[0] * t, w[1] + toSun[1] * along - v[1] * t, w[2] + toSun[2] * along - v[2] * t ]
+  const miss = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2])
+  const soft = c[3] * 0.35 + CONTACT_PENUMBRA * along
+  const s    = Math.min(1, Math.max(0, (miss - c[3] + soft * 0.5) / soft))
 
-  return t * t * (3 - 2 * t)
+  return 1 - c[7] * (1 - s * s * (3 - 2 * s))
 }
 
 
-/** Cells a side of the window the spheres are binned into. */
+/** Cells a side of the window the casters are binned into. */
 export const CONTACT_CELLS = 96
 
-/** How far past its radius a sphere reaches, in radii: its shade has faded to a few percent, and its shadow mostly ended. */
+/** How far past its radius a caster reaches, in radii: its shade has faded to a few percent, and its shadow mostly ended. */
 export const CONTACT_REACH = 3.2
+
+/** Texels a slot takes: the segment's `a` and radius, then `b` and density. */
+export const SLOT_TEXELS = 2
 
 /**
  * The square of ground the bins cover, as a multiple of the view height. A
@@ -176,21 +229,29 @@ export function contactWindow (x: number, z: number, viewSize: number): ContactW
 }
 
 /**
- * Bin every sphere into each cell it reaches, up to `slots` a cell, largest
- * first, into `into` (x, y, z, r per slot; `CONTACT_CELLS * slots` texels a
- * row, `CONTACT_CELLS` rows). An empty slot has radius 0, which ends the
- * read. Returns how many spheres were binned.
+ * Bin every caster into each cell it reaches, up to `slots` a cell, largest
+ * first, into `into` ({@link CASTER_STRIDE} floats a slot; `CONTACT_CELLS *
+ * slots * SLOT_TEXELS` texels a row, `CONTACT_CELLS` rows). An empty slot has
+ * radius 0, which ends the read. Returns how many casters were binned.
  */
 export function binOccluders (all: Occluders, window: ContactWindow, slots: number, into: Float32Array): number {
   into.fill(0)
 
   const reach           = CONTACT_CELLS * window.cell
   const order: number[] = []
-
-  for (let at = 0; at < all.length; at += 4) {
+  const bounds          = (at: number): number[] => {
     const r = all[at + 3] * CONTACT_REACH
 
-    if (all[at] + r > window.x && all[at] - r < window.x + reach && all[at + 2] + r > window.z && all[at + 2] - r < window.z + reach)
+    return [
+      Math.min(all[at], all[at + 4]) - r, Math.max(all[at], all[at + 4]) + r,
+      Math.min(all[at + 2], all[at + 6]) - r, Math.max(all[at + 2], all[at + 6]) + r,
+    ]
+  }
+
+  for (let at = 0; at < all.length; at += CASTER_STRIDE) {
+    const [ left, right, bottom, top ] = bounds(at)
+
+    if (right > window.x && left < window.x + reach && top > window.z && bottom < window.z + reach)
       order.push(at)
   }
 
@@ -198,22 +259,19 @@ export function binOccluders (all: Occluders, window: ContactWindow, slots: numb
   order.sort((a, b) => all[b + 3] - all[a + 3] || a - b)
 
   const filled = new Uint8Array(CONTACT_CELLS * CONTACT_CELLS)
+  const cellOf = (value: number, origin: number): number => Math.floor((value - origin) / window.cell)
 
   for (const at of order) {
-    const r      = all[at + 3] * CONTACT_REACH
-    const left   = Math.max(0, Math.floor((all[at] - r - window.x) / window.cell))
-    const right  = Math.min(CONTACT_CELLS - 1, Math.floor((all[at] + r - window.x) / window.cell))
-    const bottom = Math.max(0, Math.floor((all[at + 2] - r - window.z) / window.cell))
-    const top    = Math.min(CONTACT_CELLS - 1, Math.floor((all[at + 2] + r - window.z) / window.cell))
+    const [ left, right, bottom, top ] = bounds(at)
 
-    for (let row = bottom; row <= top; row += 1)
-      for (let column = left; column <= right; column += 1) {
-        const cell = row * CONTACT_CELLS + column
+    for (let row = Math.max(0, cellOf(bottom, window.z)); row <= Math.min(CONTACT_CELLS - 1, cellOf(top, window.z)); row += 1)
+      for (let col = Math.max(0, cellOf(left, window.x)); col <= Math.min(CONTACT_CELLS - 1, cellOf(right, window.x)); col += 1) {
+        const cell = row * CONTACT_CELLS + col
 
-        if (filled[cell] >= slots)
+        if (filled[cell] >= slots || !reaches(all, at, window, col, row))
           continue
 
-        into.set(all.subarray(at, at + 4), (cell * slots + filled[cell]) * 4)
+        into.set(all.subarray(at, at + CASTER_STRIDE), (cell * slots + filled[cell]) * CASTER_STRIDE)
         filled[cell] += 1
       }
   }
@@ -221,12 +279,21 @@ export function binOccluders (all: Occluders, window: ContactWindow, slots: numb
   return order.length
 }
 
+/** Whether a caster's reach touches a cell: its segment's nearest point to the cell's centre, within reach and half the cell's diagonal. */
+function reaches (all: Occluders, at: number, window: ContactWindow, col: number, row: number): boolean {
+  const x = window.x + (col + 0.5) * window.cell
+  const z = window.z + (row + 0.5) * window.cell
+  const n = nearest([ x, 0, z ], [ all[at], 0, all[at + 2], 0, all[at + 4], 0, all[at + 6], 0 ])
+
+  return hypot(n[0] - x, n[2] - z) <= all[at + 3] * CONTACT_REACH + window.cell * 0.71
+}
+
 /**
  * `vec2 scapeContact(vec3 world, vec3 normal, vec3 toSun)`: x is the sky the
- * point keeps, y the sun. It reads only its own cell's `slots` spheres. The
+ * point keeps, y the sun. It reads only its own cell's `slots` casters. The
  * sun's half compiles in only where `sun` is set — the tiers with no shadow
- * map, whose march reads the sky map's 1.5 m texels and so loses a stone's
- * shadow as well as its shade.
+ * map, whose march reads the sky map's 1.5 m texels and so loses a stone's or
+ * a fence's shadow as well as its shade.
  */
 export function contactGlsl (slots: number, sun: boolean): string {
   const count = Math.max(1, Math.round(slots))
@@ -243,20 +310,28 @@ export function contactGlsl (slots: number, sun: boolean): string {
       return seen;
 
     for (int k = 0; k < ${count}; k++) {
-      vec4 ball = texelFetch(uContactMap, ivec2(int(cell.x) * ${count} + k, int(cell.y)), 0);
-      if (ball.w <= 0.0) break;
+      int col  = (int(cell.x) * ${count} + k) * ${SLOT_TEXELS};
+      vec4 a   = texelFetch(uContactMap, ivec2(col, int(cell.y)), 0);
+      if (a.w <= 0.0) break;
+      vec4 b   = texelFetch(uContactMap, ivec2(col + 1, int(cell.y)), 0);
 
-      vec3 d   = ball.xyz - p;
+      vec3 v   = b.xyz - a.xyz;
+      vec3 w   = p - a.xyz;
+      float vv = dot(v, v) + 1e-6;
+      vec3 d   = a.xyz + v * clamp(dot(w, v) / vv, 0.0, 1.0) - p;
       float l2 = dot(d, d);
-      float r2 = ball.w * ball.w;
+      float r2 = a.w * a.w;
       if (l2 <= r2 * 1.02) continue;
-      seen.x *= 1.0 - ${CONTACT_DEPTH.toFixed(2)} * clamp(dot(n, d) * inversesqrt(l2), 0.0, 1.0) * r2 / l2;
+      seen.x *= 1.0 - ${CONTACT_DEPTH.toFixed(2)} * b.w * clamp(dot(n, d) * inversesqrt(l2), 0.0, 1.0) * r2 / l2;
     ${sun
-      ? `float along = dot(d, toSun);
+      ? `float uv    = dot(toSun, v);
+      float uw    = dot(toSun, w);
+      float t     = clamp((dot(v, w) - uv * uw) / max(vv - uv * uv, 1e-6), 0.0, 1.0);
+      float along = uv * t - uw;
       if (along > 0.0) {
-        float miss = sqrt(max(l2 - along * along, 0.0));
-        float soft = ball.w * 0.35 + ${CONTACT_PENUMBRA.toFixed(2)} * along;
-        seen.y *= smoothstep(0.0, 1.0, (miss - ball.w + soft * 0.5) / soft);
+        float miss = length(w + toSun * along - v * t);
+        float soft = a.w * 0.35 + ${CONTACT_PENUMBRA.toFixed(2)} * along;
+        seen.y *= 1.0 - b.w * (1.0 - smoothstep(0.0, 1.0, (miss - a.w + soft * 0.5) / soft));
       }`
       : ''}
     }
@@ -277,11 +352,11 @@ export interface Contact {
   dispose(): void
 }
 
-/** Contact for `slots` spheres a cell; `sun` adds their shadows (tiers with no shadow map). */
+/** Contact for `slots` casters a cell; `sun` adds their shadows (tiers with no shadow map). */
 export function createContact (slots: number, sun: boolean): Contact {
   const count    = Math.max(1, Math.round(slots))
-  const data     = new Float32Array(CONTACT_CELLS * count * CONTACT_CELLS * 4)
-  const map      = new DataTexture(data, CONTACT_CELLS * count, CONTACT_CELLS, RGBAFormat, FloatType)
+  const data     = new Float32Array(CONTACT_CELLS * count * CONTACT_CELLS * CASTER_STRIDE)
+  const map      = new DataTexture(data, CONTACT_CELLS * count * SLOT_TEXELS, CONTACT_CELLS, RGBAFormat, FloatType)
   const rect     = new Vector4(0, 0, 0, 0)
   const uniforms = { uContactMap: { value: map }, uContactRect: { value: rect }}
   let occluders: Occluders = new Float32Array(0)

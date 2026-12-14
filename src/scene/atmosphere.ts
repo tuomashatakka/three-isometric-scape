@@ -298,7 +298,8 @@ export function createAtmosphereLayer ({
     hemi: {
       skyColor:    authored.atmosphere.hemiSky,
       groundColor: 0x000000,
-      intensity:   authored.atmosphere.hemiStrength,
+      // Set every frame from the sun's own light (`skyBeamShare` in sky-light.ts).
+      intensity:   0,
     },
   })
 

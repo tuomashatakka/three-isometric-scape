@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three'
 import type { SeededRng } from 'threejs-scene'
 import { createRockGeometry, mergeParts } from 'threejs-scene/modules/assets'
 import { stonePart } from './stone.ts'
+import { castersAlong, withCasters } from './casters.ts'
 import { resamplePath } from './fence.ts'
 import type { FencePoint } from './fence.ts'
 import type { NordicPalette } from './palette.ts'
@@ -109,8 +110,10 @@ export function buildStoneWallRun ({
     }
   }
 
+  const ground = stations.map(station => ({ ...station, y: heightAt(station.x, station.z) }))
+
   return parts.length > 0
-    ? mergeParts(parts)
+    ? withCasters(mergeParts(parts), castersAlong(ground, height, 1, closed, minHeight))
     : null
 }
 

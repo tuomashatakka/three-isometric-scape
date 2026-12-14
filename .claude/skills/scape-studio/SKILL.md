@@ -81,6 +81,13 @@ bare land and sea: what is still wrong then is material, not atmosphere. Hidden 
 
 ## traps
 
+- **`--set` takes one leaf a flag.** `--set a=1 b=2` applies `a` and silently
+  drops `b`: write `--set a=1 --set b=2`. An A/B that "moved nothing" after a
+  multi-leaf `--set` is the second leaf never applied.
+
+- **`--tier` sticks.** A shot with `--tier desktop` leaves the page on desktop;
+  the next look without `--tier` is still desktop. Pass `--tier mobile` back.
+
 - **The studio opens on the mobile tier.** The ground draws through the one-tap
   path there (`quality.detailTaps` 1), so a shader change made only on the
   six-tap path (wear map, relief march, puddles) is invisible in a

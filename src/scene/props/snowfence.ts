@@ -5,6 +5,7 @@ import { resamplePath, strut } from './fence.ts'
 import type { FencePoint } from './fence.ts'
 import type { NordicPalette } from './palette.ts'
 import { hypot } from '../hypot.ts'
+import { castersAlong, withCasters } from './casters.ts'
 
 
 /**
@@ -196,8 +197,9 @@ export function buildSnowFenceRun (options: SnowFenceRunOptions): BufferGeometry
   raisePosts(parts, posts, options)
   clad(parts, posts, options)
 
+  // Slatted to pass half the wind, and so half the light.
   return parts.length > 0
-    ? mergeParts(parts)
+    ? withCasters(mergeParts(parts), castersAlong(posts, options.height, 0.5))
     : null
 }
 
