@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { BoxGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three'
+import { BoxGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import {
-  CONTACT_CELLS, CONTACT_RADIUS, binOccluders, contactGlsl, contactWindow, gatherOccluders, capsuleShade, capsuleSun,
+  CONTACT_CELLS, CONTACT_RADIUS, binOccluders, blockShade, blockSun, contactGlsl, contactWindow, gatherOccluders, capsuleShade, capsuleSun,
 } from './contact.ts'
-import { caster } from './props/casters.ts'
+import { CASTER_STRIDE, caster, isBlock, moveCaster, propCaster } from './props/casters.ts'
 import { SEAT_HEIGHT, seatShade } from './sky-occlusion.ts'
 
 
@@ -140,5 +140,59 @@ describe('the candidates', () => {
   test('the sun\'s half compiles only where there is no shadow map', () => {
     expect(contactGlsl(4, true)).toContain('toSun')
     expect(contactGlsl(4, false)).not.toContain('along')
+  })
+})
+
+describe('blocks', () => {
+  // A house 8 m by 6 m, 5 m tall, standing on the origin, turned 0.6 rad by its placing matrix.
+  const turn  = new Matrix4().makeRotationY(0.6)
+    .setPosition(10, 0, -4)
+  const house = propCaster(new BoxGeometry(8, 5, 6).translate(0, 2.5, 0), turn)
+  const world = (x: number, y: number, z: number): number[] => new Vector3(x, y, z).applyMatrix4(turn)
+    .toArray()
+  const up    = [ 0, 1, 0 ]
+
+  test('a building-sized prop is a block, and a fence post is not', () => {
+    expect(isBlock(house)).toBe(true)
+    expect(isBlock(propCaster(new BoxGeometry(0.2, 1.2, 0.2), new Matrix4()))).toBe(false)
+  })
+
+  test('the ground at a wall\'s foot gives up about half its sky, and it comes back with distance', () => {
+    const foot = blockShade(world(4.05, 0, 0), up, house)
+    const near = blockShade(world(6, 0, 0), up, house)
+    const far  = blockShade(world(30, 0, 0), up, house)
+
+    expect(foot).toBeLessThan(0.62)
+    expect(foot).toBeGreaterThan(0.45)
+    expect(near).toBeGreaterThan(foot)
+    expect(far).toBeGreaterThan(0.98)
+  })
+
+  test('the block\'s own walls, eaves and roof take nothing from it', () => {
+    expect(blockShade(world(4, 1, 0), [ Math.cos(0.6), 0, -Math.sin(0.6) ], house)).toBe(1)
+    expect(blockShade(world(1, 6, 0), up, house)).toBe(1)
+    expect(blockSun(world(4, 1, 0), [ 0.6, 0.6, 0.52 ], house)).toBe(1)
+  })
+
+  test('the sun throws the block on the ground behind it, softly at its edge, and lights the ground in front', () => {
+    const toSun  = new Vector3(1, 1, 0).normalize()
+      .applyMatrix4(new Matrix4().makeRotationY(0.6))
+      .toArray()
+    const behind = blockSun(world(-6, 0, 0), toSun, house)
+    const front  = blockSun(world(6, 0, 0), toSun, house)
+    const edge   = blockSun(world(-6, 0, 3), toSun, house)
+
+    expect(behind).toBeLessThan(0.05)
+    expect(front).toBe(1)
+    expect(edge).toBeGreaterThan(behind)
+    expect(edge).toBeLessThan(1)
+  })
+
+  test('a block moved by a mesh keeps its turn', () => {
+    const local = propCaster(new BoxGeometry(8, 5, 6).translate(0, 2.5, 0), new Matrix4())
+    const moved = moveCaster(local, 0, turn)
+
+    for (let k = 0; k < CASTER_STRIDE; k += 1)
+      expect(moved[k]).toBeCloseTo(house[k], 6)
   })
 })

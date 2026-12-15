@@ -2,6 +2,14 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the houses cast — every building is a block to the contact shade, seated and throwing a soft sun shadow on the phone
+
+the capsule casters gave every fence and dyke a seat and a shadow, but a building was still either out of range (a bounding ball past 2.6 m) or, through `standCasting`, a capsule four metres fat that shaded nothing within two metres of its own wall. the largest solids in the `near` frame stood on the phone's yard on the bake's 1.5 m march alone.
+
+- **block casters** ([`props/casters.ts`](src/scene/props/casters.ts), [`contact.ts`](src/scene/contact.ts)): an oriented box in the caster's same eight floats (centre, half height, half width and depth, yaw, density stored negative as the flag) — no new texture, no new uniform, no new draw. `propCaster` (was `boxCaster`) makes one for any prop wider than `BLOCK_SPAN` both ways; `raiseBuilding` hangs one on every building's body. the sky term is a measured wall occlusion (`blockShade`, half the dome at the foot); the sun term a slab test plus the box's signed distance for a soft edge on every side (`blockSun`). a block shades nothing inside its own footprint
+- **refactor:** one `moveCaster` moves a capsule or a block by a mesh's matrix — `castersOfMesh` and `propCaster` share it, and `contact.ts` lost its private point juggling
+- **cost:** the phone's `near` 85 draws / 0.95 M triangles and `dry` 90 / 0.96 M, unchanged; desktop `dry` 111 / 2.66 M, unchanged. the contact read gains one branch per slot. `near` moved 8.2 % of pixels by more than 8 levels (mean 83.5 → 81.8), `dry` 7.2 % (73.2 → 71.4): the seats and shadows of the barn, the log house and the chapel
+
 ## the yard casts — every fence and dyke throws a shadow on the phone, and a dry week is lit by the sun
 
 the phone has no shadow map, and the contact shade only knew small solids as balls: the steading's one merged draw — every fence, dry-stone dyke, snow fence and hand-placed prop — was a single bounding sphere far too big to count, so none of it had a seat or a shadow. and the sky was a strength of its own (`atmosphere.hemiStrength` 0.72 × `SKY_FILL`), so a cloudless noon lit a wall in shade at two thirds of the sun and the yard never looked sunlit.

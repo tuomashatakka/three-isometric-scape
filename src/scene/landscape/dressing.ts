@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three'
+import { Group, Matrix4, Mesh } from 'three'
 import type { BufferGeometry, Camera, InstancedMesh } from 'three'
 import { createSeededRng } from 'threejs-scene'
 
@@ -12,7 +12,7 @@ import type { ScapeMaterials } from '../props/material.ts'
 import { Ploppable, baseFootprint } from '../props/ploppable.ts'
 import type { Footprint } from '../props/ploppable.ts'
 import { BEACON_SINK } from '../props/beacon.ts'
-import { castersOf, standCasting } from '../props/casters.ts'
+import { castersOf, propCaster, standCasting } from '../props/casters.ts'
 import { CROFT_SINK } from '../props/croft.ts'
 import { MILL_SINK } from '../props/mill.ts'
 import type { AtmosphereQuality } from '../quality.ts'
@@ -39,6 +39,9 @@ import { createScatterLod } from './scatter-lod.ts'
 import { familyChroma, instanceTone } from './instance-tone.ts'
 import type { ScatterLodConfig } from './scatter-lod.ts'
 import { hypot } from '../hypot.ts'
+
+/** A building's geometry is in its own frame: the mesh's world matrix places its caster. */
+const IDENTITY = new Matrix4()
 
 
 export interface Dressing {
@@ -372,6 +375,9 @@ export function createDressing (
     body.name          = name
     body.castShadow    = true
     body.receiveShadow = true
+
+    // A block to the contact shade (`props/casters.ts`): the phone's seat and sun shadow for the house.
+    body.userData.casters = propCaster(geometry, IDENTITY)
 
     const prop = new Ploppable(name, heightAt)
     prop.addPart('body', body)
