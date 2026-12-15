@@ -2,7 +2,8 @@ import { Box3, Matrix4, Vector3 } from 'three'
 import type { BufferGeometry } from 'three'
 
 /**
- * Casters: what a prop is to the contact shade (`contact.ts`) — capsules.
+ * Casters: what a prop is to the contact shade (`contact.ts`) — capsules, and
+ * blocks for the buildings ({@link BLOCK_SPAN}).
  *
  * The phone has no shadow map, and the sky bake's 1.5 m texel cannot see a
  * fence. Everything merged into the steading's one draw (the fences, the dykes,
@@ -137,12 +138,61 @@ export function fillAcross (geometry: BufferGeometry, axis: 0 | 1 | 2, face: num
 }
 
 /**
- * A placed prop's caster, from its own (unrotated) geometry: a capsule along
- * its longest extent, as thick as the larger of the other two, its density the
+ * A block: a building to the contact shade. A capsule as wide as a farmhouse
+ * is a ball four metres across, which shades nothing within two metres of its
+ * own wall — exactly where a house's seat is — so a prop wider than
+ * {@link BLOCK_SPAN} both ways is an oriented box instead, in the same eight
+ * floats: its centre, its half height, its half width and depth, its yaw, and
+ * its density stored *negative*, which is the flag (`isBlock`).
+ */
+export const BLOCK_SPAN = 2.2
+
+/** The share of a block's bounding height it stands as: the walls and half the roof, the volume a gable stands for. */
+export const BLOCK_HEIGHT = 0.7
+
+/** A block caster (see {@link BLOCK_SPAN}): centre, half extents (x along its own width, y, z) and yaw about y. */
+export function blockCaster (centre: readonly number[], half: readonly number[], yaw: number, density = 1): number[] {
+  return [ centre[0], centre[1], centre[2], half[1], half[0], half[2], yaw, -density ]
+}
+
+/** Whether the caster at `at` is a block rather than a capsule. */
+export function isBlock (casters: ArrayLike<number>, at = 0): boolean {
+  return casters[at + 7] < 0
+}
+
+/** The yaw a matrix turns its geometry about y by. */
+function yawOf (matrix: Matrix4): number {
+  const e = matrix.elements
+
+  return Math.atan2(-e[2], e[0])
+}
+
+/**
+ * One caster moved by `matrix` (a turn about y and a move — what a placed prop
+ * or a plopped building is given): a capsule's two ends, or a block's centre
+ * and yaw.
+ */
+export function moveCaster (casters: ArrayLike<number>, at: number, matrix: Matrix4): number[] {
+  const a = end.set(casters[at], casters[at + 1], casters[at + 2]).applyMatrix4(matrix)
+    .toArray()
+
+  if (isBlock(casters, at))
+    return blockCaster(a, [ casters[at + 4], casters[at + 3], casters[at + 5] ], casters[at + 6] + yawOf(matrix), -casters[at + 7])
+
+  const b = end.set(casters[at + 4], casters[at + 5], casters[at + 6]).applyMatrix4(matrix)
+    .toArray()
+
+  return caster(a, b, casters[at + 3], casters[at + 7])
+}
+
+/**
+ * A placed prop's caster, from its own (unrotated) geometry. A building-sized
+ * prop is a block ({@link BLOCK_SPAN}); anything else is a capsule along its
+ * longest extent, as thick as the larger of the other two, its density the
  * prop's fill seen across its thinnest side — a gate or a net rack is a frame,
  * a cart is a box. Moved into the world by `matrix`.
  */
-export function boxCaster (geometry: BufferGeometry, matrix: Matrix4): number[] {
+export function propCaster (geometry: BufferGeometry, matrix: Matrix4): number[] {
   if (!geometry.boundingBox)
     geometry.computeBoundingBox()
 
@@ -150,18 +200,25 @@ export function boxCaster (geometry: BufferGeometry, matrix: Matrix4): number[] 
   box.getCenter(centre)
 
   const extents = [ size.x, size.y, size.z ]
-  const long    = extents.indexOf(Math.max(...extents)) as 0 | 1 | 2
   const thin    = extents.indexOf(Math.min(...extents)) as 0 | 1 | 2
-  const radius  = Math.max(...extents.filter((_, axis) => axis !== long)) / 2
-  const reach   = Math.max(0, extents[long] / 2 - radius)
   const face    = extents.reduce((product, extent, axis) => axis === thin ? product : product * extent, 1)
   const density = fillAcross(geometry, thin, face)
-  const a       = centre.clone().setComponent(long, centre.getComponent(long) - reach)
-    .applyMatrix4(matrix)
-  const b       = end.copy(centre).setComponent(long, centre.getComponent(long) + reach)
-    .applyMatrix4(matrix)
 
-  return caster(a.toArray(), b.toArray(), radius, density)
+  if (Math.min(size.x, size.z) > BLOCK_SPAN && size.y > BLOCK_SPAN) {
+    const half = size.y * BLOCK_HEIGHT / 2
+
+    centre.y = box.min.y + half
+
+    return moveCaster(blockCaster(centre.toArray(), [ size.x / 2, half, size.z / 2 ], 0, Math.max(density, 0.9)), 0, matrix)
+  }
+
+  const long   = extents.indexOf(Math.max(...extents)) as 0 | 1 | 2
+  const radius = Math.max(...extents.filter((_, axis) => axis !== long)) / 2
+  const reach  = Math.max(0, extents[long] / 2 - radius)
+  const a      = centre.clone().setComponent(long, centre.getComponent(long) - reach)
+  const b      = centre.clone().setComponent(long, centre.getComponent(long) + reach)
+
+  return moveCaster(caster(a.toArray(), b.toArray(), radius, density), 0, matrix)
 }
 
 /** Every caster a set of geometries carry in `userData.casters`. */
@@ -176,10 +233,10 @@ export function withCasters (geometry: BufferGeometry, casters: number[]): Buffe
   return geometry
 }
 
-/** Turn a prop's own geometry to `angle` and stand it at a point, carrying its caster ({@link boxCaster}). */
+/** Turn a prop's own geometry to `angle` and stand it at a point, carrying its caster ({@link propCaster}). */
 export function standCasting (geometry: BufferGeometry, x: number, y: number, z: number, angle: number): BufferGeometry {
   const matrix = new Matrix4().makeRotationY(angle)
     .setPosition(x, y, z)
 
-  return withCasters(geometry, boxCaster(geometry, matrix)).applyMatrix4(matrix)
+  return withCasters(geometry, propCaster(geometry, matrix)).applyMatrix4(matrix)
 }

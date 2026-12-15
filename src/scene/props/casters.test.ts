@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { BoxGeometry, Matrix4 } from 'three'
-import { CASTER_SPAN, CASTER_STRIDE, boxCaster, castersAlong, fillAcross } from './casters.ts'
+import { CASTER_SPAN, CASTER_STRIDE, propCaster, castersAlong, fillAcross } from './casters.ts'
 
 
 describe('casters', () => {
@@ -30,7 +30,7 @@ describe('casters', () => {
     const slab   = new BoxGeometry(4, 1, 0.5)
     const matrix = new Matrix4().makeRotationY(Math.PI / 2)
       .setPosition(10, 0, 0)
-    const c      = boxCaster(slab, matrix)
+    const c      = propCaster(slab, matrix)
 
     expect(fillAcross(slab, 2, 4)).toBeCloseTo(1, 6)
     expect(c[3]).toBeCloseTo(0.5, 6)

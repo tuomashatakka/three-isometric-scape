@@ -1,7 +1,7 @@
 import { Box3, DataTexture, DynamicDrawUsage, FloatType, Matrix4, NearestFilter, RGBAFormat, Vector3, Vector4 } from 'three'
 import type { Camera, IUniform, InstancedMesh, Mesh } from 'three'
 import { hypot } from './hypot.ts'
-import { CASTER_STRIDE, caster } from './props/casters.ts'
+import { CASTER_STRIDE, caster, isBlock, moveCaster } from './props/casters.ts'
 
 /**
  * Contact shade: every stone, bale, barrel and post meets the ground.
@@ -49,7 +49,6 @@ const world    = new Matrix4()
 const centre   = new Vector3()
 const size     = new Vector3()
 const column   = new Vector3()
-const point    = new Vector3()
 
 function isInstanced (mesh: Mesh): mesh is InstancedMesh {
   return (mesh as InstancedMesh).isInstancedMesh === true
@@ -74,14 +73,8 @@ function sphereOf (matrix: Matrix4, out: number[]): void {
 
 /** A mesh's own casters (`userData.casters`, in its geometry's space) moved into the world. */
 function castersOfMesh (mesh: Mesh, casters: ArrayLike<number>, out: number[]): void {
-  for (let at = 0; at + CASTER_STRIDE <= casters.length; at += CASTER_STRIDE) {
-    const a = point.set(casters[at], casters[at + 1], casters[at + 2]).applyMatrix4(mesh.matrixWorld)
-      .toArray()
-    const b = point.set(casters[at + 4], casters[at + 5], casters[at + 6]).applyMatrix4(mesh.matrixWorld)
-      .toArray()
-
-    out.push(...caster(a, b, casters[at + 3], casters[at + 7]))
-  }
+  for (let at = 0; at + CASTER_STRIDE <= casters.length; at += CASTER_STRIDE)
+    out.push(...moveCaster(casters, at, mesh.matrixWorld))
 }
 
 /**
@@ -125,8 +118,9 @@ export function gatherOccluders (meshes: readonly Mesh[]): Occluders {
 
   const kept: number[] = []
 
+  // A block is a building, placed on purpose: no size bound holds it out.
   for (let at = 0; at < out.length; at += CASTER_STRIDE)
-    if (out[at + 3] >= CONTACT_RADIUS[0] && out[at + 3] <= CONTACT_RADIUS[1] && out[at + 7] > 0)
+    if (isBlock(out, at) || out[at + 3] >= CONTACT_RADIUS[0] && out[at + 3] <= CONTACT_RADIUS[1] && out[at + 7] > 0)
       kept.push(...out.slice(at, at + CASTER_STRIDE))
 
   return new Float32Array(kept)
@@ -196,6 +190,91 @@ export function capsuleSun (point: readonly number[], toSun: readonly number[], 
 }
 
 
+/** The most of the sky a block's foot gives up: half the dome, the floor of a wall. */
+export const BLOCK_DEPTH = 0.5
+
+/** A point in a block's own frame: x across its width, y above its centre, z across its depth. */
+function blockLocal (p: readonly number[], c: ArrayLike<number>): number[] {
+  const x   = p[0] - c[0]
+  const z   = p[2] - c[2]
+  const cos = Math.cos(c[6])
+  const sin = Math.sin(c[6])
+
+  return [ cos * x - sin * z, p[1] - c[1], sin * x + cos * z ]
+}
+
+/**
+ * What a block leaves of the sky at `point` with unit `normal`: a wall of
+ * height h seen from x away hides `(1 − x / √(x² + h²)) / 2` of a level
+ * ground's cosine-weighted sky (half of it at the wall's foot), narrowed by
+ * the angle the block's width subtends and turned by the surface's facing
+ * toward the wall's middle height. A block shades nothing inside its own
+ * footprint — its walls and eaves are lit by the sun and the bake.
+ */
+export function blockShade (point: readonly number[], normal: readonly number[], c: ArrayLike<number>): number {
+  const l  = blockLocal(point, c)
+  const nx = Math.min(c[4], Math.max(-c[4], l[0])) - l[0]
+  const nz = Math.min(c[5], Math.max(-c[5], l[2])) - l[2]
+  const x  = Math.sqrt(nx * nx + nz * nz)
+  const h  = c[3] - l[1]
+
+  if (x <= 0 || h <= 0)
+    return 1
+
+  const cos    = Math.cos(c[6])
+  const sin    = Math.sin(c[6])
+  const e      = [ cos * nx + sin * nz, h * 0.5, -sin * nx + cos * nz ]
+  const facing = Math.max(0, (normal[0] * e[0] + normal[1] * e[1] + normal[2] * e[2]) / Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]))
+  const wide   = Math.min(1, Math.atan(Math.max(c[4], c[5]) / x) * 2 / Math.PI * 1.4)
+
+  return 1 - BLOCK_DEPTH * -c[7] * facing * wide * (1 - x / Math.sqrt(x * x + h * h))
+}
+
+
+/**
+ * What a block leaves of the sun at `point` toward unit `toSun`. The ray is cut
+ * against the box grown by half its penumbra (a slab test in the block's own
+ * frame), and the box's signed distance at the middle of that chord says how
+ * deep the ray passed: through the walls is shadow, a graze is half, a near
+ * miss the soft side of the edge — the same penumbra a capsule's takes, on
+ * every side. A point inside its footprint is the block's own wall or eave,
+ * and takes nothing from it.
+ */
+export function blockSun (point: readonly number[], toSun: readonly number[], c: ArrayLike<number>): number {
+  const o    = blockLocal(point, c)
+  const cos  = Math.cos(c[6])
+  const sin  = Math.sin(c[6])
+  const d    = [ cos * toSun[0] - sin * toSun[2], toSun[1], sin * toSun[0] + cos * toSun[2] ]
+  const half = [ c[4], c[3], c[5] ]
+
+  if (Math.abs(o[0]) <= half[0] && Math.abs(o[2]) <= half[2])
+    return 1
+
+  const soft = 0.1 + CONTACT_PENUMBRA * Math.max(0, -(o[0] * d[0] + o[1] * d[1] + o[2] * d[2]))
+  let enter = -Infinity
+  let exit  = Infinity
+
+  for (let axis = 0; axis < 3; axis += 1) {
+    const inv = 1 / (Math.abs(d[axis]) > 1e-6 ? d[axis] : 1e-6)
+    const t0  = (-half[axis] - soft * 0.5 - o[axis]) * inv
+    const t1  = (half[axis] + soft * 0.5 - o[axis]) * inv
+
+    enter = Math.max(enter, Math.min(t0, t1))
+    exit  = Math.min(exit, Math.max(t0, t1))
+  }
+
+  if (exit <= Math.max(enter, 0))
+    return 1
+
+  const t     = (Math.max(enter, 0) + exit) / 2
+  const q     = [ 0, 1, 2 ].map(axis => Math.abs(o[axis] + d[axis] * t) - half[axis])
+  const out   = Math.sqrt(q.reduce((sum, v) => sum + Math.max(v, 0) ** 2, 0))
+  const depth = out + Math.min(Math.max(...q), 0)
+  const s     = Math.min(1, Math.max(0, 0.5 - depth / soft))
+
+  return 1 + c[7] * s * s * (3 - 2 * s)
+}
+
 /** Cells a side of the window the casters are binned into. */
 export const CONTACT_CELLS = 96
 
@@ -240,6 +319,12 @@ export function binOccluders (all: Occluders, window: ContactWindow, slots: numb
   const reach           = CONTACT_CELLS * window.cell
   const order: number[] = []
   const bounds          = (at: number): number[] => {
+    if (isBlock(all, at)) {
+      const r = blockReach(all, at)
+
+      return [ all[at] - r, all[at] + r, all[at + 2] - r, all[at + 2] + r ]
+    }
+
     const r = all[at + 3] * CONTACT_REACH
 
     return [
@@ -255,8 +340,10 @@ export function binOccluders (all: Occluders, window: ContactWindow, slots: numb
       order.push(at)
   }
 
-  // Largest first, then the order they were gathered in: deterministic.
-  order.sort((a, b) => all[b + 3] - all[a + 3] || a - b)
+  // Blocks, then the largest, then the order they were gathered in: deterministic.
+  const rank = (at: number): number => isBlock(all, at) ? 1e3 + blockReach(all, at) : all[at + 3]
+
+  order.sort((a, b) => rank(b) - rank(a) || a - b)
 
   const filled = new Uint8Array(CONTACT_CELLS * CONTACT_CELLS)
   const cellOf = (value: number, origin: number): number => Math.floor((value - origin) / window.cell)
@@ -279,10 +366,19 @@ export function binOccluders (all: Occluders, window: ContactWindow, slots: numb
   return order.length
 }
 
+/** How far from its centre a block reaches: its half diagonal and its shadow's run at a mid sun ({@link CONTACT_REACH} of its height). */
+function blockReach (all: Occluders, at: number): number {
+  return hypot(all[at + 4], all[at + 5]) + all[at + 3] * CONTACT_REACH
+}
+
 /** Whether a caster's reach touches a cell: its segment's nearest point to the cell's centre, within reach and half the cell's diagonal. */
 function reaches (all: Occluders, at: number, window: ContactWindow, col: number, row: number): boolean {
   const x = window.x + (col + 0.5) * window.cell
   const z = window.z + (row + 0.5) * window.cell
+
+  if (isBlock(all, at))
+    return hypot(all[at] - x, all[at + 2] - z) <= blockReach(all, at) + window.cell * 0.71
+
   const n = nearest([ x, 0, z ], [ all[at], 0, all[at + 2], 0, all[at + 4], 0, all[at + 6], 0 ])
 
   return hypot(n[0] - x, n[2] - z) <= all[at + 3] * CONTACT_REACH + window.cell * 0.71
@@ -302,6 +398,44 @@ export function contactGlsl (slots: number, sun: boolean): string {
   uniform highp sampler2D uContactMap;
   uniform vec4 uContactRect;
 
+  // A block (\`blockShade\`, \`blockSun\`): a = centre and half height, b = half width, half depth, yaw, −density.
+  vec2 scapeBlock (vec3 p, vec3 n, vec3 toSun, vec4 a, vec4 b) {
+    float c   = cos(b.z);
+    float s   = sin(b.z);
+    vec3 o    = vec3(c * (p.x - a.x) - s * (p.z - a.z), p.y - a.y, s * (p.x - a.x) + c * (p.z - a.z));
+    vec2 near = clamp(o.xz, -b.xy, b.xy) - o.xz;
+    float x   = length(near);
+    float h   = a.w - o.y;
+    vec2 kept = vec2(1.0);
+
+    if (x <= 0.0)
+      return kept;
+
+    if (h > 0.0) {
+      vec3 e      = vec3(c * near.x + s * near.y, h * 0.5, -s * near.x + c * near.y);
+      float wide  = min(1.0, atan(max(b.x, b.y) / x) * ${(2 / Math.PI * 1.4).toFixed(4)});
+      kept.x      = 1.0 + ${BLOCK_DEPTH.toFixed(2)} * b.w * clamp(dot(n, normalize(e)), 0.0, 1.0) * wide * (1.0 - x * inversesqrt(x * x + h * h));
+    }
+    ${sun
+      ? `vec3 d    = vec3(c * toSun.x - s * toSun.z, toSun.y, s * toSun.x + c * toSun.z);
+    vec3 ext  = vec3(b.x, a.w, b.y);
+    float soft = 0.1 + ${CONTACT_PENUMBRA.toFixed(2)} * max(0.0, -dot(o, d));
+    vec3 inv  = 1.0 / mix(d, vec3(1e-6), lessThan(abs(d), vec3(1e-6)));
+    vec3 t0   = (-ext - soft * 0.5 - o) * inv;
+    vec3 t1   = (ext + soft * 0.5 - o) * inv;
+    vec3 lo   = min(t0, t1);
+    vec3 hi   = max(t0, t1);
+    float enter = max(max(max(lo.x, lo.y), lo.z), 0.0);
+    float exit  = min(min(hi.x, hi.y), hi.z);
+    if (exit > enter) {
+      vec3 q      = abs(o + d * (enter + exit) * 0.5) - ext;
+      float depth = length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+      kept.y      = 1.0 + b.w * smoothstep(0.0, 1.0, 0.5 - depth / soft);
+    }`
+      : ''}
+    return kept;
+  }
+
   vec2 scapeContact (vec3 p, vec3 n, vec3 toSun) {
     vec2 seen = vec2(1.0);
     vec2 cell = floor((p.xz - uContactRect.xy) * uContactRect.z);
@@ -314,6 +448,11 @@ export function contactGlsl (slots: number, sun: boolean): string {
       vec4 a   = texelFetch(uContactMap, ivec2(col, int(cell.y)), 0);
       if (a.w <= 0.0) break;
       vec4 b   = texelFetch(uContactMap, ivec2(col + 1, int(cell.y)), 0);
+
+      if (b.w < 0.0) {
+        seen *= scapeBlock(p, n, toSun, a, b);
+        continue;
+      }
 
       vec3 v   = b.xyz - a.xyz;
       vec3 w   = p - a.xyz;
