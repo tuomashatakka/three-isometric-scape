@@ -1,6 +1,7 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import type { IUniform, OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
+import { henyeyGreenstein } from './phase.ts'
 import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
 import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
@@ -59,11 +60,6 @@ export const LEE_KEY = 0.14
  */
 export const LINING_G    = 0.75
 export const LINING_GAIN = 0.12
-
-/** Henyey–Greenstein's phase over 4π, for the cosine between the eye's ray and the sun. 1 is isotropic. */
-export function henyeyGreenstein (cosine: number, g: number): number {
-  return (1 - g * g) / (1 + g * g - 2 * g * cosine) ** 1.5
-}
 
 export interface DeckLight {
   lit:    [number, number, number]

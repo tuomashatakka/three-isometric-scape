@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
-import { CLOUD_ALBEDO, DECK_ALPHA, DECK_EDGE, DECK_SOLID, deckAlpha, deckBody, deckLift, deckLight, henyeyGreenstein, topLight } from './clouds.ts'
+import { CLOUD_ALBEDO, DECK_ALPHA, DECK_EDGE, DECK_SOLID, deckAlpha, deckBody, deckLift, deckLight, topLight } from './clouds.ts'
+import { henyeyGreenstein } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
 
