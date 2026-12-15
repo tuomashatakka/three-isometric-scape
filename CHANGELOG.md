@@ -2,6 +2,14 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the air knows where the sun is — the haze leans by a measured phase, and the deck and the air share one
+
+the air's colour (the fog every program mixes in, and the sky's lower band) leaned toward the sun or the dome by a hand envelope keyed on the camera's *heading* against the sun's bearing — `SUN_SCATTER` 0.12 toward, `AWAY_SCATTER` 0.06 away. it never knew how high the sun stood, so a noon frame facing the sun took the same warm cast as a sunset.
+
+- **a measured phase** ([`phase.ts`](src/scene/phase.ts)): the air's phase is Rayleigh's molecules mixed with a maritime haze's Henyey–Greenstein lobe (`HAZE_G` 0.72) by the haze share, read at the true 3d cosine between the eye's ray (which looks down at the isometric pitch) and the sun. `airGlow` leans the air toward the sun's colour by `AIR_SUN_SHARE` of the phase above isotropic and toward the dome's below it, bounded by `AIR_GLOW_LIMIT`, and a sun under the horizon lights no air. a low sun ahead turns the haze gold, a high sun leaves it blue whichever way the camera faces
+- **refactor:** one phase module for every scattering medium — `henyeyGreenstein` moved out of `clouds.ts` (the deck's silver lining is the same physics at `LINING_G`), the two envelope constants and the flat heading vectors are gone from `atmosphere.ts`
+- **cost:** none on any tier — one cpu dot product a frame on the fog colour every program already reads. phone `default` 127 draws / 0.66 M triangles and `near` 85 / 0.95 M, unchanged. a 60 m frame at 07:12 moved by 3–9 levels of 255 in its mean depending on the heading (facing the sun cooler and darker at a high sun, the low-sun frames warmer)
+
 ## the houses cast — every building is a block to the contact shade, seated and throwing a soft sun shadow on the phone
 
 the capsule casters gave every fence and dyke a seat and a shadow, but a building was still either out of range (a bounding ball past 2.6 m) or, through `standCasting`, a capsule four metres fat that shaded nothing within two metres of its own wall. the largest solids in the `near` frame stood on the phone's yard on the bake's 1.5 m march alone.

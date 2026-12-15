@@ -19,6 +19,7 @@ import { defineModule } from 'threejs-scene'
 import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
 import { skyCover } from './cloud-shadow.ts'
+import { airGlow } from './phase.ts'
 import { airHaze, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
@@ -86,15 +87,6 @@ const SKY_STEPS    = 64
 
 /** Canopy clearance over the terrain's own relief, in metres. */
 const CANOPY = 7
-// Heading-driven scattering, kept deliberately slight. The horizon colour it
-// produces is both the fog colour and the sky's lower band, so every hazy thing
-// in the frame — the mist sheets included, they are fogged like anything else —
-// brightens together when the view swings toward the sun. At the old strength
-// that read as the weather changing while you orbited: the same island was a
-// washed-out miniature facing one way and a dark moody one facing the other.
-// Direction should tint the light, not re-expose the shot.
-const SUN_SCATTER  = 0.12
-const AWAY_SCATTER = 0.06
 
 const corner   = new Vector3()
 const ground   = [ new Vector3(), new Vector3(), new Vector3(), new Vector3() ]
@@ -104,8 +96,7 @@ const forward  = new Vector3()
 const lightX   = new Vector3()
 const lightY   = new Vector3()
 const lightZ   = new Vector3()
-const viewFlat = new Vector3()
-const sunFlat  = new Vector3()
+const eyeRay   = new Vector3()
 const focus    = new Vector3()
 const WORLD_UP = new Vector3(0, 1, 0)
 const FALLBACK = new Vector3(0, 0, 1)
@@ -386,20 +377,21 @@ export function createAtmosphereLayer ({
 
   function scatter (): void {
     horizon.copy(sky.horizon)
-    sunFlat.copy(direction).setY(0)
-    viewFlat.setFromMatrixColumn(camera.matrixWorld, 2)
-      .negate()
-      .setY(0)
+    // The air's light leans by its phase (`phase.ts`): toward the sun's colour
+    // when the eye's ray runs near the beam through a haze, toward the dome's
+    // when the sun is high or behind. One colour, so the fog, the sky's lower
+    // band and everything hazed in the frame lean together.
+    eyeRay.setFromMatrixColumn(camera.matrixWorld, 2).negate()
+      .normalize()
 
-    if (sunFlat.lengthSq() > 1e-6 && viewFlat.lengthSq() > 1e-6) {
-      const facing = viewFlat.normalize().dot(sunFlat.normalize())
-      const toward = Math.max(0, facing) ** 2
-      const away   = Math.max(0, -facing)
-      const amount = Math.min(1, airHaze(config().atmosphere.fogDensity, mist) * 1.4)
+    const haze  = Math.min(1, airHaze(config().atmosphere.fogDensity, mist) * 1.4)
+    const reach = Math.max(1e-6, direction.length())
+    const glow  = airGlow(eyeRay.dot(direction) / reach, haze, direction.y / reach)
 
-      horizon.lerp(sky.sun, toward * SUN_SCATTER * amount)
-      horizon.lerp(sky.skyTop, away * AWAY_SCATTER * amount)
-    }
+    if (glow > 0)
+      horizon.lerp(sky.sun, glow)
+    else
+      horizon.lerp(sky.skyTop, -glow)
 
     fog.color.copy(horizon)
 
