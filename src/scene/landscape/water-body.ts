@@ -67,7 +67,7 @@ export const WATER_BODY_GLSL = /* glsl */`
   uniform vec3 uDeep;
   uniform vec3 uSeabed;
 
-  vec3 scapeWaterBody (float depth) {
-    return mix(uDeep, uSeabed * ${BED_WET.toFixed(2)}, exp(-${ABSORPTION_GLSL} * clamp(depth, 0.0, 1.0)));
+  vec3 scapeWaterBody (float depth, vec3 floorTone) {
+    return mix(uDeep, uSeabed * floorTone * ${BED_WET.toFixed(2)}, exp(-${ABSORPTION_GLSL} * clamp(depth, 0.0, 1.0)));
   }
 `

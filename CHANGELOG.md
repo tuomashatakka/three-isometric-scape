@@ -2,6 +2,16 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the shallows have a floor — a rippled, weed-bedded bed seen through one lens, and the sun's net is cellular, not a tiled lattice
+
+every bank in the scape was a plate: the bed was one colour (the strand's sand, wetted) under the water column, and the caustic on it was the zero set of three summed sines — one ellipse repeated in rows. at a mid zoom under any sun it tiled the whole sound round the home island; at a close one it lay over every pond and bank like a decal.
+
+- **the floor** ([`water-floor.ts`](src/scene/landscape/water-floor.ts), replacing `water-caustics.ts`): wave-formed sand ripples whose crests lie along the shore (across the shore mask's seaward bearing), kelp and wrack in the deeper drifts at two scales (12–45 m beds that read from the air, metre drifts that read up close, each hiding into its mean by `fwidth` before it aliases), shingle at the lip
+- **one lens** (`floorLens`): the surface's slow warp bends the view of the bed by the depth and bends the net with it, on the `wind.travel` phase — the filament and the ripple it lies on swim together
+- **a cellular net**: jittered voronoi `F2 − F1`, two octaves, multiplying the bed's light (mean near one) instead of adding the sun's colour on top — so the shallows no longer brighten as a whole, and the net takes the water's turquoise as it goes down
+- **refactor:** `water.causticDepth` and `water.causticScale` are retired — the reach is the water's own absorption (`CAUSTIC_REACH` = ln 10 / 2k_green, 2.74 m against the authored 2.8) and the cell is a constant of the short wind waves; two uniforms and the uniform writes gone, `scapeWaterBody` takes the floor's tone; the studio skill gained the link-failure trap (`patch` is reserved in GLSL ES 3.0)
+- **cost:** no draw, no texture, no tap on any tier; up to 18 hash evaluations a pixel on shallow water inside the reach only, early-out on the strength, the depth and the footprint. phone `default` 127 draws / 0.66 M and `dry` 90 / 0.96 M, unchanged. `scape:diff` vs main: `dry` changed 0.52 % (the pond), the tour's other wide frames `same`; a 70 m noon frame over the home island loses the lattice across the whole sound
+
 ## the air is lit by the sun it scatters — the haze's brightness follows the phase, weighted by the beam's measured share
 
 the previous run leaned the air's *colour* by a measured phase, but weighted the phase by a hand-picked `AIR_SUN_SHARE` 0.22 times the haze — so weak that the lean barely moved a frame, and the air's *brightness* ignored the angle entirely. an isometric eye looks down at 35°, so at most hours the air it sees is side-lit, where every phase is at its least; it printed as bright as the horizon.

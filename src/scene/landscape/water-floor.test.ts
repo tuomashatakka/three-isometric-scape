@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
-import { causticStrength } from './water-caustics.ts'
+import { CAUSTIC_CELL, CAUSTIC_REACH, WATER_FLOOR_GLSL, causticStrength } from './water-floor.ts'
+import { bedTransmission } from './water-body.ts'
+import { MAX_DEPTH } from './shore-mask.ts'
 import { sunHeight } from '../daylight.ts'
 
 
@@ -86,5 +88,19 @@ describe('the light that reaches the bottom', () => {
     const again = causticStrength(caustics, height(NOON, AUTUMN), 0.3)
 
     expect(once).toBe(again)
+  })
+
+  test('the net reaches as far as the water lets the sun back out, and no further', () => {
+    // The reach is where the bed's green, down and back, is down to a tenth —
+    // the same column that tints the shelf, not a second authored depth.
+    expect(bedTransmission(CAUSTIC_REACH / MAX_DEPTH)[1]).toBeCloseTo(0.1, 6)
+    expect(CAUSTIC_REACH).toBeGreaterThan(2.4)
+    expect(CAUSTIC_REACH).toBeLessThan(MAX_DEPTH)
+  })
+
+  test('the net is cellular, not a sum of sines: no periodic lattice to tile', () => {
+    expect(WATER_FLOOR_GLSL).toContain('sqrt(f2) - sqrt(f1)')
+    expect(WATER_FLOOR_GLSL).not.toContain('causticSheet')
+    expect(CAUSTIC_CELL).toBeGreaterThan(0.5)
   })
 })

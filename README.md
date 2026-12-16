@@ -402,7 +402,7 @@ src/
     │   ├── swell.ts              the shape of the sea: its dispersion, the fan the wind turns it by, and what a bank does to it
     │   ├── swash.ts              the band the sea wets: hunt's run-up on the ground's own gradient, and the survey of it
     │   ├── water-body.ts          the water's own colour: the bed through beer–lambert absorption, against the deep
-    │   ├── water-caustics.ts      the sun's net on the bottom of the shallows
+    │   ├── water-floor.ts         the floor of the shallows: the bed, the lens and the sun's net
     │   ├── water-gleam.ts         the light that never got in: the sky along the reflected ray and the clouds it meets, the moon's track, the fire in torn water
     │   ├── water-caps.ts          the white the open sound puts on when it blows, and the lee that is spared it
     │   ├── water-slick.ts         the wind's texture on the sea: rough rows down the wind, glass in the lee
@@ -2119,25 +2119,15 @@ the test that states this is worth reading for one detail: **it walks the mask b
 
 six poses, and every one of them aimed at the middle of the home island: `near` at ten metres is standing in the farmyard, `default` and `far` take in the whole archipelago at better than half a metre to the pixel. a change that repaints every shore in the scape reads as `same` at all six — not because it is invisible, but because the instrument is not pointed at it. `--poses coast` is the fix, and it is the same fix `beacon` was: four frames on a shoreline, one of them the *identical* frame with the wind turned right around, so the exposure claim is a picture rather than an assertion.
 
-## the light that reaches the bottom
+## the floor of the shallows
 
-the shallows in this scape were a colour. the depth tint mixed `shallowWater` toward `deepWater` off the baked bathymetry, the foam trim drew a line at the waterline and the surf broke on the shelf — and between those two the water was a flat wash, at every hour and in every bay. which is the one thing shallow water on a sunny day never looks like.
+the shallows were a plate: the bed was one colour (the strand's sand, wetted) under a measured column of water, and the only thing on it was a caustic drawn as the zero set of three summed sines — one ellipse repeated in rows, a tiled lattice laid over every bank at a close zoom. real shallow water off a northern coast is a window onto a floor. [`landscape/water-floor.ts`](src/scene/landscape/water-floor.ts) is that floor, and it replaces the plate wherever the body is drawn, on every tier.
 
-**a wave is a lens.** every crest gathers the light falling on it and every trough spreads it, so what arrives at the seabed is not even — it is a moving mesh of bright filaments with dim cells between them. that is what separates water you can see the bottom of from water that is merely a paler blue, and [`landscape/water-caustics.ts`](src/scene/landscape/water-caustics.ts) is the whole of it: a shader chunk, one line of injection, a rate, and one pure function.
-
-the net is the zero set of three sines, ridged and raised to a power — one minus the absolute sum peaks where the three cancel, which is a set of curved filaments rather than a grid, and the exponent is what thins them until they read as focused light instead of as a plaid. two sheets at incommensurate scales, drifting in opposite directions, so the pattern never resolves into the one repeating cell a single sheet would.
-
-three things decide where it is drawn, and each is a different fact:
-
-- **the depth**, out to `water.causticDepth` — *metres*, and they stay metres, for the reason the surf's band is: light is absorbed at a rate set by the water rather than by how wide the world is. what it scales with is the ground, so a shelving bay carries the net a long way out and a granite face carries it a metre, and neither was authored per island.
-- **the sun**, and this is the part that is not a knob. `causticStrength` scales the whole effect by the *sine of the sun's elevation*, taken from `sunHeight` — the same solved arc the daylight rig runs on, not the lighting direction, which is deliberately held above the horizon so the key light never lights the terrain from underneath. a low sun refracts into a smear rather than a focus and a sun under the horizon has nothing to focus, so midwinter at 68°N gets none of this and midnight gets none of it, with no seasonal knob having been written for either.
-- **the pixel.** a cell is 2.6 m across, which is fifty pixels at the coastal poses and less than one at the full zoom-out — and a procedural net has no mipmap to fall back on, so under a pixel a cell it is not detail, it is moiré marching across the whole sea. `scapeCaustics` measures its own footprint with `fwidth` and **hides** rather than shrinking. the cell stays 2.6 m at every zoom; what changes is whether the frame can hold it.
-
-**the phase rides `wind.travel`, not `elapsed`.** the swell's own `uWaveTime` is raw seconds and cannot be stopped, so a net carried on it would be somewhere else in every frame of every capture taken after it landed. `wind.travel` is the scape's one integrated distance — the same one the ripple map scrolls on and the surf marches in on — and it dies with either `wind.speed` or `wind.strength`, both of which `STILL` already names. there was nothing to add to it.
-
-**it goes in under the foam and under the ice.** broken water is air in water and you cannot see the bottom through it; a frozen bay is the sea under a lid. mixing the white over the top afterwards takes the net away exactly where those two are, for no arithmetic of its own. it is *added* rather than mixed, in the sun's own colour, because this is light arriving rather than a property of the surface — and `diffuseColor` is still shaded afterwards, so a cloud shadow puts the net out, which is what a shadow on water actually does.
-
-**every tier gets it, and it is not a `quality` field.** six sines, two powers, a `fwidth` and three smoothsteps on the depth the lake had already fetched: no draw, no texture, no tap, and an early-out on the strength for the tiers and the hours that have none. there is no cheap version to fall back to and no expensive version to protect a phone from, so a boolean beside a strength that already reaches zero would be the `enabled` flag this scape does not have.
+- **one lens, three readers.** the surface's slow warp (`floorLens`, on the `wind.travel` phase) bends the view of the bed by the depth, bends the net, and is what moves the net — so a filament and the ripple it lies on swim together, the tell of a bottom seen *through* water rather than painted under it.
+- **the net is cellular, not periodic.** a voronoi of jittered points, one a lattice cell, each orbiting by its own hash; the light is the edge between two cells (`F2 − F1`), where neighbouring lenses cross. two octaves, the finer hiding first as the frame widens, both hiding by `fwidth` before a cell falls under a few pixels. **a lens moves light, it does not make it:** the net multiplies the bed's light (bright filaments, dim cells, a mean near one) instead of adding the sun's colour on top, so the shallows do not brighten as a whole and the net takes the water's own turquoise as it goes down.
+- **the bed is the place's.** wave-formed sand ripples (`SAND_RIPPLE` 0.72 m) lie along the shore — their crests across the seaward bearing the shore mask already carries — wandering with a smooth drift field; wrack and cobble take the deeper drifts; shingle lies at the lip. all of it keyed on the depth and bearing the lake already fetched: no texture, no tap.
+- **the reach is the water's.** `CAUSTIC_REACH` is where the sun's green, down to the bed and back, is down to a tenth — `ln 10 / 2k` off the same `WATER_ABSORPTION` that tints the shelf (2.74 m; the authored `water.causticDepth` was 2.8). the cell (`CAUSTIC_CELL` 1.9 m) is the length of the short wind waves that focus it. both config leaves are retired; `water.caustics` is the one switch.
+- **the sun** still decides the strength: `causticStrength` scales the net by the sine of the sun's solved elevation (none under a midwinter or midnight sun at 68°N) and dims it under rain. the ice and the white water still cover the floor afterwards, which is what they do to one.
 
 ### and no pose in the scape was pointed at the water
 
@@ -2546,7 +2536,7 @@ that second line is the tour's `winter` frame, and it is why that pose did **not
 
 ## the two ways a dark sea shows itself
 
-the archipelago is nineteen per cent land, so the largest thing in any night frame this scape takes is the sound — and until this run all of it was one flat dark tint. **it has two ways of not being that now, and they are each other's complement: a gleam laid across the water by whichever body the key light is coming from, and a cold green fire in the water that has been torn.** [`landscape/water-gleam.ts`](src/scene/landscape/water-gleam.ts) is both of them, and it is `water-caustics.ts`'s exact complement — the caustics are the light that goes *through* the surface, and everything here is the light that never got in.
+the archipelago is nineteen per cent land, so the largest thing in any night frame this scape takes is the sound — and until this run all of it was one flat dark tint. **it has two ways of not being that now, and they are each other's complement: a gleam laid across the water by whichever body the key light is coming from, and a cold green fire in the water that has been torn.** [`landscape/water-gleam.ts`](src/scene/landscape/water-gleam.ts) is both of them, and it is `water-floor.ts`'s exact complement — the caustics are the light that goes *through* the surface, and everything here is the light that never got in.
 
 **the track needed one term, and the term was the whole bug.** the specular lobe has always been aimed at `DaylightState.direction`, which since the moonlight run is whichever body `keyPlace` put the key light on — so a risen moon already had a path on the water pointed at it. the factor in front of that lobe was `uDay`, which is zero the moment the sun is down. a sun and a moon subtend the same half-degree, so nothing about the *lobe* wanted changing; `uTrack` is what replaced the gate, and `trackAmount` is the whole of it: `day + moon × water.moonTrack`, where `moon` is the light the moon is actually putting on the coast. every way that can be zero is a fact about the sky — the moon under the sea, a new moon, `daylight.moonStrength` at zero — and at every daylight hour `moon` is zero by construction, which is why the four lit poses of the tour are unchanged **to the bit**.
 
@@ -3227,7 +3217,7 @@ the **swell itself**, through `scapeShelterCalm` on the shoal gain — in the ve
 
 the **bake is 36 ms** — 16 rays × 128² texels, walked one texel at a time out to the shorter reach and two past it — against the ~11 s the composite survey already costs. no draw call, no triangle, no new varying, and nothing a tier gate takes away: `quality.shelterMask` moves the resolution between 96 and 160 and every tier draws the system.
 
-`water.ts` went past the enforced 666-line ceiling on this, so the boat wake's chunk moved out whole and unchanged into [`water-wake.ts`](src/scene/landscape/water-wake.ts) — the split the house rules ask for, at the seam `water-caps.ts`, `water-caustics.ts`, `water-gleam.ts` and `roost.ts` already mark out.
+`water.ts` went past the enforced 666-line ceiling on this, so the boat wake's chunk moved out whole and unchanged into [`water-wake.ts`](src/scene/landscape/water-wake.ts) — the split the house rules ask for, at the seam `water-caps.ts`, `water-floor.ts`, `water-gleam.ts` and `roost.ts` already mark out.
 
 ### `--poses lee`, the twenty-eighth set, and why the tour cannot see any of it
 

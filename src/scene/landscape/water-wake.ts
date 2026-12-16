@@ -2,7 +2,7 @@
  * The water a hull leaves behind it.
  *
  * Its own file rather than a tenth chunk of `water.ts`, for the reason
- * `water-caps.ts`, `water-caustics.ts`, `water-gleam.ts`, `roost.ts` and
+ * `water-caps.ts`, `water-floor.ts`, `water-gleam.ts`, `roost.ts` and
  * `shelter.ts` are their own files: this is a complete idea — one shader
  * function, three emitters and no texture read at all — and the lake is already
  * carrying the swell, the freeze, the surf, the caps, the race, the lee, the

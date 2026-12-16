@@ -9,7 +9,7 @@ import { bakeDepthGrid } from './shore-mask.ts'
  * The water the land keeps the weather off.
  *
  * Its own file rather than a ninth chunk of `water.ts`, for the reason
- * `water-caps.ts`, `water-caustics.ts` and `roost.ts` are their own files: this
+ * `water-caps.ts`, `water-floor.ts` and `roost.ts` are their own files: this
  * is a complete idea — one search over a depth grid, one small map, one pure
  * reconstruction and one shader chunk — and the lake is already carrying the
  * swell, the freeze, the surf, the caps, the race, the wakes, the net and the

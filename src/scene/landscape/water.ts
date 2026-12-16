@@ -37,10 +37,10 @@ import { SWELL_TILT_GLSL, WATER_SWELL_FACES_GLSL, WATER_SWELL_GLSL, breakerDepth
 import { BOAT_WAKE_GLSL } from './water-wake.ts'
 import {
   CAUSTIC_RATE,
-  WATER_CAUSTIC_FRAGMENT,
-  WATER_CAUSTIC_GLSL,
+  WATER_FLOOR_FRAGMENT,
+  WATER_FLOOR_GLSL,
   causticStrength,
-} from './water-caustics.ts'
+} from './water-floor.ts'
 import { THREE_F0, WATER_BODY_GLSL, WATER_F0 } from './water-body.ts'
 import { EYE_GLSL, eyeLights, repeatKeepGlsl } from '../frame.ts'
 import {
@@ -341,7 +341,7 @@ ${UNTILE_GLSL}
   uniform vec3 uSunDir;
 
   // The light the sun is putting on the water, which is what the net on the
-  // bottom is drawn in — see \`water-caustics.ts\`.
+  // bottom is drawn in — see \`water-floor.ts\`.
   uniform vec3 uSunColor;
 
   // The face of whatever is at the far end of the specular lobe, and
@@ -368,7 +368,7 @@ ${WATER_ICE_GLSL}
 ${WATER_SURF_GLSL}
 ${WATER_CAPS_GLSL}
 ${WATER_ROOST_GLSL}
-${WATER_CAUSTIC_GLSL}
+${WATER_FLOOR_GLSL}
 ${WATER_BODY_GLSL}
 ${BOAT_WAKE_GLSL}
 `
@@ -489,11 +489,9 @@ function waterColorFragment (full: boolean): string {
   float caps     = scapeCaps(vWaterGround, shelter, openWater) * (1.0 - iceCover);
   float roost    = scapeRoost(vWaterGround, shore, waterDepth) * (1.0 - iceCover);
 
-  // The body: the bed seen through the water, against what deep water sends
-  // back. See water-body.ts.
-  diffuseColor.rgb = scapeWaterBody(waterDepth);
-
-${WATER_CAUSTIC_FRAGMENT}
+  // The body: the floor — bent, toned and laced with light — seen through the
+  // water, against what deep water sends back. See water-floor.ts.
+${WATER_FLOOR_FRAGMENT}
 ${full ? WATER_TRIM_FRAGMENT : ''}
   // The race *adds* where the others take a maximum, and that is the physics.
   // The trim, the breakers and the caps are three readings of one thing — a
@@ -846,13 +844,9 @@ export function createWater (
     // channel is in, converted here for the reason `uSurfDepth` is.
     uTide: { value: 0 },
 
-    // Metres in, radians of the net out. `causticScale` is the distance between
-    // cells, and one cell is one period of the sheet's first sine — so the
-    // conversion is a whole turn per cell, and it happens here rather than in
-    // the shader for the reason `uSurfDepth`'s does.
+    // The net's strength and phase; its reach and cell are the water's own
+    // (water-floor.ts), compiled in.
     uCaustics:     { value: 0 },
-    uCausticDepth: { value: config().water.causticDepth / MAX_DEPTH },
-    uCausticCells: { value: Math.PI * 2 / config().water.causticScale },
     uCausticPhase: { value: 0 },
     ...shadow.uniforms,
   }
@@ -1042,8 +1036,6 @@ export function createWater (
       // lights the terrain from underneath, which makes it exactly the wrong
       // thing to ask how high the sun is. `sunHeight` is the arc itself.
       uniforms.uCausticPhase.value = wind.travel * CAUSTIC_RATE
-      uniforms.uCausticDepth.value = config().water.causticDepth / MAX_DEPTH
-      uniforms.uCausticCells.value = Math.PI * 2 / Math.max(0.05, config().water.causticScale)
       uniforms.uCaustics.value     = causticStrength(
         config().water.caustics,
         sunHeight(
