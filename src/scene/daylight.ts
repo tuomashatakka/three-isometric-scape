@@ -52,6 +52,15 @@ export interface DaylightState {
    * it and no dark either.
    */
   dark: number
+
+  /**
+   * How bright the air stands against an isotropic sky this frame, as a
+   * factor (`airLift` in phase.ts): above 1 with a hazy eye into a low sun,
+   * under 1 with the sun behind. Written by the atmosphere once a frame, read
+   * by everything else that is lit air (the shafts), so the beams and the
+   * haze around them brighten together.
+   */
+  airLift: number
 }
 
 export interface Daylight {
@@ -452,6 +461,7 @@ export function createDaylight (config: LiveConfig): Daylight {
     day:          1,
     moon:         0,
     dark:         0,
+    airLift:      1,
   }
 
   // The three sky places the crossfade walks between. `sample` is called twice a
