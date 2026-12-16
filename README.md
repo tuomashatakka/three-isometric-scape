@@ -228,7 +228,7 @@ src/
     ├── camera-controls.ts          pointer, touch, keyboard, focus, orbit
     ├── camera-follow.ts            riding a moving fleet instance instead of the map
     ├── beacon.ts                   the coastal light: the lamp, and the beams it sweeps
-    ├── phase.ts                    how air, haze and cloud scatter by angle: rayleigh, henyey–greenstein, and the air's lean toward the sun
+    ├── phase.ts                    how air, haze and cloud scatter by angle: rayleigh, henyey–greenstein, the beam's measured share of the air's light, and the air's lean and lift toward the sun
     ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief lit by the scene's unveiled sun and sky, opaque cores, a silver lining
     ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
     ├── contact.ts                  contact shade: every caster (a ball, a fence span, a dyke course) binned round the frame — its shade, its shadow on the phone, the seat

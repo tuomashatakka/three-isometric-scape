@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the air is lit by the sun it scatters — the haze's brightness follows the phase, weighted by the beam's measured share
+
+the previous run leaned the air's *colour* by a measured phase, but weighted the phase by a hand-picked `AIR_SUN_SHARE` 0.22 times the haze — so weak that the lean barely moved a frame, and the air's *brightness* ignored the angle entirely. an isometric eye looks down at 35°, so at most hours the air it sees is side-lit, where every phase is at its least; it printed as bright as the horizon.
+
+- **the beam's share, measured** ([`phase.ts`](src/scene/phase.ts)): `airBeamShare` — a parcel of air sees the sky from every side and the beam from one, so the beam is 1 / (1 + 2C) of its light, `C` ASHRAE's clear-sky diffuse factor recovered from the rig's `skyBeamShare` (four fifths under a clear sky, two fifths under a full deck), times the key's unveiled share (`1 - frontVeil`): a shut front scatters the beam evenly and the air under it has no bearing to lean toward
+- **the air's brightness** (`airLift`): the beam's share of the air's light goes as the phase, the dome's does not — a haze into a low sun is bright and washed, the same haze across or behind the sun darker and clearer (bounded by `AIR_LIFT_LIMIT`). written once a frame to `DaylightState.airLift`, so the fog colour, the sky's lower band and the **sun shafts** brighten and dim together
+- **refactor:** the hand `AIR_SUN_SHARE` is gone — the lean and the lift share one measured weight; a new `air` pose set (`scripts/scape-poses-sky.ts`) frames a dry 05:00 haze at four headings
+- **cost:** none on any tier — two cpu scalars a frame on uniforms every program already reads. phone `default` 127 draws / 0.66 M, `near` 85 / 0.95 M, `far` 100 / 1.01 M, unchanged; desktop `default` 144 / 1.42 M, runs clean. tour means (of 255, rgb): `default` 117/125/127 → 115/122/124, `far` 109/119/125 → 106/115/120, `noon` 105/118/122 → 103/115/119; `near` and `dry` (thin air at 10–16 m) within half a level. the `air` set's headings now span 8 levels of mean (90° against 270°); before, 0° and 180° differed by under one
+
 ## the air knows where the sun is — the haze leans by a measured phase, and the deck and the air share one
 
 the air's colour (the fog every program mixes in, and the sky's lower band) leaned toward the sun or the dome by a hand envelope keyed on the camera's *heading* against the sun's bearing — `SUN_SCATTER` 0.12 toward, `AWAY_SCATTER` 0.06 away. it never knew how high the sun stood, so a noon frame facing the sun took the same warm cast as a sunset.

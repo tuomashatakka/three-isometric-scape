@@ -19,7 +19,7 @@ import { defineModule } from 'threejs-scene'
 import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
 import { skyCover } from './cloud-shadow.ts'
-import { airGlow } from './phase.ts'
+import { airBeamShare, airGlow, airLift } from './phase.ts'
 import { airHaze, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
@@ -384,14 +384,23 @@ export function createAtmosphereLayer ({
     eyeRay.setFromMatrixColumn(camera.matrixWorld, 2).negate()
       .normalize()
 
-    const haze  = Math.min(1, airHaze(config().atmosphere.fogDensity, mist) * 1.4)
-    const reach = Math.max(1e-6, direction.length())
-    const glow  = airGlow(eyeRay.dot(direction) / reach, haze, direction.y / reach)
+    // Its amount leans by the same phase (`airLift`): a haze into a low sun
+    // is bright, the same haze with the sun behind is dark and clear. Both go
+    // with the key's unveiled share — a shut front scatters the beam evenly,
+    // so the air under it has no bearing to lean toward and is the cloud's grey.
+    const haze   = Math.min(1, airHaze(config().atmosphere.fogDensity, mist) * 1.4)
+    const reach  = Math.max(1e-6, direction.length())
+    const cosine = eyeRay.dot(direction) / reach
+    const beam   = airBeamShare(skyCover(config().atmosphere.cloudCover, config().weather.rain), 1 - veil)
+    const glow   = airGlow(cosine, haze, direction.y / reach, beam)
 
     if (glow > 0)
       horizon.lerp(sky.sun, glow)
     else
       horizon.lerp(sky.skyTop, -glow)
+
+    sky.airLift = airLift(cosine, haze, direction.y / reach, beam)
+    horizon.multiplyScalar(sky.airLift)
 
     fog.color.copy(horizon)
 

@@ -117,6 +117,20 @@ export const SKY_TOURS: Record<string, Pose[]> = {
     { name: 'shafts-overcast', zoom: 200, set: [ 'atmosphere.cloudCover=1' ]},
   ],
 
+  /**
+   * The air's phase (`airLift` in phase.ts): a dry morning with the sun low,
+   * framed into it and away from it. The same haze prints bright and washed
+   * one way and dark and clear the other; under the opening front the two
+   * frames match, because the veil takes the beam's bearing away.
+   */
+  air: [ 0, 90, 180, 270 ].map(rot => ({
+    name: `air-${rot}`,
+    rot,
+    zoom: 200,
+    time: 0.2,
+    set:  [ 'weather.time=0.62', 'weather.rain=0' ],
+  })),
+
   shade: [
     { name: 'shade', zoom: 520 },
     { name: 'shade-none', zoom: 520, set: [ 'atmosphere.cloudShadow=0' ]},
