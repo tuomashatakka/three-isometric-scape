@@ -2,7 +2,7 @@
  * The light the water gives back.
  *
  * Its own file rather than a seventh chunk of `water.ts`, for the reason
- * `water-caustics.ts` is its own file — and it is that file's exact complement.
+ * `water-floor.ts` is its own file — and it is that file's exact complement.
  * The caustics are the light that goes *through* the surface and lands on the
  * bottom; everything here is the light that never got in: the sky the sea
  * mirrors, the track whichever body is up lays across it, and the cold fire in

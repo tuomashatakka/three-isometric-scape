@@ -6,7 +6,7 @@ import type { ScapeConfig } from '../config.ts'
  * The white the open sea puts on when it blows.
  *
  * Its own file rather than a seventh chunk of `water.ts`, for the reason
- * `water-caustics.ts` and `water-gleam.ts` are their own files: this is a
+ * `water-floor.ts` and `water-gleam.ts` are their own files: this is a
  * complete idea — a shader chunk, two lines of injection, one pure curve and one
  * pure vector — and the lake is already carrying the swell, the freeze, the
  * surf, the wakes, the net and the reflection. `water.ts` keeps the uniforms,

@@ -17,7 +17,7 @@ import { FRAME_GLSL, repeatKeepGlsl } from '../frame.ts'
  * running the same way as a sea blowing from the north, and the foam on it was
  * the only thing that knew the difference.
  *
- * Its own file rather than another chunk of `water.ts` for `water-caustics.ts`'s
+ * Its own file rather than another chunk of `water.ts` for `water-floor.ts`'s
  * reason: this is a complete idea with a shader chunk, a dispersion relation,
  * a fan of trains and one pure function that says how much a bank lifts what
  * passes over it. `water.ts` keeps the uniforms, because the uniforms are the

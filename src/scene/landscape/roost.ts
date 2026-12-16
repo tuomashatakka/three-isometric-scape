@@ -7,7 +7,7 @@ import { hypot } from '../hypot.ts'
  * The water the narrows hurry.
  *
  * Its own file rather than an eighth chunk of `water.ts`, for the reason
- * `water-caps.ts` and `water-caustics.ts` are their own files: this is a
+ * `water-caps.ts` and `water-floor.ts` are their own files: this is a
  * complete idea — one search over the bathymetry, one spare channel of a mask
  * that was already being baked, one pure curve and one shader chunk — and the
  * lake is already carrying the swell, the freeze, the surf, the caps, the
