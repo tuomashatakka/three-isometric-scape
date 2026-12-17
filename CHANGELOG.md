@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the grass is a canopy — every leafy surface lit as a turbid layer with a hotspot, and the ground's detail climbs the banks
+
+every leafy surface — the turf that fills the close frames, the crowns, the reeds, the tufts — was a lambert plate: it went as the sun's cosine on the mean surface and looked the same from every side, and every turf bank steeper than 26° lost its grit, sward and hummocks to a gate and printed as a smooth smear of vertex colour between textured levels.
+
+- **the canopy** ([`props/canopy.ts`](src/scene/props/canopy.ts)): three's own `RE_Direct` lambert line goes through `scapeCanopyGain` in every scape program — Lommel–Seeliger single scattering (`μ0 / (μ0 + μ)`, lambert where sun and the isometric eye stand at the same height) times Hapke's shadow-hiding hotspot round the antisolar point — weighted by the albedo's greenness (the sward's `LEAF_KEY`) or 1 on foliage. every light (sun, moon, lamps), already shadowed, every tier
+- **the banks keep their detail** (`FLAT_GATE` in `props/material.ts`): full while the straight-down projection stretches the fall line under 1.8 (56°), gone past 4 (76°) — was 0.3–0.9, half the detail gone at 26°
+- **refactor:** `transmission.ts` folded into `canopy.ts` (one module for light in leaves); the panel's `effects` section (one row under a `device` heading) went into the optics drawer as *effects built* — two sections; a `canopy` pose set (`scripts/scape-poses-sky.ts`) frames the dry yard at three headings
+- **cost:** no draw, triangle, texture, uniform or varying; a dozen ALU per light per pixel on scape programs. phone `near` 85 draws / 0.95 M, `default` 127 / 0.66 M, `dry` 90 / 0.96 M, unchanged; desktop `near` 101 / 2.61 M, runs clean. phone tour vs main (pixels changed > 3 levels): `dry` 14.9 %, `near` 10.5 %, `default` 0.6 %, `noon` 0.7 %, `far`/`night`/`winter` < 0.5 %; `canopy-225` (down-sun) 27 % from the canopy alone
+
 ## what stands keeps a margin — a strip of rank grass at the foot of every fence, wall, stone and byre, off the contact shade's own slots
 
 a yard was one trodden sheet from wall to wall: every post in the `near` frame stood straight out of bare earth, and a turf bank met a dyke with the same grazed sward it had in the middle of the field. real crofts show the opposite first — hooves and wheels keep the middle bare and cannot reach the foot of anything, so a ragged green strip outlines every fence line, cairn and wall.

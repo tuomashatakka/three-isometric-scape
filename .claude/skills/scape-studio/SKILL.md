@@ -31,6 +31,7 @@ under `src/` reloads by itself.
 bun run studio shot --poses tour                       # default near far noon night winter
 bun run studio shot --poses near,noon                  # comma list: names out of the tour
 bun run studio shot --poses fog                        # the ground fog: dawn, noon, and mist off, at a zoom that resolves a strand
+bun run studio shot --poses canopy                     # the canopy's light: the dry yard down-sun, across and into the sun (hotspot vs flat)
 bun run studio shot --poses chapel                     # any named set in scripts/scape-poses*.ts (an unknown name shoots the default pose)
 bun run studio shot --zoom 12 --time 0.5 --set camera.focusX=-12 --set camera.focusZ=11 --name yard
 bun run studio shot --zoom 32 --time 0.32 --name mid             # the island ground at a width that resolves its banks — the tour's wide frames draw an island a few dozen pixels across

@@ -131,6 +131,19 @@ export const SKY_TOURS: Record<string, Pose[]> = {
     set:  [ 'weather.time=0.62', 'weather.rain=0' ],
   })),
 
+  /**
+   * The canopy's light (`canopy.ts`): the dry yard down-sun, across it and
+   * into it. Down-sun every blade hides its own shadow and the turf and the
+   * crowns brighten round the antisolar point; into the sun the same field is
+   * darker and flatter. A lambert ground printed the three alike.
+   */
+  canopy: [ 45, 135, 225 ].map(rot => ({
+    name: `canopy-${rot}`,
+    rot,
+    zoom: 16,
+    set:  [ 'weather.time=0.62', 'weather.rain=0' ],
+  })),
+
   shade: [
     { name: 'shade', zoom: 520 },
     { name: 'shade-none', zoom: 520, set: [ 'atmosphere.cloudShadow=0' ]},
