@@ -436,6 +436,37 @@ export function contactGlsl (slots: number, sun: boolean): string {
     return kept;
   }
 
+  // How far, metres on the level, the nearest caster's footprint stands from
+  // \`xz\` — the margin's field (\`props/margin.ts\`). 1e3 with no window.
+  float scapeNearest (vec2 xz) {
+    float nearest = 1e3;
+    vec2 cell     = floor((xz - uContactRect.xy) * uContactRect.z);
+
+    if (uContactRect.z <= 0.0 || any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(${CONTACT_CELLS}.0))))
+      return nearest;
+
+    for (int k = 0; k < ${count}; k++) {
+      int col  = (int(cell.x) * ${count} + k) * ${SLOT_TEXELS};
+      vec4 a   = texelFetch(uContactMap, ivec2(col, int(cell.y)), 0);
+      if (a.w <= 0.0) break;
+      vec4 b   = texelFetch(uContactMap, ivec2(col + 1, int(cell.y)), 0);
+
+      if (b.w < 0.0) {
+        float c = cos(b.z);
+        float s = sin(b.z);
+        vec2 o  = vec2(c * (xz.x - a.x) - s * (xz.y - a.z), s * (xz.x - a.x) + c * (xz.y - a.z));
+        nearest = min(nearest, length(max(abs(o) - b.xy, 0.0)));
+        continue;
+      }
+
+      vec2 v  = b.xz - a.xz;
+      vec2 w  = xz - a.xz;
+      vec2 d  = w - v * clamp(dot(w, v) / (dot(v, v) + 1e-6), 0.0, 1.0);
+      nearest = min(nearest, max(0.0, length(d) - a.w));
+    }
+    return nearest;
+  }
+
   vec2 scapeContact (vec3 p, vec3 n, vec3 toSun) {
     vec2 seen = vec2(1.0);
     vec2 cell = floor((p.xz - uContactRect.xy) * uContactRect.z);
