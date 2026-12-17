@@ -25,6 +25,7 @@ import { createTextureCatalogue } from '../textures/catalogue.ts'
 import type { TextureCatalogue } from '../textures/catalogue.ts'
 import { GROUND_NORMAL_GAIN } from '../textures/normals.ts'
 import { GRAVEL_FRAGMENT, GRAVEL_PARS_FRAGMENT } from './gravel.ts'
+import { MARGIN_FRAGMENT } from './margin.ts'
 import { SWARD_FRAGMENT, SWARD_PARS_FRAGMENT } from './sward.ts'
 import { LOOSE_NORMAL_VERTEX, LOOSE_PARS_VERTEX, LOOSE_VERTEX } from './loose.ts'
 import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT, HUMMOCK_SNOW } from './hummock.ts'
@@ -530,6 +531,7 @@ ${GRAIN_FRAGMENT}
 ${heathFragment('uDetailMap')}
 ${SOIL_NORMAL_FRAGMENT}
 ${HUMMOCK_FRAGMENT}
+${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
 ${SWARD_FRAGMENT}
 ${propGrainFragment(false)}
@@ -575,6 +577,7 @@ ${heathFragment('uWearMap')}
   // there is nothing there to catch the light on.
 ${SOIL_NORMAL_FRAGMENT}
 ${HUMMOCK_FRAGMENT}
+${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
 ${SWARD_FRAGMENT}
 ${propGrainFragment(true)}

@@ -455,8 +455,12 @@ export function skyOcclusionGlsl (march: number): string {
   uniform float uSkyTexel;
   uniform vec3 uSkySun;
 
-  float scapeSky (vec3 world) {
-    vec4 sky      = texture2D(uSkyMap, (world.xz - uSkyRect.xy) * uSkyRect.zw);
+  // One fetch serves the visibility and the seat: both ask the same texel.
+  vec4 scapeSkyTexel (vec3 world) {
+    return texture2D(uSkyMap, (world.xz - uSkyRect.xy) * uSkyRect.zw);
+  }
+
+  float scapeSky (vec3 world, vec4 sky) {
     float ground  = uSkyRange.x + sky.b * uSkyRange.y;
     float rise    = (sky.a - sky.b) * uSkyRange.y;
     float above   = clamp((world.y - ground) / max(rise, 0.6), 0.0, 1.0);
@@ -466,8 +470,7 @@ export function skyOcclusionGlsl (march: number): string {
 
   // The seat: the crease where a stone, a post or a wall goes into the soil.
   // Not on the terrain (its own variant) and not on what faces the sky.
-  float scapeSeat (vec3 world, vec3 face) {
-    vec4 sky     = texture2D(uSkyMap, (world.xz - uSkyRect.xy) * uSkyRect.zw);
+  float scapeSeat (vec3 world, vec3 face, vec4 sky) {
     float ground = uSkyRange.x + sky.b * uSkyRange.y;
     float crease = 1.0 - smoothstep(0.0, ${SEAT_HEIGHT.toFixed(2)}, world.y - ground);
     return 1.0 - ${SEAT_DEPTH.toFixed(2)} * crease * (1.0 - max(face.y, 0.0)) * min(uSkyStrength, 1.0);
@@ -507,10 +510,11 @@ export function skyOcclusionGlsl (march: number): string {
 export const SKY_OCCLUSION_FRAGMENT = /* glsl */`
   #include <aomap_fragment>
   vec3 scapeSkyAt    = SCAPE_SKY_AT;
-  float scapeSkySeen = scapeSky(scapeSkyAt);
+  vec4 scapeSkyTap   = scapeSkyTexel(scapeSkyAt);
+  float scapeSkySeen = scapeSky(scapeSkyAt, scapeSkyTap);
   vec3 scapeSkyFace  = inverseTransformDirection(normal, viewMatrix);
   #ifndef USE_COLOR_ALPHA
-    scapeSkySeen *= scapeSeat(scapeSkyAt, scapeSkyFace);
+    scapeSkySeen *= scapeSeat(scapeSkyAt, scapeSkyFace, scapeSkyTap);
   #endif
   vec2 scapeTouch    = mix(vec2(1.0), scapeContact(scapeSkyAt, scapeSkyFace, normalize(uSkySun - scapeSkyAt)), min(uSkyStrength, 1.0));
   scapeSkySeen      *= scapeTouch.x;

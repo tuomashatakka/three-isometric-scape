@@ -2,6 +2,14 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## what stands keeps a margin — a strip of rank grass at the foot of every fence, wall, stone and byre, off the contact shade's own slots
+
+a yard was one trodden sheet from wall to wall: every post in the `near` frame stood straight out of bare earth, and a turf bank met a dyke with the same grazed sward it had in the middle of the field. real crofts show the opposite first — hooves and wheels keep the middle bare and cannot reach the foot of anything, so a ragged green strip outlines every fence line, cairn and wall.
+
+- **the margin** ([`props/margin.ts`](src/scene/props/margin.ts)): in the terrain's ground program, the level distance to the nearest caster footprint (`scapeNearest`, a new read of the contact slots in [`contact.ts`](src/scene/contact.ts): capsules for fence spans and dyke courses, spheres for stones, oriented blocks for buildings) sets a 0.75 m strip with a ragged edge; bare soil takes a rank green at its own lightness (so the sward combs blades into it and the gravel paves less of it), turf goes darker and greener. not in the swash, under the season's snow, gone in frames too wide to show it
+- **refactor / cost cut:** the sky occlusion's visibility and seat read one texel with one fetch (`scapeSkyTexel`), not two, in every scape program on every tier
+- **cost:** no program, texture, uniform, draw or triangle; one walk of the contact cell's slots on the ground program in close frames only (a uniform branch). phone `near` 85 draws / 0.95 M and `dry` 90 / 0.96 M, unchanged; desktop `near` 101 / 2.61 M, runs clean
+
 ## the shallows have a floor — a rippled, weed-bedded bed seen through one lens, and the sun's net is cellular, not a tiled lattice
 
 every bank in the scape was a plate: the bed was one colour (the strand's sand, wetted) under the water column, and the caustic on it was the zero set of three summed sines — one ellipse repeated in rows. at a mid zoom under any sun it tiled the whole sound round the home island; at a close one it lay over every pond and bank like a decal.
