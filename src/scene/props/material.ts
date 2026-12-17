@@ -1,4 +1,4 @@
-import { TRANSMIT_FRAGMENT } from './transmission.ts'
+import { TRANSMIT_FRAGMENT, canopyLighting } from './canopy.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
@@ -509,6 +509,18 @@ const SOIL_NORMAL_FRAGMENT = /* glsl */`
 `
 
 /**
+ * Where the ground's detail lies, by how far the face points at the sky.
+ *
+ * The detail is projected straight down, so a face of slope θ draws it
+ * stretched by 1 / cos θ along its fall line. The gate was 0.3–0.9: a bank of
+ * 26° already lost half its grit, sward and hummocks, and every turf bank in
+ * the close frames was a smooth smear of vertex colour between textured
+ * levels. It is full now while the stretch is under 1.8 (56°) and gone where
+ * it passes 4 (76°) — the cut faces past that are the crag's (`strata.ts`).
+ */
+export const FLAT_GATE = [ 0.25, 0.55 ] as const
+
+/**
  * The same soil, for a gpu that cannot afford to look for it three times.
  *
  * One dependent read on the ground itself: the soil texel, grain and tangent
@@ -522,7 +534,7 @@ const SOIL_NORMAL_FRAGMENT = /* glsl */`
  */
 const DETAIL_FRAGMENT_LITE = /* glsl */`
   #include <normal_fragment_begin>
-  float scapeFlat = smoothstep(0.3, 0.9, vScapeFace.x);
+  float scapeFlat = smoothstep(${FLAT_GATE[0].toFixed(2)}, ${FLAT_GATE[1].toFixed(2)}, vScapeFace.x);
   float scapeAmt  = uDetailStrength * scapeFlat;
   vec2 scapeUv    = vScapeGround * scapeDetailScale;
 ${REPEATS_FRAGMENT}
@@ -543,7 +555,7 @@ ${weatheringFragment('uDetailMap')}
 function detailFragment (steps: number): string {
   return /* glsl */`
   #include <normal_fragment_begin>
-  float scapeFlat = smoothstep(0.3, 0.9, vScapeFace.x);
+  float scapeFlat = smoothstep(${FLAT_GATE[0].toFixed(2)}, ${FLAT_GATE[1].toFixed(2)}, vScapeFace.x);
   float scapeAmt  = uDetailStrength * scapeFlat;
   vec2 scapeUv    = vScapeGround * scapeDetailScale;
 ${PUDDLE_DECLARE}
@@ -964,13 +976,16 @@ export function createScapeMaterials (
         program.vertexShader = scapeVertex(program.vertexShader, extra, up)
 
         // Foliage is the material with the wind in it: it sways, and its far
-        // side is lit through the crown (`transmission.ts`).
+        // side is lit through the crown (`canopy.ts`).
         if (extra.wind) {
           program.vertexShader   = program.vertexShader.replace('#include <begin_vertex>', WIND_VERTEX)
           program.fragmentShader = program.fragmentShader.replace('#include <lights_fragment_end>', TRANSMIT_FRAGMENT)
         }
 
+        // Every leafy surface is a canopy to the direct light (`canopy.ts`):
+        // foliage outright, anything else by how green its albedo is.
         program.fragmentShader = program.fragmentShader
+          .replace('#include <lights_physical_pars_fragment>', canopyLighting(Boolean(extra.wind)))
           .replace('#include <common>', [
             '#include <common>',
             CLOUD_PARS_FRAGMENT,

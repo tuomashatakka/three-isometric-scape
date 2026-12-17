@@ -161,7 +161,7 @@ export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPan
     if (control.available === false) {
       input.disabled          = true
       row.dataset.unavailable = 'true'
-      label.title             = 'not built on this tier · set effects to “all” to turn it on'
+      label.title             = 'not built on this tier · set “effects built” to “all” to turn it on'
     }
 
     listen(input, 'input', () => {
@@ -247,7 +247,7 @@ export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPan
     if (strength.available === false) {
       box.disabled              = true
       group.dataset.unavailable = 'true'
-      field.title               = 'not built on this tier · set effects to “all” to turn it on'
+      field.title               = 'not built on this tier · set “effects built” to “all” to turn it on'
     }
 
     // Dragging the strength itself to zero *is* switching the effect off — there

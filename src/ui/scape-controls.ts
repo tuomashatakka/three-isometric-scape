@@ -170,6 +170,14 @@ export function createScapeControls (): ControlSection[] {
         // is the light of the place, not a look: \`look.ao\` is a config leaf
         // for \`--set\` and the url, measured at one and left there.
         toggled('camera', range('look.lens', 'grade, glare & veil, fringe, halation, grain', 0, 2, 0.01), 1),
+        // Which effects are built at all is the camera's too: the tier's or
+        // every one. It was a section of its own, one row under a `device`
+        // heading — the optics drawer holds it now, one section fewer. The
+        // pixel ratio, the shadow's cadence and the frame cap are the tier's
+        // decisions (\`main.ts\` writes them): config leaves for \`--set\`.
+        {
+          kind: 'select', path: 'runtime.effects', label: 'effects built', options: EFFECT_MODES, rebuild: true,
+        },
       ],
     },
     {
@@ -238,20 +246,6 @@ export function createScapeControls (): ControlSection[] {
         // hydrology — a range in metres, a speed in metres a second — not a
         // look anyone turns: \`tide.range\` and \`beck.flow\` are config
         // leaves for \`--set\` and the url.
-      ],
-    },
-    {
-      group:    'device',
-      title:    'effects',
-      controls: [
-        // The pixel ratio, the shadow's cadence and the frame cap are the
-        // tier's decisions (\`main.ts\` writes them, the ratio capped at the
-        // device's own): a look nobody turns, so \`runtime.pixelRatio\`,
-        // \`runtime.shadowCadence\` and \`runtime.frameCap\` are config leaves
-        // for \`--set\` and the url.
-        {
-          kind: 'select', path: 'runtime.effects', label: 'build', options: EFFECT_MODES, rebuild: true,
-        },
       ],
     },
   ]
