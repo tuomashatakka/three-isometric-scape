@@ -23,25 +23,6 @@ export interface RangeControl {
   live?: boolean
 }
 
-export interface SelectControl {
-  kind:    'select'
-  path:    string
-  label:   string
-  options: readonly string[]
-
-  /**
-   * Whether changing this needs the scape built again.
-   *
-   * Almost nothing does — the whole point of the dotted-path design is that the
-   * modules re-read the config every frame. What does are the decisions taken
-   * *once*, when the renderer and its programs are made: whether there is a post
-   * chain at all, whether shadow maps compile, how many drops are in the rain's
-   * one static buffer. A knob that silently did nothing until the next reload
-   * would lie about what a knob does, so this one says so and rebuilds.
-   */
-  rebuild?: boolean
-}
-
 /**
  * An effect switch, with the knobs it owns nested underneath.
  *
@@ -59,7 +40,7 @@ export interface ToggleControl {
   restore: number
 }
 
-export type ScapeControl = RangeControl | SelectControl | ToggleControl
+export type ScapeControl = RangeControl | ToggleControl
 
 export interface ControlSection {
   title:    string
@@ -91,17 +72,6 @@ export interface ControlSection {
    */
   persist?: boolean
 }
-
-/**
- * What the device is allowed to build.
- *
- * `tier` is the budget the device was detected into, which leaves whole systems
- * out on the cheap ones rather than drawing poor versions of them. `all` builds
- * every effect the scape has, on whatever tier is running — the reader's call to
- * make on their own hardware, and the switch that puts the optical chain back on
- * a phone that the mobile preset takes it off.
- */
-const EFFECT_MODES: readonly string[] = [ 'tier', 'all' ]
 
 /**
  * Every leaf path the overlay persists, in declaration order.
@@ -170,14 +140,10 @@ export function createScapeControls (): ControlSection[] {
         // is the light of the place, not a look: \`look.ao\` is a config leaf
         // for \`--set\` and the url, measured at one and left there.
         toggled('camera', range('look.lens', 'grade, glare & veil, fringe, halation, grain', 0, 2, 0.01), 1),
-        // Which effects are built at all is the camera's too: the tier's or
-        // every one. It was a section of its own, one row under a `device`
-        // heading — the optics drawer holds it now, one section fewer. The
-        // pixel ratio, the shadow's cadence and the frame cap are the tier's
-        // decisions (\`main.ts\` writes them): config leaves for \`--set\`.
-        {
-          kind: 'select', path: 'runtime.effects', label: 'effects built', options: EFFECT_MODES, rebuild: true,
-        },
+        // Which effects are built at all is the tier's (`?effects=all` in the
+        // url builds every one on any device): \`runtime.effects\` is a config
+        // leaf for \`--set\` and the url, and the panel lost its one select —
+        // and with it the select control and the rebuild hook.
       ],
     },
     {

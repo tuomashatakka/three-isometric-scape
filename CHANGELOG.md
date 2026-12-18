@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## cut faces are rock — every bank, crag and stack past 70° is bare weathered stone, and no upright face smears toward the eye
+
+every upright face read its grain on one diagonal plane, `(x + z, height)`, which is constant along a face turned to `(1, 1)` — at the camera's 45° yaw, the walls, banks and crag faces turned *to the eye* were vertical streaks of one texel column; and the terrain painted every face past 70° with the turf of the level ground above it, a green curtain no sod could hold.
+
+- **biplanar uprights** ([`props/upright.ts`](src/scene/props/upright.ts), out of `material.ts`): the bark tint and the pit relief read the world zy and xy planes, weighted by the normal's horizontal parts to the fourth; the lichen and moss (`weatheringFragment`) take the dominant plane's run (`FACE_PLANE_GLSL`). every wall, hull, stone flank and bank, both tiers
+- **cut faces are rock** ([`props/cut.ts`](src/scene/props/cut.ts)): in the terrain variant a face past `CUT_GATE` leans to a weathered gneiss grey before the weathering block, so the strata, joints, rosettes and lee moss land on every cut face with no new term
+- **refactor:** the panel's last select (*effects built*) is gone — `runtime.effects` is a config leaf and `?effects=all`; with it the `SelectControl` kind, `buildSelect`, the panel's rebuild hook and the `.gfx-select` styles. `material.ts` lost its upright block (−90 lines)
+- **cost:** no draw, triangle, uniform, varying, texture or program. one more bark fetch per upright fragment on the phone (two planes), one more pit fetch on the full path. phone `near` 85 draws / 0.95 M, `default` 127 / 0.66 M, unchanged; desktop `near` 101 / 2.61 M, runs clean. phone tour vs main (pixels > 8 levels): `near` 9.9 %, `dry` 7.3 %, `mid` (zoom 32) 6.3 %, the wide frames < 0.1 %
+
 ## nothing is a plate — bare ground, rock, stone and timber scatter back toward the sun, and an overcast pasture keeps its relief under the dome
 
 - **one diffuse brdf** ([`props/diffuse.ts`](src/scene/props/diffuse.ts), `canopy.ts` folded in): three's `RE_Direct` lambert line goes through `scapeDiffuseGain` in every scape program — a canopy by the leaf share, lambert snow and limewash by `SNOW_KEY`, and a **rough solid** for everything else: Oren–Nayar back-scatter at σ 0.5 (normalised to lambert at a right-angle phase) times a soil's narrow Hapke surge (`h` 0.06). down-sun a level yard takes 2.1× a plate's light; `canopy-225` moved 47 % of its pixels

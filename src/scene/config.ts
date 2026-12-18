@@ -342,7 +342,7 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
      */
     isles: readonly Isle[]
 
-    /** Surface grain, 0..1: the soil's grit and relief, and the grain and relief on every upright face (`PROP_GRAIN_GAIN` in `props/material.ts`). */
+    /** Surface grain, 0..1: the soil's grit and relief, and the grain and relief on every upright face (`PROP_GRAIN_GAIN` in `props/upright.ts`). */
     detailGrain: number
 
     /**

@@ -1,6 +1,6 @@
 import { readSectionOpen, writeSectionOpen } from './overlay-state.ts'
-import { readNumberPath, readTextPath } from 'threejs-scene'
-import type { ControlSection, RangeControl, ScapeControl, SelectControl } from './scape-controls.ts'
+import { readNumberPath } from 'threejs-scene'
+import type { ControlSection, RangeControl, ScapeControl } from './scape-controls.ts'
 import type { ConfigAccess } from '../scene/config-access.ts'
 
 
@@ -52,8 +52,6 @@ export interface GraphicsPanelOptions {
   /** Fired after `reset` restores the authored values. */
   onReset?(): void
 
-  /** Fired after a control that cannot take effect without the scape being rebuilt. */
-  onRebuild?(): void
 }
 
 /** How often knobs marked `live` re-read a value the scene is driving itself. */
@@ -105,10 +103,10 @@ function element<K extends keyof HTMLElementTagNameMap> (
  * apart — there is only ever one copy of the number.
  */
 export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPanel {
-  const { root, config, sections, tier, onChange, onReset, onRebuild } = options
-  const refresh: (() => void)[]                                        = []
-  const liveRefresh: (() => void)[]                                    = []
-  const cleanup: (() => void)[]                                        = []
+  const { root, config, sections, tier, onChange, onReset } = options
+  const refresh: (() => void)[]                             = []
+  const liveRefresh: (() => void)[]                         = []
+  const cleanup: (() => void)[]                             = []
 
   const form   = root.querySelector<HTMLFormElement>('#gfx-body')
   const reset  = root.querySelector<HTMLButtonElement>('#gfx-reset')
@@ -161,7 +159,7 @@ export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPan
     if (control.available === false) {
       input.disabled          = true
       row.dataset.unavailable = 'true'
-      label.title             = 'not built on this tier · set “effects built” to “all” to turn it on'
+      label.title             = 'not built on this tier · open with ?effects=all to build it'
     }
 
     listen(input, 'input', () => {
@@ -192,45 +190,9 @@ export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPan
     return row
   }
 
-  function buildSelect (control: SelectControl): HTMLElement {
-    const row    = element('div', 'gfx-row')
-    const label  = element('label', 'gfx-label', control.label)
-    const select = element('select', 'gfx-select')
-
-    select.autocomplete = 'off'
-    select.id           = slug(control.path)
-    label.htmlFor       = select.id
-
-    for (const name of control.options) {
-      const option = element('option', undefined, name)
-      option.value = name
-      select.append(option)
-    }
-
-    listen(select, 'change', () => {
-      config.write(control.path, select.value)
-      onChange?.()
-
-      // After the change is written and saved, never before: a rebuild tears
-      // this panel down and puts a new one up, so anything left to do afterwards
-      // would be done by a disposed closure.
-      if (control.rebuild)
-        onRebuild?.()
-    })
-
-    refresh.push(() => {
-      select.value = readTextPath(config.read(), control.path)
-    })
-
-    row.append(label, select)
-    return row
-  }
-
   function buildControl (control: ScapeControl): HTMLElement {
     if (control.kind === 'range')
       return buildRange(control)
-    if (control.kind === 'select')
-      return buildSelect(control)
 
     const strength = control.children[0]
     const group    = element('div', 'gfx-group')
@@ -247,7 +209,7 @@ export function createGraphicsPanel (options: GraphicsPanelOptions): GraphicsPan
     if (strength.available === false) {
       box.disabled              = true
       group.dataset.unavailable = 'true'
-      field.title               = 'not built on this tier · set “effects built” to “all” to turn it on'
+      field.title               = 'not built on this tier · open with ?effects=all to build it'
     }
 
     // Dragging the strength itself to zero *is* switching the effect off — there
