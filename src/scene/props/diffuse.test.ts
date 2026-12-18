@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import { ShaderChunk } from 'three'
 import {
-  CANOPY_EYE, CANOPY_LIMIT, CANOPY_REF, FOLIAGE_TRANSMIT, TRANSMIT_FILTER, TRANSMIT_FRAGMENT,
-  canopyGain, canopyLighting, hotspot, transmitted,
-} from './canopy.ts'
+  CANOPY_EYE, CANOPY_LIMIT, CANOPY_REF, FOLIAGE_TRANSMIT, ROUGH_LIFT, ROUGH_LIMIT, SNOW_KEY,
+  SURGE_WIDTH, HOTSPOT_WIDTH, SURGE_AMPLITUDE, TRANSMIT_FILTER, TRANSMIT_FRAGMENT,
+  canopyGain, diffuseLighting, hotspot, roughGain, transmitted,
+} from './diffuse.ts'
 import { FLAT_GATE } from './material.ts'
 
 
@@ -32,12 +33,53 @@ describe('a canopy, not a plate', () => {
   })
 
   it('replaces exactly three\'s lambert line, and makes foliage canopy outright', () => {
-    const ground  = canopyLighting(false)
-    const foliage = canopyLighting(true)
-    expect(ground).toContain('scapeCanopyGain( geometryNormal, directLight.direction, geometryViewDir')
+    const ground  = diffuseLighting(false)
+    const foliage = diffuseLighting(true)
+    expect(ground).toContain('scapeDiffuseGain( geometryNormal, directLight.direction, geometryViewDir, material.diffuseContribution )')
     expect(ground).not.toContain('#define SCAPE_CANOPY_FOLIAGE')
     expect(foliage.startsWith('#define SCAPE_CANOPY_FOLIAGE')).toBe(true)
     expect(ground.length - ShaderChunk.lights_physical_pars_fragment.length).toBeLessThan(2000)
+  })
+})
+
+/** Level ground under a sun at the isometric pitch, `deg` of heading off the eye's. */
+function levelAt (deg: number): [ number, number, number ] {
+  const cos2 = 1 - CANOPY_EYE * CANOPY_EYE
+  return [ CANOPY_EYE, CANOPY_EYE, cos2 * Math.cos(deg * Math.PI / 180) + CANOPY_EYE * CANOPY_EYE ]
+}
+
+describe('a rough solid, not a plate', () => {
+  it('is lambert where the canopy is: level ground, the sun at the eye\'s pitch, a right-angle phase', () => {
+    expect(roughGain(...levelAt(90))).toBeCloseTo(1, 1)
+  })
+
+  it('throws light back toward the sun: brightest down-sun, lambert across and into it', () => {
+    const down = roughGain(...levelAt(0))
+    expect(down).toBeGreaterThan(1.5)
+    expect(down).toBeLessThanOrEqual(ROUGH_LIMIT * hotspot(1, SURGE_AMPLITUDE, SURGE_WIDTH) + 1e-9)
+    expect(roughGain(...levelAt(45))).toBeGreaterThan(roughGain(...levelAt(90)))
+    expect(roughGain(...levelAt(180))).toBeLessThan(1)
+    expect(roughGain(...levelAt(180))).toBeGreaterThan(0.9)
+  })
+
+  it('carries Oren–Nayar\'s measured ratio at σ 0.5, and takes nothing from an unlit face', () => {
+    expect(ROUGH_LIFT).toBeGreaterThan(0.4)
+    expect(ROUGH_LIFT).toBeLessThan(0.45)
+    expect(roughGain(0, CANOPY_EYE, 1)).toBe(1)
+  })
+
+  it('surges in a narrower cone than a canopy, and less', () => {
+    expect(SURGE_WIDTH).toBeLessThan(HOTSPOT_WIDTH)
+    expect(hotspot(1, SURGE_AMPLITUDE, SURGE_WIDTH)).toBeLessThan(hotspot(1) + 0.2)
+
+    const off = Math.cos(0.4)
+    expect(hotspot(off, SURGE_AMPLITUDE, SURGE_WIDTH) - 1).toBeLessThan(hotspot(off) - 1)
+  })
+
+  it('leaves snow and limewash lambert: the key sits above every stone and under every snow', () => {
+    expect(SNOW_KEY[0]).toBeGreaterThan(0.3)
+    expect(SNOW_KEY[1]).toBeLessThan(0.7)
+    expect(diffuseLighting(false)).toContain('mix(mix(on, 1.0, snow), ls, leaf)')
   })
 })
 

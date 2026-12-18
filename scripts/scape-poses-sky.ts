@@ -132,7 +132,7 @@ export const SKY_TOURS: Record<string, Pose[]> = {
   })),
 
   /**
-   * The canopy's light (`canopy.ts`): the dry yard down-sun, across it and
+   * The canopy's and the rough ground's light (`diffuse.ts`): the dry yard down-sun, across it and
    * into it. Down-sun every blade hides its own shadow and the turf and the
    * crowns brighten round the antisolar point; into the sun the same field is
    * darker and flatter. A lambert ground printed the three alike.

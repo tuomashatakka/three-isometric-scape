@@ -2,6 +2,13 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## nothing is a plate — bare ground, rock, stone and timber scatter back toward the sun, and an overcast pasture keeps its relief under the dome
+
+- **one diffuse brdf** ([`props/diffuse.ts`](src/scene/props/diffuse.ts), `canopy.ts` folded in): three's `RE_Direct` lambert line goes through `scapeDiffuseGain` in every scape program — a canopy by the leaf share, lambert snow and limewash by `SNOW_KEY`, and a **rough solid** for everything else: Oren–Nayar back-scatter at σ 0.5 (normalised to lambert at a right-angle phase) times a soil's narrow Hapke surge (`h` 0.06). down-sun a level yard takes 2.1× a plate's light; `canopy-225` moved 47 % of its pixels
+- **the dome through the canopy**: `RE_IndirectDiffuse`'s lambert line goes through `scapeSkyGain` — Lommel–Seeliger integrated over a uniform sky (`canopySky`), so under overcast a turf bank turned from the eye reads paler and one tipped toward it darker. phone tour vs main: `near` 28 % of pixels moved, `dry` 20 %, `default` 5 %, `noon` 4 %, `far` 1 %, `night`/`winter` 0
+- **the panel**: *wind & sea* nests in the front's drawer — one top-level row fewer
+- cost: no uniform, varying, texture, program, draw or triangle (census unchanged: phone `near` 85 draws 0.95M tris, desktop `near` 101 draws 2.61M tris, 55 programs); a `log` and two smoothsteps per fragment per light
+
 ## the grass is a canopy — every leafy surface lit as a turbid layer with a hotspot, and the ground's detail climbs the banks
 
 every leafy surface — the turf that fills the close frames, the crowns, the reeds, the tufts — was a lambert plate: it went as the sun's cosine on the mean surface and looked the same from every side, and every turf bank steeper than 26° lost its grit, sward and hummocks to a gate and printed as a smooth smear of vertex colour between textured levels.
