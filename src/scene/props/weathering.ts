@@ -2,6 +2,7 @@ import { hypot } from '../hypot.ts'
 import { repeatKeepGlsl } from '../frame.ts'
 import { FISSURE_GLSL } from './fissure.ts'
 import { STRATA_GLSL } from './strata.ts'
+import { FACE_PLANE_GLSL } from './upright.ts'
 
 /**
  * A hundred northern winters, on everything that stands out in them.
@@ -173,7 +174,7 @@ export function weatheringFragment (map: string): string {
 ${STRATA_GLSL}
 ${FISSURE_GLSL}
       float keep = ${repeatKeepGlsl(`scapeRepeats * ${f(LICHEN_TILE)}`, LICHEN_REPEATS)};
-      vec2 side  = mix(vec2(vScapeGround.x + vScapeGround.y, alt), vScapeGround, scapeFlat);
+${FACE_PLANE_GLSL}      vec2 side  = mix(vec2(scapeFaceRun, alt), vScapeGround, scapeFlat);
       float rag  = 0.0;
 
       // A uniform branch: the frame is too wide for the grit or it is not.

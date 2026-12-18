@@ -313,7 +313,6 @@ function mount (canvas: HTMLCanvasElement, quality: AtmosphereQuality): void {
       recovery.rebuild()
     },
 
-    onRebuild: () => recovery.rebuild(),
   })
 
   // The store the app just built is the config's owner until this mount comes

@@ -29,7 +29,7 @@ const SECTIONS: ControlSection[] = [
   {
     title:    'optics',
     controls: [
-      { kind: 'select', path: 'look.grade', label: 'grade', options: [ 'nordic', 'noir' ]},
+      { kind: 'range', path: 'look.grade', label: 'grade', min: 0, max: 1, step: 0.01 },
       {
         kind:     'toggle',
         label:    'bloom',

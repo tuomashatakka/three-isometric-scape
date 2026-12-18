@@ -498,8 +498,7 @@ h1 {
   font-size: 0.75rem;
 }
 
-.gfx-range,
-.gfx-select {
+.gfx-range {
   grid-column: 1 / -1;
   width: 100%;
 }
@@ -563,17 +562,6 @@ h1 {
 
 .gfx-range:focus-visible {
   outline: none;
-}
-
-.gfx-select {
-  height: 2rem;
-  padding: 0 0.75rem;
-  color: var(--ui-text);
-  font: inherit;
-  font-size: 0.75rem;
-  background: var(--ui-input);
-  border: 1px solid var(--ui-border);
-  border-radius: 4px;
 }
 
 .gfx-group {

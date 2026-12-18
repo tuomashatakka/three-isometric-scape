@@ -32,6 +32,8 @@ import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT, HUMMOCK_SNOW } from './hummock
 import { PUDDLE_DECLARE, PUDDLE_FRAGMENT, PUDDLE_HOLLOW } from './puddle.ts'
 import type { WeatherState } from '../weather.ts'
 import { weatheringFragment } from './weathering.ts'
+import { PROP_GRAIN_GAIN, uprightFragment } from './upright.ts'
+import { CUT_FRAGMENT } from './cut.ts'
 import type { WindState } from '../wind.ts'
 
 /** The two materials every solid thing in the scape draws with. */
@@ -324,98 +326,6 @@ function reliefFragment (steps: number): string {
 }
 
 /**
- * The upright grain's strength per unit of `terrain.detailGrain`. It was its
- * own knob, `terrain.propGrain`, at 0.82 against the soil's 0.34, and no one
- * ever wanted grit on the ground without grain on the walls standing on it, so
- * the one knob carries both at the ratio they were authored at.
- */
-export const PROP_GRAIN_GAIN = 2.4
-
-/** How hard the upright grain turns the normal at full grain, against the soil's `GROUND_NORMAL_GAIN`. */
-export const PROP_RELIEF = 2.6
-
-/**
- * The upright relief's tile, as a share of the soil grain's: four times
- * coarser. A stone is seen from further up than the soil it lies in is, and
- * at the soil's scale the farmyard frame mips the relief flat.
- */
-const PIT_TILE = '0.25'
-
-/**
- * The half of the scape the ground grain never reached.
- *
- * Every term above weighs itself by `scapeFlat` — how horizontal the face is —
- * because a world-space projection smears streaks down anything vertical. That
- * is correct, and it left every wall, gable, hull, jetty timber and granite face
- * in the scape with no surface at all: flat-shaded colour, and nothing at the
- * scale of a plank or a grain of stone. The two materials carry the whole place,
- * so "props have no texture" was really "the injection has a `1 - flat` case
- * nobody had written".
- *
- * This is that case. The projection is turned on its side to match: the
- * horizontal coordinate wraps several times around a stem or along a wall while
- * the vertical one crawls, which is what makes the read run *along* a board
- * rather than across it. One fetch, weighted to nothing on ground the terms
- * above already own, so the two never argue over the same fragment.
- *
- * World height comes from `vViewPosition` the same way the snow line's does —
- * the view matrix is rigid, so a point's height is the camera's less that
- * position projected onto the matrix's second column. No extra varying.
- */
-function propGrainFragment (relief: boolean): string {
-  const fetch = /* glsl */`
-    float scapeUpright = cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz);
-    vec2 scapeBarkUv   = vec2(
-      (vScapeGround.x + vScapeGround.y) * scapeDetailScale * 0.7,
-      scapeUpright * scapeDetailScale * 0.16
-    );
-    // Stretched hard, and then stretched again. Four octaves of value noise pile
-    // up around their own mean, so the raw fetch varies by a few per cent and a
-    // wall treated with it is a wall you cannot tell from a flat one — measured,
-    // not guessed: the first version of this moved 0.00% of the frame. The map
-    // is two octaves for the same reason, and the remap is what turns the rest
-    // of the range into boards.
-    float scapeBark = clamp((texture2D(uBarkMap, scapeBarkUv).r - 0.5) * 2.4 + 0.5, 0.0, 1.0);
-  `
-  const tint = /* glsl */`
-    diffuseColor.rgb *= 1.0 + scapeSteep * (scapeBark - 0.5) * 1.5;
-
-    // Weathering runs downward. The underside of a course of boards and the foot
-    // of a wall stay damp longest, so the darker half of the grain also dulls.
-    diffuseColor.rgb *= 1.0 - scapeSteep * 0.22 * pow(1.0 - scapeBark, 3.0);
-    roughnessFactor   = clamp(roughnessFactor + scapeSteep * (0.5 - scapeBark) * 0.4, 0.05, 1.0);
-  `
-
-  // The full path also turns the normal. The grain the walls are tinted with
-  // is a broad, stretched field, too smooth to light; the fine one under the
-  // soil is the same scale as a board's figure or the pitting on a granite
-  // face. So it is read once more on the upright, along the face the way the
-  // tint is, and its tangent is laid on the face's own horizontal and vertical.
-  // The lite path keeps its one fetch and so has no relief.
-  //
-  // Let go with the soil's grain, on the same uniform branch, so a frame too
-  // wide to resolve it neither fetches it nor shimmers with it.
-  const turn = /* glsl */`
-    if (scapeGrainKeep > 0.0) {
-      vec2 scapePitUv = vec2(vScapeGround.x + vScapeGround.y, scapeUpright) * scapeDetailScale * ${PIT_TILE};
-      vec2 scapePit   = texture2D(uGroundNormalMap, scapePitUv).xy * 2.0 - 1.0;
-      vec3 scapeAlong = cross(viewMatrix[1].xyz, normal);
-      scapeAlong     /= max(length(scapeAlong), 1e-4);
-
-      normal = normalize(normal + (scapePit.x * scapeAlong + scapePit.y * cross(normal, scapeAlong)) *
-        scapeSteep * scapeGrainKeep * ${PROP_RELIEF.toFixed(2)});
-    }
-  `
-  const pit = relief ? turn : ''
-
-  return /* glsl */`
-  float scapeSteep = (1.0 - scapeFlat) * uPropGrain;
-
-  if (scapeSteep > 0.001) {${fetch}${pit}${tint}  }
-`
-}
-
-/**
  * The repeat counts the grain and the wear are let go between — see `frame.ts`.
  * The wear tile is seven times the grain's, so it goes at a frame seven times
  * narrower in repeats. Both are gone at the archipelago frame, which therefore
@@ -546,9 +456,10 @@ ${HUMMOCK_FRAGMENT}
 ${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
 ${SWARD_FRAGMENT}
-${propGrainFragment(false)}
+${uprightFragment(false)}
 ${BOARD_FRAGMENT}
 ${COURSE_FRAGMENT}
+${CUT_FRAGMENT}
 ${weatheringFragment('uDetailMap')}
 `
 
@@ -592,9 +503,10 @@ ${HUMMOCK_FRAGMENT}
 ${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
 ${SWARD_FRAGMENT}
-${propGrainFragment(true)}
+${uprightFragment(true)}
 ${BOARD_FRAGMENT}
 ${COURSE_FRAGMENT}
+${CUT_FRAGMENT}
 ${weatheringFragment('uDetailMap')}
 `
 }
