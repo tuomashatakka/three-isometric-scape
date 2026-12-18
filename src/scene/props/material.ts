@@ -1,4 +1,4 @@
-import { TRANSMIT_FRAGMENT, canopyLighting } from './canopy.ts'
+import { TRANSMIT_FRAGMENT, diffuseLighting } from './diffuse.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
@@ -976,16 +976,17 @@ export function createScapeMaterials (
         program.vertexShader = scapeVertex(program.vertexShader, extra, up)
 
         // Foliage is the material with the wind in it: it sways, and its far
-        // side is lit through the crown (`canopy.ts`).
+        // side is lit through the crown (`diffuse.ts`).
         if (extra.wind) {
           program.vertexShader   = program.vertexShader.replace('#include <begin_vertex>', WIND_VERTEX)
           program.fragmentShader = program.fragmentShader.replace('#include <lights_fragment_end>', TRANSMIT_FRAGMENT)
         }
 
-        // Every leafy surface is a canopy to the direct light (`canopy.ts`):
-        // foliage outright, anything else by how green its albedo is.
+        // No surface is a lambert plate to the direct light (`diffuse.ts`):
+        // a canopy by how green its albedo is (foliage outright), a rough
+        // solid with a back-scatter and a surge otherwise, snow lambert.
         program.fragmentShader = program.fragmentShader
-          .replace('#include <lights_physical_pars_fragment>', canopyLighting(Boolean(extra.wind)))
+          .replace('#include <lights_physical_pars_fragment>', diffuseLighting(Boolean(extra.wind)))
           .replace('#include <common>', [
             '#include <common>',
             CLOUD_PARS_FRAGMENT,

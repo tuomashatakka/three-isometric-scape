@@ -436,7 +436,7 @@ src/
         ├── courses.ts              every pitched roof laid in courses: butt shadows, staggered joints, silvered shingles
         ├── strata.ts               bedding on every steep stone face: beds and laminae, lit lips, the far range to a boulder
         ├── fissure.ts              joints and crystal in every stone: two fracture sets with lit lips, mica and quartz grain
-        ├── canopy.ts               light in a canopy: every leafy surface (turf, crowns, reeds) lit as a turbid layer (Lommel–Seeliger, a hotspot), and the far side of every tree lit through its foliage
+        ├── diffuse.ts              the one diffuse brdf: leafy surfaces a turbid canopy (Lommel–Seeliger, a hotspot, relief under the dome), bare ground, rock, stone and timber rough (Oren–Nayar back-scatter, a narrow surge), snow lambert; the far side of every tree lit through its foliage
         ├── ploppable.ts            2d placement with a ground-following foundation
         ├── fence.ts / wall.ts      continuous ground-following runs
         ├── lamp.ts                 the pane in the reveal and the haze in front of it
@@ -718,7 +718,7 @@ it rides the hemisphere term every program already evaluates, so it is on every 
 
 ## the grass is a canopy, not a plate
 
-every leafy surface — the turf that fills the close frames, the crowns, the reeds and the tufts — was shaded as a lambert plate: its radiance went as the sun's cosine on the mean surface and looked the same from every side. a field of grass is a turbid layer of blades, and two measured behaviours of a vegetation canopy follow from that ([`props/canopy.ts`](src/scene/props/canopy.ts)):
+every leafy surface — the turf that fills the close frames, the crowns, the reeds and the tufts — was shaded as a lambert plate: its radiance went as the sun's cosine on the mean surface and looked the same from every side. a field of grass is a turbid layer of blades, and two measured behaviours of a vegetation canopy follow from that ([`props/diffuse.ts`](src/scene/props/diffuse.ts)):
 
 - **lommel–seeliger, not lambert.** single scattering in a layer leaves at `μ0 / (μ0 + μ)`, so the canopy is flatter to the light than a plate: a bank the sun grazes keeps more of it, a bank tipped toward the eye shows more of its shaded interior. normalised to lambert where the sun and the isometric eye stand at the same height over level ground (`CANOPY_REF` = 2 sin 35.26°), so a level field at that hour keeps its albedo.
 - **the hotspot.** looking down-sun every blade hides its own shadow: hapke's shadow-hiding term `B0 / (1 + tan(g/2) / h)` over the phase angle (`HOTSPOT_AMPLITUDE` 0.6, `HOTSPOT_WIDTH` 0.2), one at a right-angle phase. the pale halo round the antisolar point over a forest or a meadow; into the sun the same field is darker and flatter. `--poses canopy` frames the dry yard at three headings.
@@ -727,6 +727,14 @@ it replaces the lambert line in three's own physical `RE_Direct`, so every light
 
 the same run let the ground's detail climb the banks: the grit, the sward and the hummocks are projected straight down, so they were gated off from 26° (`smoothstep(0.3, 0.9, n.y)`) and every turf bank in the close frames was a smooth smear of vertex colour between textured levels. `FLAT_GATE` (0.25–0.55) keeps them full while the fall-line stretch is under 1.8 (56°) and lets go past 4 (76°), where the crag's strata take over.
 
+
+**and nothing else is a plate either.** the same hook is the scape's one diffuse brdf now ([`props/diffuse.ts`](src/scene/props/diffuse.ts)), three regimes chosen by the albedo:
+
+- **rough solids** — the trodden yard, the track, rock, stone, timber, the strand: everything neither leafy nor white. oren–nayar's facet roughness (`ROUGH_SIGMA` 0.5 rad, the measured order for clay and weathered stone) in its vector form, `1 + (B/A) · max(0, l·v − (n·l)(n·v)) / max(n·l, n·v)`, normalised by its flat term so a level yard at a right-angle phase keeps its albedo: only back-scatter lifts, and a ploughed field is brightest with the sun behind you. times a soil's opposition surge — hapke's `h` 0.06, narrower than the canopy's 0.2 (`SURGE_WIDTH`, `SURGE_AMPLITUDE` 0.45). down-sun a level yard takes 2.1× a plate's light, across it 1.4×, into the sun 0.99×.
+- **snow and limewash** — lambert, by the least linear channel over `SNOW_KEY` (0.35–0.6): a bright albedo multiply-scatters and washes out the facet shadows a rough surface lives by.
+- **the dome on a canopy** — the overcast most frames stand under is almost all sky light, and the direct-light brdf moved nothing there. lommel–seeliger integrated over a uniform dome is `2 (1 − μ ln(1 + 1/μ))` (`canopySky`), normalised to one at the isometric eye over level ground: a turf bank turned from the eye shows its lit blade tips and reads paler (to `SKY_LIMIT` 1.6), a bank tipped toward it shows the shaded interior (0.73). it replaces the lambert line in three's `RE_IndirectDiffuse_Physical`, weighted by the same leaf share. this is the term that moves the overcast frames: the phone's `near` frame moved 28 % of its pixels, `dry` 20 %, the wide frames 1–5 %.
+
+**lesson: a brdf's geometry is the frame's, not the surface's** — an orthographic camera has one view ray, so the direct term shifts a whole level yard together (`canopy-225`, down-sun, moved 47 % of its pixels; `canopy-45` none), and under an overcast it is the *sky's* integral over the brdf, not the sun's slice of it, that the eye reads. cost: no uniform, varying, texture, program or draw; a `log` and two smoothsteps per fragment per light.
 ## the sun on the sea is a distribution
 
 the sea's glitter was a blinn-phong lobe with a hand-picked exponent (24 to 120 by the sun's height), stretched along the sun's bearing by hand and scaled by a hand-made elevation envelope, with `KEY_GLITTER` 2.6 over it all. from the archipelago it was a few sparks or nothing: the lobe was tuned to the ripple's resolved normals, and at a wide frame the ripple has filtered to its mean.
