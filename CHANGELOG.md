@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the sun lifts the mist — a sunlit yard stands in clear air, and rough ground answers the dome by the angle it is seen at
+
+the ground fog thinned only with the clock (`1 + 0.8 × night`), so at the authored mist a clear noon yard stood in an optical depth of ~0.6: half of every pixel's light was the fog's grey, the desktop `dry` frame's darkest 2 % printed at 34 of 255 and every shadow was a blue-grey film. zeroing knobs one at a time put the whole veil on `atmosphere.mistAmount` (p2 34 → 10), not the haze, not the lens.
+
+- **burn-off** ([`aerial.ts`](src/scene/aerial.ts) `burnOff`): radiation fog is the night's cold air and the sun on the ground lifts it, so the bank goes as `exp(−sin(elevation) × reaching / BURN_HEIGHT)` — the sun's irradiance on a level field times the beam the front and the deck let through (`1 − veil − shade` in `atmosphere.ts`, which now computes the deck's shade once, before the fog). a clear noon keeps none, a dawn most, a grey day under a shut front a mist in the hollows all afternoon, the night all of it. rides `fogNear` as before: every program, every tier, no uniform
+- **the rough solid under the dome** ([`props/diffuse.ts`](src/scene/props/diffuse.ts) `roughSky`): Oren–Nayar integrated over a uniform sky (a quadratic in the eye's cosine within 0.012 of the integral, tested against it), normalised to the isometric eye — a scree face seen grazing +8 %, one square to the eye −10 %
+- **wet ground is smoother**: the rough solid's facets and surge close with the material's own specular roughness (`poreShare`, `PORE_KEY` 0.3–0.85), so the shower's film (`WET_ROUGHNESS` 0.28) makes bare ground a plate for the sun and the sky alike
+- **refactor:** the brdf's regime choice is one `scapeRegime(albedo, roughness)` read by the sun's and the sky's lines alike (the nested snow/leaf mixes are gone); `shade` is computed once in `reframe`
+- **lesson:** at the isometric pitch a level field and a wall turned 45° are both seen at μ ≈ 0.58, so any view-angle term normalised to the eye moves only the banks — `roughSky` moved < 1 % of the tour. a term keyed on the eye's angle is a bank term in this camera
+- **cost:** no draw, triangle, uniform, varying, texture or program; one `exp` a frame on the cpu, a smoothstep and a quadratic per fragment per sky. phone `near` 85 draws / 0.95 M, `default` 127 / 0.66 M, unchanged. desktop `dry` p2/p50 34/77 → 13/57, desktop `near` 51/100 → 37/79. phone tour vs main (pixels > 8 levels): `near` 22.6 %, `dry` 8.2 %, `default` 1.3 %, `far` 1.3 %, `noon` 1.0 %, `night` 0.6 %, `winter` 0
+
 ## cut faces are rock — every bank, crag and stack past 70° is bare weathered stone, and no upright face smears toward the eye
 
 every upright face read its grain on one diagonal plane, `(x + z, height)`, which is constant along a face turned to `(1, 1)` — at the camera's 45° yaw, the walls, banks and crag faces turned *to the eye* were vertical streaks of one texel column; and the terrain painted every face past 70° with the turf of the level ground above it, a green curtain no sod could hold.
