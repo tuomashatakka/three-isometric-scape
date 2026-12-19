@@ -230,6 +230,7 @@ src/
     ├── beacon.ts                   the coastal light: the lamp, and the beams it sweeps
     ├── phase.ts                    how air, haze and cloud scatter by angle: rayleigh, henyey–greenstein, the beam's measured share of the air's light, and the air's lean and lift toward the sun
     ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief lit by the scene's unveiled sun and sky, opaque cores, a silver lining
+    ├── cloud-volume.ts             the deck's own shadow: the heap marched toward the sun, lit by Beer–Lambert and three scattering octaves
     ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
     ├── contact.ts                  contact shade: every caster (a ball, a fence span, a dyke course) binned round the frame — its shade, its shadow on the phone, the seat
     ├── sky-occlusion.ts            the sky map: every solid rasterised from above once, how much sky each point sees, and the sun's shadow marched across it
@@ -864,6 +865,10 @@ the barns, sheds, boathouses and the chapel were flat painted cards: one colour 
 - **one run per board.** the board is the rain run's width (`runoff.ts`), so a shower runs down a wall a board at a time.
 - **let go by the pixel, not the frame.** each fragment measures how many boards its pixel spans (`fwidth`) and fades the seams and the relief between `SEAM_FADE` 0.18 and 0.5 boards per pixel; the per-board tone is zero-mean, so a wall too far to resolve a board keeps its colour rather than shimmering.
 - **no texture, uniform or varying.** a hash, a fract and a few smoothsteps on numbers the fragment holds — every tier, the phone included. it rides `terrain.detailGrain`, a config leaf (`--set`, the url) since the panel stopped carrying it.
+
+## the cumulus is a volume
+
+the deck is a height field, the heaped cloud field over its cut, and it used to be lit one facet at a time. a turret behind a taller one caught the same sun as the crown in front of it. [`cloud-volume.ts`](src/scene/cloud-volume.ts) lights each top by what reaches it *through* the cloud. it makes three reads of the same heap at 50, 140 and 300 m toward the sun's bearing, and wherever the field stands above the climbing ray, the ray is in cloud for that stretch, at a cumulus' extinction. a cloud scatters far more than it absorbs, so the light that gets through is a sum of three scattering octaves (Wrenninge), each weaker and softer than the last. a shaded flank is grey, lit by the sky. at a low sun one cloud shades the next. the march reads the *heap*, not the raw field: in the wide frame the raw field is the analytic bank alone and has nothing to shade with.
 
 ## one cloud, three places: over its shadow, and in the sea
 

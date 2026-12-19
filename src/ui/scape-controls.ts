@@ -207,8 +207,12 @@ export function createScapeControls (): ControlSection[] {
         // One front: the wind that brings the rain is the wind that raises the
         // sea, so the sea state rides in the front's drawer rather than as a
         // row of its own — the drawer holds the weather's three looks.
+        // Where in the front the sky stands is a clock like the hour's and the
+        // year's rates: the front comes through on its own (`weather.speed`),
+        // and a scrub through it is a pose, not a look — \`weather.time\` is a
+        // config leaf for \`--set\` and the url, and the drawer keeps the
+        // front's two looks: how hard it falls, and the sea it raises.
         toggled('the front · cloud, rain, hail, the wet, the mist, the wind and the sea', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9, [
-          { ...range('weather.time', 'where in the front', 0, 1, 0.002), live: true },
           range('water.state', 'wind & sea · gusts, swell, surf, caps, wash', 0, 2, 0.01),
         ]),
         // The tide's spring range and the beck's flow are the place's
