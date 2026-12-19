@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the cumulus is a volume — sunlight is marched through the deck, so a turret behind a taller one is grey and a cloud shades its neighbour
+
+the deck was a height field lit facet by facet: every turret caught the full sun whatever stood between it and the sun, so from the archipelago frame a cumulus field read as cotton decals, each tuft lit alike, and at a low sun no cloud shaded the next.
+
+- **the sunward march** ([`cloud-volume.ts`](src/scene/cloud-volume.ts), new): three reads of the deck's own heaped field (billows and all) at 50, 140 and 300 m along the sun's bearing; where a top stands above the climbing ray the ray is in cloud for that stretch, at a cumulus' extinction (0.065 /m, Koschmieder at 60 m in-cloud visibility). the light that gets through is Wrenninge's three scattering octaves, so a shaded flank is a sky-lit grey and never black. the heap rises 1400 m a unit over the cut (`VOLUME_RELIEF`), which makes a cumulus about as tall as it is wide. the facet light in `clouds.ts` is multiplied by what the volume lets through
+- **lesson:** the first march read `scapeCloudRaw` and moved no pixel: in the wide frame the raw field is the analytic bank alone, kilometres smooth, so it had no neighbour to shade. ask what a field *is* at the zoom the term is for before marching it
+- **refactor:** *where in the front* left the panel: the front is a clock like the hour's and the year's rates, and `weather.time` is a config leaf for `--set` and the url. the front's drawer keeps its two looks
+- **cost:** no draw, triangle, texture or program. the deck takes three more heaped reads per fragment (each two billow fetches and the bank), only once the camera has climbed past it. phone `default` 127 draws / 0.66 M, unchanged; desktop `default` 144 / 1.42 M, runs clean. phone `default` vs main: 5.1 % of pixels moved by more than 8 levels (`scape:diff` at its own threshold read it as *same*); `near`, `dry` and `winter` were not moved
+
 ## the sun lifts the mist — a sunlit yard stands in clear air, and rough ground answers the dome by the angle it is seen at
 
 the ground fog thinned only with the clock (`1 + 0.8 × night`), so at the authored mist a clear noon yard stood in an optical depth of ~0.6: half of every pixel's light was the fog's grey, the desktop `dry` frame's darkest 2 % printed at 34 of 255 and every shadow was a blue-grey film. zeroing knobs one at a time put the whole veil on `atmosphere.mistAmount` (p2 34 → 10), not the haze, not the lens.

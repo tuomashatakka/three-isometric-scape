@@ -7,6 +7,7 @@ import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { SKY_FILL } from './sky-light.ts'
+import { cloudVolumeGlsl } from './cloud-volume.ts'
 import { deckReveal, deckViewSize } from './sky-deck.ts'
 import { LAYER } from './layers.ts'
 
@@ -195,6 +196,7 @@ ${CLOUD_SHADOW_GLSL}
   uniform vec3 uSunDir;
   uniform float uDeckAlpha;
   varying vec3 vDeckWorld;
+${cloudVolumeGlsl(CLOUD_CUT)}
 
   void main () {
     // The cloud at its own place: the shadow's lookup is the cloud upsun of the
@@ -222,8 +224,14 @@ ${CLOUD_SHADOW_GLSL}
 
     // Lit on the facets turned to the sun, wrapped round the curve because a
     // cloud scatters light round itself and a lee is never black.
-    float facing = dot(n, normalize(uSunDir));
+    vec3 sun     = normalize(uSunDir);
+    float facing = dot(n, sun);
     float wrap   = clamp((facing + ${TOP_WRAP.toFixed(2)}) / ${(1 + TOP_WRAP).toFixed(2)}, 0.0, 1.0);
+
+    // And through the cloud toward the sun: a turret behind a taller one, or
+    // a flank under its own crown, is lit by what the volume lets through
+    // (cloud-volume.ts) — at a low sun a cloud shades its neighbour.
+    wrap        *= scapeCloudSunward(at, heap, sun);
 
     // A thick core is brighter from above than a thin edge — more of the light
     // that went in comes back out of the top — and the edge shows the grey of
@@ -346,5 +354,8 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
 // perf: one unlit transparent quad, drawn only once the camera has climbed past
 // it, reading the shadow's own map and uniforms (three raw field reads a
 // fragment — here and a step east and north — each the shadow's untiled
-// lookup and the bank, the first with the shadow's two billow fetches).
+// lookup and the bank, the first with the shadow's two billow fetches), and
+// three more heaped reads marched toward the sun (cloud-volume.ts): in the
+// wide frame, where the deck covers most, each is two billow fetches and the
+// analytic bank.
 // No bake, no texture of its own; per frame two colours, a direction and an alpha.
