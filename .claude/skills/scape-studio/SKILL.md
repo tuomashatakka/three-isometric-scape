@@ -89,7 +89,12 @@ bare land and sea: what is still wrong then is material, not atmosphere. Hidden 
   multi-leaf `--set` is the second leaf never applied.
 
 - **`--tier` sticks.** A shot with `--tier desktop` leaves the page on desktop;
-  the next look without `--tier` is still desktop. Pass `--tier mobile` back.
+  the next look without `--tier` is still desktop. Pass `--tier mobile` back —
+  and pass `--tier` on *every* A/B shot, or a "before" on one tier is compared
+  with an "after" on the other (a whole run once read +30 levels from that).
+- **`--name` is ignored with `--poses`.** A pose shot always writes
+  `<pose>.png`, overwriting the last one; copy the before frames aside
+  (`.scape/before/`) before an A/B.
 
 - **The studio opens on the mobile tier.** The ground draws through the one-tap
   path there (`quality.detailTaps` 1), so a shader change made only on the

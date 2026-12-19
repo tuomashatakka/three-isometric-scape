@@ -4,7 +4,7 @@ import {
   AIR_MIST,
   airHaze,
   dampAir,
-  AIR_SPECTRUM, GROUND_FOG_HEIGHT, aerialHaze, aerialHazeRgb, groundFog, groundFogAmount, groundFogBank, groundFogProfile, hazeExtinction, aerialEye, airColumn,
+  AIR_SPECTRUM, GROUND_FOG_HEIGHT, aerialHaze, aerialHazeRgb, burnOff, groundFog, groundFogAmount, groundFogBank, groundFogProfile, hazeExtinction, aerialEye, airColumn,
   SEA_SMOKE_PER_MIST, installAerialPerspective, packFogFar, seaSmoke, seaSmokeShare, unpackFogFar,
 } from './aerial.ts'
 import { seaSmokeAmount } from './season.ts'
@@ -170,5 +170,23 @@ describe('one air', () => {
     expect(dampAir(0.34, 0.5)).toBeGreaterThan(0.34)
     expect(dampAir(1, 1)).toBe(1)
     expect(dampAir(2, 3)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('the sun lifts the ground fog', () => {
+  test('a clear noon burns it off, a dawn and a night keep it', () => {
+    expect(burnOff(0.77)).toBeLessThan(0.01)
+    expect(burnOff(0.05)).toBeGreaterThan(0.6)
+    expect(burnOff(-0.2)).toBe(1)
+  })
+
+  test('a shut front keeps a mist all day', () => {
+    expect(burnOff(0.77, 0.15)).toBeGreaterThan(0.3)
+    expect(burnOff(0.77, 0)).toBe(1)
+  })
+
+  test('a sunny noon yard stands in less than a tenth of a veil at the authored mist', () => {
+    expect(groundFog(1, groundFogAmount(0.34, 1, 1, burnOff(0.5)))).toBeLessThan(0.1)
+    expect(groundFog(1, groundFogAmount(0.34, 1, 1))).toBeGreaterThan(0.4)
   })
 })

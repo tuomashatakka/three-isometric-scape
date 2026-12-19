@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import { ShaderChunk } from 'three'
 import {
-  CANOPY_EYE, CANOPY_LIMIT, CANOPY_REF, FOLIAGE_TRANSMIT, ROUGH_LIFT, ROUGH_LIMIT, SNOW_KEY,
+  CANOPY_EYE, CANOPY_LIMIT, CANOPY_REF, FOLIAGE_TRANSMIT, ROUGH_LIFT, ROUGH_LIMIT, ROUGH_SIGMA, SNOW_KEY,
   SURGE_WIDTH, HOTSPOT_WIDTH, SURGE_AMPLITUDE, TRANSMIT_FILTER, TRANSMIT_FRAGMENT,
-  canopyGain, diffuseLighting, hotspot, roughGain, transmitted,
+  canopyGain, diffuseLighting, hotspot, poreShare, roughGain, roughSky, transmitted,
 } from './diffuse.ts'
 import { FLAT_GATE } from './material.ts'
 
@@ -35,10 +35,10 @@ describe('a canopy, not a plate', () => {
   it('replaces exactly three\'s lambert line, and makes foliage canopy outright', () => {
     const ground  = diffuseLighting(false)
     const foliage = diffuseLighting(true)
-    expect(ground).toContain('scapeDiffuseGain( geometryNormal, directLight.direction, geometryViewDir, material.diffuseContribution )')
+    expect(ground).toContain('scapeDiffuseGain( geometryNormal, directLight.direction, geometryViewDir, material.diffuseContribution, material.roughness )')
     expect(ground).not.toContain('#define SCAPE_CANOPY_FOLIAGE')
     expect(foliage.startsWith('#define SCAPE_CANOPY_FOLIAGE')).toBe(true)
-    expect(ground.length - ShaderChunk.lights_physical_pars_fragment.length).toBeLessThan(2000)
+    expect(ground.length - ShaderChunk.lights_physical_pars_fragment.length).toBeLessThan(2600)
   })
 })
 
@@ -79,7 +79,7 @@ describe('a rough solid, not a plate', () => {
   it('leaves snow and limewash lambert: the key sits above every stone and under every snow', () => {
     expect(SNOW_KEY[0]).toBeGreaterThan(0.3)
     expect(SNOW_KEY[1]).toBeLessThan(0.7)
-    expect(diffuseLighting(false)).toContain('mix(mix(on, 1.0, snow), ls, leaf)')
+    expect(diffuseLighting(false)).toContain('return vec2(leaf, (1.0 - snow) * pores)')
   })
 })
 
@@ -102,5 +102,48 @@ describe('the ground keeps its detail on a bank', () => {
   it('is full while the projection stretches the fall line under 1.8, gone past 4', () => {
     expect(1 / FLAT_GATE[1]).toBeLessThan(1.85)
     expect(1 / FLAT_GATE[0]).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('a rough solid under the dome', () => {
+  // Oren–Nayar's qualitative model integrated over a uniform sky, numerically.
+  const s2   = ROUGH_SIGMA * ROUGH_SIGMA
+  const A    = 1 - 0.5 * s2 / (s2 + 0.33)
+  const B    = 0.45 * s2 / (s2 + 0.09)
+  const dome = (mu: number): number => {
+    const tr = Math.acos(mu)
+    let sum  = 0,
+      weight = 0
+    for (let i = 0; i < 60; i++) {
+      const ti = (i + 0.5) / 60 * Math.PI / 2
+      for (let j = 0; j < 60; j++) {
+        const ph = (j + 0.5) / 60 * 2 * Math.PI
+        const on = A + B * Math.max(0, Math.cos(ph)) * Math.sin(Math.max(ti, tr)) * Math.tan(Math.min(ti, tr))
+        const w  = Math.cos(ti) * Math.sin(ti)
+        sum += on * w
+        weight += w
+      }
+    }
+    return sum / weight
+  }
+
+  it('fits the integral, normalised to the isometric eye', () => {
+    const ref = dome(CANOPY_EYE)
+    for (const mu of [ 0.05, 0.2, 0.4, CANOPY_EYE, 0.8, 1 ])
+      expect(Math.abs(roughSky(mu) - dome(mu) / ref)).toBeLessThan(0.015)
+    expect(roughSky(CANOPY_EYE)).toBeCloseTo(1, 2)
+  })
+
+  it('lifts a grazed face and darkens one square to the eye', () => {
+    expect(roughSky(0.1)).toBeGreaterThan(1.05)
+    expect(roughSky(1)).toBeLessThan(0.93)
+  })
+
+  it('closes its pores under the wet film: a plate, sun and sky', () => {
+    expect(poreShare(0.96)).toBe(1)
+    expect(poreShare(0.28)).toBe(0)
+    expect(roughSky(1, 0.28)).toBe(1)
+    expect(roughGain(...levelAt(0), 0.28)).toBe(1)
+    expect(roughGain(...levelAt(0), 0.6)).toBeLessThan(roughGain(...levelAt(0)))
   })
 })

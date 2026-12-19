@@ -132,15 +132,52 @@ export function hotspot (cosPhase: number, amplitude = HOTSPOT_AMPLITUDE, width 
  * branch. `s` is Oren–Nayar's `cos φ · sin θi · sin θr` in vector form,
  * `l·v − (n·l)(n·v)`; only back-scatter (`s > 0`) lifts.
  */
-export function roughGain (mu0: number, mu: number, cosPhase: number): number {
+export function roughGain (mu0: number, mu: number, cosPhase: number, roughness = 1): number {
   if (mu0 <= 0)
     return 1
 
   const s  = cosPhase - mu0 * mu
   const on = 1 + ROUGH_LIFT * Math.max(0, s) / Math.max(mu0, mu, ROUGH_FLOOR)
 
-  return Math.min(ROUGH_LIMIT, on) * hotspot(cosPhase, SURGE_AMPLITUDE, SURGE_WIDTH)
+  return 1 + poreShare(roughness) * (Math.min(ROUGH_LIMIT, on) * hotspot(cosPhase, SURGE_AMPLITUDE, SURGE_WIDTH) - 1)
 }
+
+/**
+ * How much of a rough solid's facet roughness is open, by the material's own
+ * specular roughness: a dry soil or stone (three's 0.9 and over) keeps all
+ * its pores; the film a shower leaves (`WET_ROUGHNESS`, 0.28) fills them, and
+ * a wet road is a plate that mirrors instead of a matte that back-scatters.
+ * The facets' σ and the opposition surge both go with it — the reason a
+ * ploughed field loses its halo round the plane's shadow after rain.
+ */
+export function poreShare (roughness: number): number {
+  const t = Math.min(1, Math.max(0, (roughness - PORE_KEY[0]) / (PORE_KEY[1] - PORE_KEY[0])))
+  return t * t * (3 - 2 * t)
+}
+
+/** The specular roughness over which a rough solid's pores close: the wet film's and a dry matte's. */
+export const PORE_KEY = [ 0.3, 0.85 ] as const
+
+/**
+ * A rough solid under a uniform dome, over a plate under it: Oren–Nayar's
+ * qualitative model integrated over the sky at σ {@link ROUGH_SIGMA}, as a
+ * function of the eye's cosine on the face, normalised to one at the
+ * isometric eye over level ground. A plate under a uniform sky is the same
+ * from every side; a facetted surface is not — seen grazing, the facets
+ * turned to the eye fill the view and their lit, sky-facing flanks show
+ * (+8 %); seen square-on, the eye looks into every facet's shaded foot
+ * (−10 %). It is the relief a scree slope, a dyke or a ploughed bank keeps
+ * under a white overcast in a photograph. Quadratic fit to the integral
+ * (within 0.012 over the whole range; `diffuse.test.ts` integrates it), the
+ * pores closing it like the direct term.
+ */
+export function roughSky (mu: number, roughness = 1): number {
+  const m = Math.min(1, Math.max(0, mu))
+  return 1 + poreShare(roughness) * (ROUGH_SKY[0] + ROUGH_SKY[1] * m + ROUGH_SKY[2] * m * m - 1)
+}
+
+/** `roughSky`'s quadratic in the eye's cosine, before the pores. */
+export const ROUGH_SKY = [ 1.0888, -0.118, -0.0591 ] as const
 
 /**
  * A canopy's direct light over a lambert plate's, for the sun's cosine `mu0`,
@@ -194,22 +231,34 @@ float scapeLeafShare (vec3 c) {
 #endif
 }
 
-float scapeDiffuseGain (vec3 n, vec3 l, vec3 v, vec3 albedo) {
+// The regime by the albedo and the material: x the canopy's share, y the
+// rough solid's within the rest (not snow-white), times its open pores.
+vec2 scapeRegime (vec3 albedo, float roughness) {
+  float leaf  = scapeLeafShare(albedo);
+  float snow  = smoothstep(${f(SNOW_KEY[0])}, ${f(SNOW_KEY[1])}, min(albedo.r, min(albedo.g, albedo.b)));
+  float pores = smoothstep(${f(PORE_KEY[0])}, ${f(PORE_KEY[1])}, roughness);
+  return vec2(leaf, (1.0 - snow) * pores);
+}
+
+float scapeDiffuseGain (vec3 n, vec3 l, vec3 v, vec3 albedo, float roughness) {
   float mu0  = saturate(dot(n, l));
   float mu   = saturate(dot(n, v));
   float c    = clamp(dot(v, l), -1.0, 1.0);
   float half_ = sqrt((1.0 - c) / max(1.0 + c, 1e-4));
-  float leaf = scapeLeafShare(albedo);
-  float snow = smoothstep(${f(SNOW_KEY[0])}, ${f(SNOW_KEY[1])}, min(albedo.r, min(albedo.g, albedo.b)));
+  vec2 kind  = scapeRegime(albedo, roughness);
   float ls   = min(${f(CANOPY_LIMIT)}, ${f(CANOPY_REF)} / max(mu0 + mu, ${f(CANOPY_FLOOR)})) * ${hot(HOTSPOT_AMPLITUDE, HOTSPOT_WIDTH)};
   float on   = min(${f(ROUGH_LIMIT)}, 1.0 + ${f(ROUGH_LIFT)} * max(0.0, c - mu0 * mu) / max(max(mu0, mu), ${f(ROUGH_FLOOR)}))
              * ${hot(SURGE_AMPLITUDE, SURGE_WIDTH)};
-  return mix(mix(on, 1.0, snow), ls, leaf);
+  return mix(1.0 + (on - 1.0) * kind.y, ls, kind.x);
 }
 
-float scapeSkyGain (vec3 n, vec3 v, vec3 albedo) {
-  float mu = max(dot(n, v), ${f(SKY_FLOOR)});
-  return mix(1.0, min(${f(SKY_LIMIT)}, (1.0 - mu * log(1.0 + 1.0 / mu)) * ${f(1 / SKY_REF)}), scapeLeafShare(albedo));
+float scapeSkyGain (vec3 n, vec3 v, vec3 albedo, float roughness) {
+  float mu   = max(dot(n, v), ${f(SKY_FLOOR)});
+  vec2 kind  = scapeRegime(albedo, roughness);
+  float leaf = min(${f(SKY_LIMIT)}, (1.0 - mu * log(1.0 + 1.0 / mu)) * ${f(1 / SKY_REF)});
+  float m    = min(mu, 1.0);
+  float on   = ${f(ROUGH_SKY[0])} + ${f(ROUGH_SKY[1])} * m + ${f(ROUGH_SKY[2])} * m * m;
+  return mix(1.0 + (on - 1.0) * kind.y, leaf, kind.x);
 }
 `
 
@@ -229,10 +278,10 @@ export function diffuseLighting (foliage: boolean): string {
 
   return (foliage ? '#define SCAPE_CANOPY_FOLIAGE\n' : '') + DIFFUSE_PARS + chunk.replace(
     LAMBERT_LINE,
-    'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * scapeDiffuseGain( geometryNormal, directLight.direction, geometryViewDir, material.diffuseContribution );',
+    'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * scapeDiffuseGain( geometryNormal, directLight.direction, geometryViewDir, material.diffuseContribution, material.roughness );',
   ).replace(
     SKY_LINE,
-    'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * scapeSkyGain( geometryNormal, geometryViewDir, material.diffuseContribution );',
+    'vec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * scapeSkyGain( geometryNormal, geometryViewDir, material.diffuseContribution, material.roughness );',
   )
 }
 

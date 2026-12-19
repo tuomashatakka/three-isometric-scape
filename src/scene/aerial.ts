@@ -122,14 +122,39 @@ export function groundFog (above: number, amount: number, bank = 1): number {
 export const GROUND_FOG_NIGHT = 0.8
 
 /**
- * The `fogNear` uniform for a mist density: the optical depth of the thickest
- * bank. `day` is the daylight's own 0..1, so the same `atmosphere.mistAmount`
- * is a dawn with the strand gone and a noon with a trace in the hollows.
+ * The sine of a clear sun's height at which its heat on the ground leaves 1/e
+ * of a radiation fog standing — a bank lifts a couple of hours after a clear
+ * sunrise, by the time the sun is 15° up, and never sees a clear noon.
  */
-export function groundFogAmount (mist: number, breath = 1, day = 1): number {
+export const BURN_HEIGHT = 0.12
+
+/**
+ * The share of the night's ground fog the sun has left, 0..1.
+ *
+ * Radiation fog is the night's cold air, and what lifts it is the sun on the
+ * ground warming the layer from below: it goes as the sun's irradiance on a
+ * level field, `sin(elevation)` times the share of the beam the front and the
+ * deck let through. A clear noon (0.77 of the beam on the ground) leaves
+ * nothing — the veil a sunny yard stood in at the authored mist was half its
+ * light — a dawn leaves most of it, and a grey day under a shut front keeps a
+ * mist in the hollows all afternoon, as a wet one does.
+ */
+export function burnOff (sunHeight: number, reaching = 1): number {
+  const heat = Math.max(0, sunHeight) * Math.min(1, Math.max(0, reaching))
+  return Math.exp(-heat / BURN_HEIGHT)
+}
+
+/**
+ * The `fogNear` uniform for a mist density: the optical depth of the thickest
+ * bank. `day` is the daylight's own 0..1 (the night bank lies thicker), and
+ * `burn` what the sun has left of it ({@link burnOff}), so the same
+ * `atmosphere.mistAmount` is a dawn with the strand gone and a sunny noon with
+ * none.
+ */
+export function groundFogAmount (mist: number, breath = 1, day = 1, burn = 1): number {
   const night = 1 - Math.min(1, Math.max(0, day))
 
-  return Math.max(0, mist * breath) * GROUND_FOG_DEPTH * (1 + GROUND_FOG_NIGHT * night)
+  return Math.max(0, mist * breath) * GROUND_FOG_DEPTH * (1 + GROUND_FOG_NIGHT * night) * Math.min(1, Math.max(0, burn))
 }
 
 /**

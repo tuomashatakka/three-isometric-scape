@@ -20,7 +20,7 @@ import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
 import { skyCover } from './cloud-shadow.ts'
 import { airBeamShare, airGlow, airLift } from './phase.ts'
-import { airHaze, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
+import { airHaze, burnOff, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundAlbedo, groundBounce } from './ground-bounce.ts'
@@ -452,7 +452,14 @@ export function createAtmosphereLayer ({
     // fog's optical depth with the night bank in its fraction, and the clear
     // radius is compiled in. See `haar.ts`.
     const bank = wind && weather ? haarAmount(config().haar, sky.day, wind.strength, weather.wet, mist) : 0
-    fog.near   = packFogNear(groundFogAmount(mist, breath, sky.day), bank)
+    // The front veils the key and scatters part of it into the sky
+    // (`exposure.ts`): a squall falls through grey light, not through sun.
+    // The deck's shade blocks only the sun the front has left (`shadeAmount`).
+    const shade = skyCover(config().atmosphere.cloudCover, config().weather.rain) * config().atmosphere.cloudShadow * (1 - veil)
+    // The sun lifts the night's fog by what of its beam reaches the ground
+    // (`burnOff`): a clear noon has none, a front keeps a mist all day.
+    const burn = burnOff(direction.y / Math.max(1e-6, direction.length()), 1 - veil - shade)
+    fog.near   = packFogNear(groundFogAmount(mist, breath, sky.day, burn), bank)
     // The sea smoke rides the extinction length's fraction: the same fog on
     // the ground as the mist, decided by the year — the water steams in the
     // weeks it is open under a winter sky. See `seaSmoke` in `aerial.ts`.
@@ -462,10 +469,6 @@ export function createAtmosphereLayer ({
     if (!rig)
       return
 
-    // The front veils the key and scatters part of it into the sky
-    // (`exposure.ts`): a squall falls through grey light, not through sun.
-    // The deck's shade blocks only the sun the front has left (`shadeAmount`).
-    const shade = skyCover(config().atmosphere.cloudCover, config().weather.rain) * config().atmosphere.cloudShadow * (1 - veil)
     rig.sun.color.copy(sky.sun)
     rig.sun.intensity = sky.sunStrength * (1 - veil)
     // What is left of the key under the front is scattered forward through
