@@ -912,21 +912,6 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
     sunStrength: number
     hemiSky:     number
 
-    /**
-     * Drifting cloud-shadow darkness, 0..1.
-     *
-     * The authored end of it, and one of three terms — see `cloud-shadow.ts`.
-     * What actually reaches the shader is this times {@link cloudCover}, which
-     * says whether there is any cloud up there, times the light there is to
-     * block. So a clear sky lays no shadow and a moonless midnight lays no
-     * shadow, and neither needed a flag: this stays the switch, at zero.
-     *
-     * It is nearly twice what it used to be, and the scape is no darker for
-     * it. The old number was the whole answer; this one is halved again by the
-     * default cover of 0.5, and 0.84 × 0.5 is the 0.42 the ground has always
-     * had at noon.
-     */
-    cloudShadow: number
 
     /**
      * World units per cloud-map tile.
@@ -970,7 +955,7 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
      *
      * And with it the shadow, which is the coupling this section was missing:
      * it is the only number in the scape that says how much cloud there is, so
-     * {@link cloudShadow} is weighed by it. The deck's *own* fade with the zoom
+     * the shadow's strength is weighed by it (`shadeAmount`). The deck's *own* fade with the zoom
      * is not shared — the camera climbing past the deck is a fact about the
      * frame, and a cloud goes on shading the ground you are standing in whether
      * or not the frame is wide enough to show it.
@@ -1515,7 +1500,6 @@ export const SCAPE_CONFIG = {
     skyTop:      0x55728a,
     sunStrength: 2.85,
     hemiSky:     0xc2cfd2,
-    cloudShadow: 0.84,
     // A cumulus shadow is hundreds of metres, not a field: at 92 m the archipelago
     // frame was spotted like a leopard with sixteen shadows across the sea. 210 m
     // is a few clouds a frame at `default` and one shadow edge at `near`.

@@ -26,8 +26,13 @@
 import { Color } from 'three'
 import { luminance } from './white-balance.ts'
 
-/** The meter's reading at the reference light (clear midsummer noon), in the rig's units: a level card's irradiance. */
-export const METER_REF = 2.2
+/**
+ * The meter's reading at the reference light (clear midsummer noon), in the
+ * rig's units: a level card's irradiance. Read under the deck's mean shade
+ * (`deckMeanShade`: half the ground under cloud, each column taking the beam's
+ * share), so it rose from 2.2 when the shade stopped being a flat 0.42.
+ */
+export const METER_REF = 2.48
 
 /** The reflectance a meter is calibrated to: the photographer's grey card. */
 export const CARD_GREY = 0.18

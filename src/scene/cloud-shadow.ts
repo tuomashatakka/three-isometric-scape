@@ -10,6 +10,8 @@ import { UNTILE_GLSL } from './textures/untile.ts'
 import type { WindState } from './wind.ts'
 import { hypot } from './hypot.ts'
 import { frontVeil } from './exposure.ts'
+import { airBeamShare } from './phase.ts'
+import { CLOUD_PASS_GLSL, columnDepth, multiScatter } from './cloud-volume.ts'
 
 
 // The deck's cover is the sky light's as much as the shadow's: it lives in
@@ -78,7 +80,7 @@ export interface CloudShadow {
 
 export interface CloudShadowState {
 
-  /** How dark the shadow is, 0..1 — `cloudShadow` weighed by the cover and the light. */
+  /** How much a whole column takes, 0..1 — the beam's share, weighed by the cover's fade and the light. */
   shade: number
 
   /** How far downsun the shadow lands from the cloud that casts it, in metres. */
@@ -98,23 +100,65 @@ export interface CloudShadowState {
 const DRIFT = 0.05
 
 /**
- * How much light a full cloud takes away, as a share of what is under it.
- *
- * The other end of the `mix` in {@link CLOUD_SHADOW_GLSL}. Darkening before
- * lighting is not physically a shadow, but at this scale it reads as one for
- * the cost of a single texture fetch — and unlike a real shadow caster it costs
- * nothing per light and never aliases.
- *
- * It was 48 %, and it went up with {@link CLOUD_CUT} rather than on its own:
- * a *haze* laid over everything cannot carry much contrast, because whatever it
- * takes it takes from the whole frame and the eye reads that as the scene
- * simply being darker. A cut field has gaps, and ground in a gap is fully lit,
- * so the contrast has somewhere to be measured against. 70 % is still short of
- * what a real cumulus does — the direct beam is most of a sunny day's light —
- * and it is as far as an albedo multiply can honestly go before the shadowed
- * half stops reading as ground.
+ * The cover a sky's cut is measured at: the opening cover (`skyCover` 0.5
+ * under the opening rain), where the cut is {@link CLOUD_CUT} itself.
  */
-const TAKEN = 0.7
+export const COVER_REF = 0.5
+
+/**
+ * How far the field is lifted toward the cut per unit of cover past
+ * {@link COVER_REF}.
+ *
+ * The cover used to be an *opacity*: every cloud in the field stood in the
+ * sky at every cover, and a dry week's fair-weather sky was the same cells as
+ * a front's, each turned half transparent and each throwing half a shadow. A
+ * cloud is opaque or it is not there. Cover is how much of the sky is cloud,
+ * so it moves the field against the cut: a dry week (`skyCover` 0.2) lifts it
+ * −0.18 and the deck breaks into scattered cumulus with blue between; a front
+ * at 0.9 lifts it +0.24 and the gaps close. The deck, the shadow, the mirror
+ * and the column all read the lifted heap, so they stay one sky.
+ */
+export const COVER_LIFT = 0.6
+
+/** The lift on the heaped field for a cover: zero at {@link COVER_REF}. */
+export function coverLift (cover: number): number {
+  return (Math.min(1, Math.max(0, cover)) - COVER_REF) * COVER_LIFT
+}
+
+/**
+ * The cover past which a cloud is as dense as it gets: under it the deck fades
+ * in, so a sky with no cover is clear rather than a few opaque wisps. The deck
+ * (`deckAlpha`), the shadow and the mirror share it.
+ */
+export const DECK_SOLID = 0.25
+
+/** How far in the deck has faded at a cover, 0..1: the smoothstep to {@link DECK_SOLID}. */
+export function coverFade (cover: number): number {
+  const t = Math.min(1, Math.max(0, cover / DECK_SOLID))
+
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * The share of the light under a point the cloud column over it takes, 0..1,
+ * for a heap standing `over` above the cut and the sun's elevation as its
+ * sine — before the beam's share and the cover weigh it. The glsl's twin.
+ *
+ * It was a fixed 70 % of the albedo wherever the cut field was whole, so a
+ * three-hundred-metre core and a ten-metre wisp threw the same shade. The
+ * shadow is the beam the column takes, Beer–Lambert through the path the sun
+ * takes across it (the column's depth over the sun's sine), with the multiple
+ * scattering a droplet cloud does (`multiScatter`): a thin fringe passes half
+ * the sun, a core passes a few percent, and a low sun's slant thickens all of it.
+ */
+export function columnShade (over: number, sunSine: number): number {
+  const tau = columnDepth(over) / Math.max(sunSine, SLANT_FLOOR)
+
+  return 1 - multiScatter(tau)
+}
+
+/** The flattest sun the column's slant is taken at: a grazing sun still crosses a finite path. */
+const SLANT_FLOOR = 0.2
 
 /**
  * Where the noise field stops being sky and starts being cloud.
@@ -189,12 +233,13 @@ export function cloudHeap (raw: number, billow: number, keep: number): number {
 
 /**
  * The cloud standing over a point, 0..1, as the shadow and the mirror see it:
- * the heap cut at {@link CLOUD_CUT} over {@link CLOUD_EDGE}, at every zoom. The
+ * the heap, lifted by the cover ({@link coverLift}), cut at {@link CLOUD_CUT}
+ * over {@link CLOUD_EDGE}, at every zoom. The
  * wide frame used to widen the cut instead, standing in for the detail it
  * could not resolve; the billows are that detail now.
  */
-export function cloudField (raw: number, billow: number, keep: number): number {
-  const t = Math.min(1, Math.max(0, (cloudHeap(raw, billow, keep) - CLOUD_CUT) / CLOUD_EDGE))
+export function cloudField (raw: number, billow: number, keep: number, lift = 0): number {
+  const t = Math.min(1, Math.max(0, (cloudHeap(raw, billow, keep) + lift - CLOUD_CUT) / CLOUD_EDGE))
 
   return t * t * (3 - 2 * t)
 }
@@ -290,35 +335,42 @@ export function shadowThrow (
 }
 
 /**
- * How dark the shadow is this instant, 0..1.
+ * How much of the light a whole cloud column takes this instant, 0..1: the
+ * sun's beam's share of the light on the ground.
  *
- * Three numbers, and every one of them can take it to nothing on its own: the
- * authored darkness, the cover that says whether there is any cloud up there,
- * and the light there is to block. There is no flag beside them, for the reason
- * nothing else in this scape has one — an effect is off when its strength is
- * zero.
+ * It was an authored darkness (\`atmosphere.cloudShadow\`, 0.84) times the
+ * cover times 70 % — three hand numbers for one physical one. A cloud's shadow
+ * is the beam it blocks, and what is left in it is the sky: the share is the
+ * beam's (`airBeamShare` in phase.ts, off ASHRAE's diffuse factor and the
+ * deck's scatter), so a clear dry noon throws a deep shade and a broken grey
+ * sky a soft one. The cover only fades the deck in ({@link coverFade}); how
+ * much of the sky is cloud is the cut ({@link coverLift}). Each factor can take
+ * it to nothing on its own: no cover, no light.
  *
  * `veil` is the front's ({@link frontVeil}): the share of the key a falling
- * squall has already taken. The shadow is cast by the sun, and the albedo it
- * darkens is lit by the sky too, so a cloud kept printing its full shade on a
- * yard the front had already turned to grey light — the patches of shade
- * under an overcast that read as dirt on the ground. They fade with the sun
- * they block.
- *
+ * squall has already taken, so the shadows fade with the sun they block.
  * `moon` is in the same share-of-the-noon-sun units `day` is, so a full moon
- * throws a shadow about a sixth as dark as noon's, which is roughly what a
- * bright moon does to a snow field.
+ * throws a shadow about a sixth as dark as noon's.
  */
 export function shadeAmount (
-  shadow: number,
-  cover:  number,
-  day:    number,
-  moon:   number,
+  cover: number,
+  day:   number,
+  moon:  number,
   veil = 0,
 ): number {
   const light = Math.min(1, Math.max(0, day + moon)) * (1 - Math.min(1, Math.max(0, veil)))
 
-  return Math.max(0, shadow) * Math.min(1, Math.max(0, cover)) * light
+  return coverFade(cover) * airBeamShare(cover) * light
+}
+
+/**
+ * The share of the key the deck takes over a whole frame, on average, at a
+ * cover: about `cover` of the ground lies under a cloud, and each column takes
+ * the beam's share. What the meter and the mist's burn-off read in place of the
+ * field they cannot sample on the cpu.
+ */
+export function deckMeanShade (cover: number): number {
+  return Math.min(1, Math.max(0, cover)) * shadeAmount(cover, 1, 0)
 }
 
 /**
@@ -382,10 +434,13 @@ export const CLOUD_SHADOW_GLSL = /* glsl */`
   uniform float uCloudStrength;
   uniform float uCloudCover;
   uniform vec2 uCloudThrow;
+  uniform float uCloudLift;
+  uniform float uCloudDepth;
   uniform sampler2D uBillowMap;
 ${WEATHER_BANK_GLSL}
 ${UNTILE_GLSL}
 ${FRAME_GLSL}
+${CLOUD_PASS_GLSL}
   // How much of the deck's map is resolved in this frame: 0 in the wide frame,
   // which reads the bank alone. Uniform across the frame.
   float scapeCloudKeep () {
@@ -417,7 +472,7 @@ ${FRAME_GLSL}
     float billow = 2.0 * (${BILLOW_MIX[0].toFixed(2)} * cell.r + ${BILLOW_MIX[1].toFixed(2)} * turret.r - 0.5);
     vec2 slope   = (cell.gb - 0.5) * ${BILLOW_RELIEF[0].toFixed(2)} + (turret.gb - 0.5) * ${BILLOW_RELIEF[1].toFixed(2)};
     float lean   = mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep());
-    return vec4(scapeCloudRaw(ground) + lean * billow, billow, slope);
+    return vec4(scapeCloudRaw(ground) + lean * billow + uCloudLift, billow, slope);
   }
 
   // The cloud standing over \`ground\`, 0..1: the heap cut into cloud. Where
@@ -427,8 +482,14 @@ ${FRAME_GLSL}
     return smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x);
   }
 
+  // The light left under the column over \`ground\`: the cut field's soft
+  // edge times the beam the column takes (Beer–Lambert, scattered; the depth
+  // over the sun's sine is in \`uCloudDepth\`), weighed by the beam's share.
   float scapeCloudShade (vec2 ground) {
-    return mix(1.0, 1.0 - ${TAKEN.toFixed(2)} * scapeCloudField(ground), uCloudStrength);
+    float heap  = scapeCloudHeap(ground).x;
+    float field = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
+    float taken = 1.0 - scapeCloudPass(uCloudDepth * max(heap - ${CLOUD_CUT.toFixed(2)}, 0.0));
+    return 1.0 - uCloudStrength * field * taken;
   }
 
   // How much cloud the eye sees over \`ground\`: the field at the sky's own
@@ -473,6 +534,8 @@ export function createCloudShadow (
   const strength: IUniform<number> = { value: 0 }
   const cover: IUniform<number>    = { value: 0 }
   const throwBy: IUniform<Vector2> = { value: new Vector2() }
+  const lift: IUniform<number>     = { value: 0 }
+  const depth: IUniform<number>    = { value: columnDepth(1) }
 
   // The weather the cloud is in, at a tile wider than the world. The second read
   // of the same map, and the reason the sky stopped repeating — see
@@ -491,6 +554,8 @@ export function createCloudShadow (
     uCloudStrength:     strength,
     uCloudCover:        cover,
     uCloudThrow:        throwBy,
+    uCloudLift:         lift,
+    uCloudDepth:        depth,
     uBillowMap:         { value: textures.get('water.wave') },
     uWeatherBankOffset: bankOffset,
     uWeatherBankScale:  bankScale,
@@ -545,15 +610,14 @@ export function createCloudShadow (
       bankScale.value = 1 / bankTile
       bank.value      = Math.max(0, atmosphere.weatherBank)
       scale.value     = tile
-      strength.value  = shadeAmount(
-        atmosphere.cloudShadow,
-        skyCover(atmosphere.cloudCover, weatherRain),
-        sky.day,
-        sky.moon,
-        frontVeil(fall),
-      )
 
-      cover.value = skyCover(atmosphere.cloudCover, weatherRain)
+      const skyShare = skyCover(atmosphere.cloudCover, weatherRain)
+      const sunSine  = sky.direction.y / Math.max(1e-6, sky.direction.length())
+
+      strength.value = shadeAmount(skyShare, sky.day, sky.moon, frontVeil(fall))
+      lift.value     = coverLift(skyShare)
+      depth.value    = columnDepth(1) / Math.max(sunSine, SLANT_FLOOR)
+      cover.value    = coverFade(skyShare)
       throwBy.value.set(throwAt.x, throwAt.z)
 
       state.shade   = strength.value

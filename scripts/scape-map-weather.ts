@@ -1,5 +1,6 @@
 import { weatherBankTile, skyRepeats } from '../src/scene/weather-bank.ts'
 import { drawnDeck, shadeAmount, shadowThrow, skyCover } from '../src/scene/cloud-shadow.ts'
+import { airBeamShare } from '../src/scene/phase.ts'
 import {
   KEY_FLOOR,
   darkAmount,
@@ -215,8 +216,8 @@ export interface WeatherStats {
   shade: {
     shade: number
 
-    /** `atmosphere.cloudShadow` — the authored end, and the switch. */
-    dark: number
+    /** The beam's share of the light — what a whole column takes (`airBeamShare`). */
+    beam: number
 
     /** `atmosphere.cloudCover` — whether there is any cloud up there at all. */
     cover: number
@@ -576,16 +577,16 @@ const COMPASS = 180 / Math.PI
  * only the ratio.
  */
 export function shadeStats (config: ScapeConfig): WeatherStats['shade'] {
-  const { latitude, axialTilt, time, moonStrength, azimuth }  = config.daylight
-  const { cloudShadow, cloudHeight, weatherBank, cloudScale } = config.atmosphere
-  const cloudCover                                            = skyCover(config.atmosphere.cloudCover, config.weather.rain)
-  const bankTile                                              = weatherBankTile(config.archipelago.worldSize)
-  const world                                                 = config.archipelago.worldSize
-  const year                                                  = config.season.time
-  const sun                                                   = sunHeight(time, year, latitude, axialTilt)
-  const place                                                 = moonPlace(time, year, latitude, axialTilt)
-  const day                                                   = dayAmount(sun)
-  const lunar                                                 = moonAmount(place.height, moonPhase(year), darkAmount(sun)) *
+  const { latitude, axialTilt, time, moonStrength, azimuth } = config.daylight
+  const { cloudHeight, weatherBank, cloudScale }             = config.atmosphere
+  const cloudCover                                           = skyCover(config.atmosphere.cloudCover, config.weather.rain)
+  const bankTile                                             = weatherBankTile(config.archipelago.worldSize)
+  const world                                                = config.archipelago.worldSize
+  const year                                                 = config.season.time
+  const sun                                                  = sunHeight(time, year, latitude, axialTilt)
+  const place                                                = moonPlace(time, year, latitude, axialTilt)
+  const day                                                  = dayAmount(sun)
+  const lunar                                                = moonAmount(place.height, moonPhase(year), darkAmount(sun)) *
     moonStrength
 
   const key     = keyPlace(
@@ -603,8 +604,8 @@ export function shadeStats (config: ScapeConfig): WeatherStats['shade'] {
   )
 
   return {
-    shade:   round(shadeAmount(cloudShadow, cloudCover, day, lunar), 3),
-    dark:    round(cloudShadow, 2),
+    shade:   round(shadeAmount(cloudCover, day, lunar), 3),
+    beam:    round(airBeamShare(cloudCover), 2),
     cover:   round(cloudCover, 2),
     light:   round(Math.min(1, day + lunar), 3),
     reach:   round(hypot(at.x, at.z)),

@@ -78,9 +78,29 @@ export function sunwardDepth (top: number, tops: readonly number[], sunSine: num
 const f = (n: number): string => n.toFixed(4)
 
 /**
+ * The glsl twin of {@link multiScatter}: `scapeCloudPass(tau)`, the share of
+ * the beam a column of optical depth `tau` lets through, scatterings and all.
+ * One function for both readers of the column — the top's light toward the sun
+ * here, and the shadow the column throws on the ground (`cloud-shadow.ts`).
+ */
+export const CLOUD_PASS_GLSL = /* glsl */`
+  float scapeCloudPass (float tau) {
+    return (${OCTAVES.map(b => `${f(b)} * exp(-${f(b)} * tau)`).join(' + ')}) / ${f(OCTAVE_SUM)};
+  }
+`
+
+/**
+ * The optical depth of the vertical column over a point whose heap stands
+ * `over` above the cut, per unit of slant (the shadow divides by the sun's sine).
+ */
+export function columnDepth (over: number): number {
+  return CLOUD_EXTINCTION * VOLUME_RELIEF * Math.max(0, over)
+}
+
+/**
  * The glsl: `scapeCloudSunward(at, heap, sun)` returns the multiply-scattered
  * share of the key at the top over `at` (heaped field `heap`), `sun` the
- * normalised direction to the key. Needs `CLOUD_SHADOW_GLSL` and `CLOUD_CUT`.
+ * normalised direction to the key. Needs `CLOUD_SHADOW_GLSL` (which carries `CLOUD_PASS_GLSL`) and `CLOUD_CUT`.
  */
 export function cloudVolumeGlsl (cut: number): string {
   const reads = MARCH_STEPS.map((d, i) => /* glsl */`
@@ -98,8 +118,7 @@ export function cloudVolumeGlsl (cut: number): string {
       float top    = ${f(VOLUME_RELIEF)} * max(heap - ${f(cut)}, 0.0);
       float tau    = 0.0;
       ${reads}
-      tau *= ${f(CLOUD_EXTINCTION)} / cosE;
-      return (${OCTAVES.map(b => `${f(b)} * exp(-${f(b)} * tau)`).join(' + ')}) / ${f(OCTAVE_SUM)};
+      return scapeCloudPass(tau * ${f(CLOUD_EXTINCTION)} / cosE);
     }
   `
 }

@@ -18,7 +18,7 @@ import type {
 import { defineModule } from 'threejs-scene'
 import type { SceneContext } from 'threejs-scene'
 import { standardLighting } from 'threejs-scene/modules/lighting'
-import { skyCover } from './cloud-shadow.ts'
+import { deckMeanShade, skyCover } from './cloud-shadow.ts'
 import { airBeamShare, airGlow, airLift } from './phase.ts'
 import { airHaze, burnOff, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
@@ -455,7 +455,7 @@ export function createAtmosphereLayer ({
     // The front veils the key and scatters part of it into the sky
     // (`exposure.ts`): a squall falls through grey light, not through sun.
     // The deck's shade blocks only the sun the front has left (`shadeAmount`).
-    const shade = skyCover(config().atmosphere.cloudCover, config().weather.rain) * config().atmosphere.cloudShadow * (1 - veil)
+    const shade = deckMeanShade(skyCover(config().atmosphere.cloudCover, config().weather.rain)) * (1 - veil)
     // The sun lifts the night's fog by what of its beam reaches the ground
     // (`burnOff`): a clear noon has none, a front keeps a mist all day.
     const burn = burnOff(direction.y / Math.max(1e-6, direction.length()), 1 - veil - shade)
