@@ -2,7 +2,7 @@ import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 
 import type { IUniform, OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
 import { henyeyGreenstein } from './phase.ts'
-import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
+import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, DECK_SOLID, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
 import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
@@ -113,17 +113,11 @@ export const DECK_FRINGE = 0.45
 /** How far past the world the deck runs, as a multiple of the world's width. */
 const DECK_REACH = 4.4
 
-/**
- * The product of cover and reveal past which a core is as dense as it gets.
- *
- * The deck's opacity was cover × reveal: at the archipelago frame (cover 0.5,
- * the camera most of the way out) every core was half transparent, and a
- * cumulus over the far coast printed as a grey-brown smear of land through
- * cloud. A cumulus core is opaque from any distance; how much sky is clouded
- * is the field's cut (`skyCover`), so cover and the camera's climb only fade
- * the deck in over the first stretch, and then the core hides what is under it.
- */
-export const DECK_SOLID = 0.25
+// The cover past which a core is as dense as it gets is the shadow's and the
+// mirror's too (`DECK_SOLID` in cloud-shadow.ts): how much sky is clouded is
+// the field's cut (`coverLift`), so cover and the camera's climb only fade the
+// deck in over the first stretch, and then the core hides what is under it.
+export { DECK_SOLID }
 
 /**
  * How much of a cloud the eye sees through, given its cut field (0..1), the

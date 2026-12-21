@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
-import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, MIRROR_SMEAR_MAX, mirrorSmear, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, COVER_REF, DECK_SOLID, MIRROR_SMEAR_MAX, cloudField, columnShade, coverLift, deckMeanShade, mirrorSmear, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { airBeamShare } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 import { KEY_FLOOR } from './daylight.ts'
 import { FRONT_VEIL, frontVeil } from './exposure.ts'
 
 
-const { cloudShadow, cloudCover, cloudHeight } = SCAPE_CONFIG.atmosphere
+const { cloudCover, cloudHeight } = SCAPE_CONFIG.atmosphere
 
 /** A key light halfway up the sky, on a bearing nothing else in here is on. */
 const HALFWAY = { x: 0.6, y: 0.6, z: 0.52 }
@@ -83,46 +84,89 @@ describe('the shadow the cloud lays', () => {
 
 describe('and how dark it is allowed to be', () => {
   test('a clear sky lays no shadow', () => {
-    expect(shadeAmount(cloudShadow, 0, 1, 0)).toBe(0)
+    expect(shadeAmount(0, 1, 0)).toBe(0)
   })
 
   test('a night with nothing up lays no shadow', () => {
-    expect(shadeAmount(cloudShadow, cloudCover, 0, 0)).toBe(0)
+    expect(shadeAmount(cloudCover, 0, 0)).toBe(0)
   })
 
-  test('the authored darkness is the switch, at every hour and every cover', () => {
-    for (let cover = 0; cover <= 1; cover += 0.05)
-      for (let day = 0; day <= 1; day += 0.05)
-        expect(shadeAmount(0, cover, day, 0.4)).toBe(0)
+  /** The darkness is the beam's share of the light, not an authored number. */
+  test('a whole column takes the sun\'s beam and leaves the sky', () => {
+    for (let cover = DECK_SOLID; cover <= 1; cover += 0.05)
+      expect(shadeAmount(cover, 1, 0)).toBeCloseTo(airBeamShare(cover), 10)
   })
 
-  /**
-   * The retune, as a fact rather than as a claim in the changelog: the ground
-   * at noon under the default cover is shaded by exactly the 0.42 it was shaded
-   * by before the cover was in the product at all.
-   */
-  test('noon under the default cover is the shade the ground always had', () => {
-    expect(shadeAmount(cloudShadow, cloudCover, 1, 0)).toBeCloseTo(0.42, 6)
+  test('a dry sky\'s cloud throws a deeper shade than a grey sky\'s', () => {
+    expect(shadeAmount(0.3, 1, 0)).toBeGreaterThan(shadeAmount(0.9, 1, 0))
   })
 
   test('a moon shades a fraction of what a sun does', () => {
-    const moonlit = shadeAmount(cloudShadow, cloudCover, 0, SCAPE_CONFIG.daylight.moonStrength)
-    const noon    = shadeAmount(cloudShadow, cloudCover, 1, 0)
+    const moonlit = shadeAmount(cloudCover, 0, SCAPE_CONFIG.daylight.moonStrength)
+    const noon    = shadeAmount(cloudCover, 1, 0)
 
     expect(moonlit).toBeGreaterThan(0)
     expect(moonlit).toBeLessThan(noon * 0.25)
   })
 
-  test('it never exceeds the authored darkness, however much light is up', () => {
-    expect(shadeAmount(cloudShadow, 1, 1, 1)).toBeCloseTo(cloudShadow, 10)
-    expect(shadeAmount(cloudShadow, 2, 4, 4)).toBeCloseTo(cloudShadow, 10)
+  test('it fades with the sun a falling front has already veiled', () => {
+    const clear = shadeAmount(cloudCover, 1, 0)
+    expect(shadeAmount(cloudCover, 1, 0, frontVeil(0))).toBe(clear)
+    expect(shadeAmount(cloudCover, 1, 0, frontVeil(1))).toBeCloseTo(clear * (1 - FRONT_VEIL), 10)
+    expect(shadeAmount(cloudCover, 1, 0, frontVeil(0.3))).toBeLessThan(clear)
+  })
+})
+
+describe('a cloud\'s shadow is its column', () => {
+  test('a thin fringe passes much of the sun, a core almost none', () => {
+    expect(columnShade(0.005, 0.7)).toBeLessThan(0.5)
+    expect(columnShade(0.15, 0.7)).toBeGreaterThan(0.95)
   })
 
-  test('it fades with the sun a falling front has already veiled', () => {
-    const clear = shadeAmount(cloudShadow, cloudCover, 1, 0)
-    expect(shadeAmount(cloudShadow, cloudCover, 1, 0, frontVeil(0))).toBe(clear)
-    expect(shadeAmount(cloudShadow, cloudCover, 1, 0, frontVeil(1))).toBeCloseTo(clear * (1 - FRONT_VEIL), 10)
-    expect(shadeAmount(cloudShadow, cloudCover, 1, 0, frontVeil(0.3))).toBeLessThan(clear)
+  test('the shade only deepens as the column thickens', () => {
+    let last = 0
+    for (let over = 0; over <= 0.3; over += 0.01) {
+      const shade = columnShade(over, 0.6)
+      expect(shade).toBeGreaterThanOrEqual(last)
+      last = shade
+    }
+  })
+
+  test('a low sun crosses more of a thin cloud than a high one', () => {
+    expect(columnShade(0.01, 0.25)).toBeGreaterThan(columnShade(0.01, 0.9))
+  })
+
+  test('the glsl reads the column through the scattered pass', () => {
+    expect(CLOUD_SHADOW_GLSL).toContain('float scapeCloudPass (float tau)')
+    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudPass(uCloudDepth * max(heap')
+  })
+})
+
+describe('cover is how much of the sky is cloud', () => {
+  test('the opening cover cuts where it always did', () => {
+    expect(coverLift(COVER_REF)).toBe(0)
+  })
+
+  test('more cover lifts the field toward the cut, and less sinks it', () => {
+    expect(coverLift(0.2)).toBeLessThan(0)
+    expect(coverLift(0.9)).toBeGreaterThan(0)
+    expect(cloudField(0.6, 0, 1, coverLift(0.9))).toBeGreaterThan(cloudField(0.6, 0, 1, coverLift(0.2)))
+  })
+
+  test('a dry week has gaps a front does not', () => {
+    let dry = 0
+    let wet = 0
+    for (let raw = 0.17; raw <= 0.83; raw += 0.01) {
+      dry += cloudField(raw, 0, 1, coverLift(0.2))
+      wet += cloudField(raw, 0, 1, coverLift(0.9))
+    }
+    expect(wet).toBeGreaterThan(dry * 2)
+  })
+
+  test('the deck\'s mean shade at the opening cover is a share of the field', () => {
+    expect(deckMeanShade(0)).toBe(0)
+    expect(deckMeanShade(cloudCover)).toBeGreaterThan(0.2)
+    expect(deckMeanShade(cloudCover)).toBeLessThan(0.42)
   })
 })
 
@@ -143,6 +187,7 @@ describe('the lookup itself', () => {
     const deck = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
     expect(CLOUD_SHADOW_GLSL).toContain(`smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x)`)
+    expect(CLOUD_SHADOW_GLSL).toContain('+ uCloudLift, billow, slope)')
     expect(deck).toContain('CLOUD_SHADOW_GLSL')
     expect(deck).toContain('scapeCloudHeap(at)')
     expect(deck).toMatch(/import \{[^}]*CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)

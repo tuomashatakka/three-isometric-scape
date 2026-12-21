@@ -177,7 +177,8 @@ export function createScapeControls (): ControlSection[] {
         // One weather: the deck closes with the rain (`skyCover` in
         // cloud-shadow.ts) and the shower closes the distance
         // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
-        // \`atmosphere.cloudShadow\` are config leaves for \`--set\` and the url.
+        // the cover is a config leaf for \`--set\` and the url; the shadow's
+        // darkness is the sun's share of the light (`shadeAmount`), no knob.
         // One air: the haze rides the mist (`airHaze` in aerial.ts) and the
         // mist rides the wet the front leaves (`dampAir`), so a soaked island
         // stands in its own haze, ground mist and night bank — the air row went

@@ -8,6 +8,7 @@ import {
 } from './exposure.ts'
 import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
+import { deckMeanShade } from './cloud-shadow.ts'
 import { luminance } from './white-balance.ts'
 
 
@@ -21,7 +22,7 @@ function reading (time: number, season: number, fall = 0): Reading {
   const config   = structuredClone(SCAPE_CONFIG)
   const sky      = createDaylight(() => config).sample(time, season)
   const veil     = frontVeil(fall)
-  const shade    = config.atmosphere.cloudCover * config.atmosphere.cloudShadow
+  const shade    = deckMeanShade(config.atmosphere.cloudCover)
   const incident = incidentLight(sky.sun, sky.sunStrength * (1 - veil), sky.direction.y, sky.hemiSky, sky.hemiStrength * SKY_FILL, shade)
 
   return { incident, day: sky.day }

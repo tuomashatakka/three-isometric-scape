@@ -28,11 +28,11 @@ export const SKY_TOURS: Record<string, Pose[]> = {
    * made of, and it is the part the shadow never used to reach. A closer pose
    * would be a picture of a hillside, which is the half that already worked.
    *
-   * `shade-none` is the switch and the control — `atmosphere.cloudShadow=0`,
-   * the flat sea and the flat ground this scape had. `shade-clear` is the
-   * *second* control and the more interesting one: a sky with no cloud in it at
-   * the authored darkness, which used to dapple the whole archipelago anyway
-   * and must now be identical to `shade-none` rather than merely close to it.
+   * `shade-clear` is the switch and the control — `atmosphere.cloudCover=0`,
+   * a clear sky: no cut field, no deck, no shadow. (`shade-none` was the
+   * authored darkness at zero; the darkness is the beam's share now, so the
+   * cover is the one switch.) `shade-dry` is the cover's cut: a dry afternoon,
+   * broken cumulus each over its own dark column.
    *
    * `shade-low` is the projection. The same frame with the sun down at the
    * bottom of its arc, where a 34 m deck throws its shadow the better part of
@@ -146,9 +146,10 @@ export const SKY_TOURS: Record<string, Pose[]> = {
 
   shade: [
     { name: 'shade', zoom: 520 },
-    { name: 'shade-none', zoom: 520, set: [ 'atmosphere.cloudShadow=0' ]},
     { name: 'shade-clear', zoom: 520, set: [ 'atmosphere.cloudCover=0' ]},
     { name: 'shade-low', zoom: 520, time: 0.78 },
+    // A dry week from the air: the cover breaks the deck into cumulus with blue between, each over its own dark shadow.
+    { name: 'shade-dry', zoom: 520, set: [ 'weather.time=0.62', 'weather.rain=0' ]},
     { name: 'shade-night', zoom: 520, time: 0.02, season: 10 / 12.368 },
   ],
 }

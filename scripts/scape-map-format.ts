@@ -664,7 +664,7 @@ function moonLine (moon: MapStats['moon']): string {
  * projection and a texture read off world `xz`, and no still can measure it.
  */
 function shadeLine (shade: MapStats['shade']): string {
-  return `shade ${shade.shade}  dark ${shade.dark}  cover ${shade.cover}  ` +
+  return `shade ${shade.shade}  beam ${shade.beam}  cover ${shade.cover}  ` +
     `light ${shade.light}  throw ${shade.reach}m @ ${shade.bearing}°  ` +
     `bank ${shade.bank} over ${shade.bankTile}m  ` +
     `repeats ${shade.mistRepeats}x mist / ${shade.repeats}x cloud / ${shade.bankRepeats}x bank` +
@@ -675,9 +675,7 @@ function shadeLine (shade: MapStats['shade']): string {
       ? '  <- a clear sky: there is no cloud up there to cast one'
       : shade.light <= 0
         ? '  <- nothing is up: a shadow needs a light to subtract'
-        : shade.dark <= 0
-          ? '  <- cloudShadow is at zero'
-          : '')
+        : '')
 }
 
 /**

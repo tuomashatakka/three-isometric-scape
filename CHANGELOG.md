@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## a cloud's shadow is its column — cover is how much of the sky is cloud, and a core throws a deeper shade than its fringe
+
+the cloud shadow was a flat 70 % multiply wherever the cut field was whole, times an authored darkness (`atmosphere.cloudShadow` 0.84) times the cover: a core and a wisp threw one shade, and the cover was an opacity, so a dry week's sky was the front's cells turned half transparent — from the air a dry afternoon showed no cloud shadow at all.
+
+- **cover is the cut** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts) `coverLift`): the cover lifts the heaped field against the cut (`uCloudLift`, 0 at the opening cover), so a dry sky breaks into separate cumulus and a front closes; the deck, shadow, mirror and sunward march read one lifted heap. the cover's other job is only the deck's fade-in (`coverFade`; `DECK_SOLID` moved here from `clouds.ts`)
+- **the shadow is the column** (`scapeCloudShade`, `columnShade`): the heap's height over the cut, Beer–Lambert through the sun's slant (`uCloudDepth`) with the march's scattering octaves (`scapeCloudPass`, now one glsl in [`cloud-volume.ts`](src/scene/cloud-volume.ts) for both readers), times the beam's share of the light (`airBeamShare`) — measured, not authored
+- **refactor:** `atmosphere.cloudShadow` and `TAKEN` retired (one knob and two hand constants fewer); the meter, the mist's burn-off and `scape:map` read one `deckMeanShade`; `METER_REF` re-read under it (2.2 → 2.48); `shade-none` pose folded into `shade-clear`, `shade-dry` added; `scape:map`'s shade line reports `beam` instead of `dark`
+- **cost:** two float uniforms on the shared shadow set, one `exp` triple per fragment on the four shadow programs; no draw, triangle, texture or program. phone `default` 127 draws / 0.66 M, `near` 85 / 0.95 M, unchanged; desktop runs clean. phone pixels moved > 8 levels vs main: `shade` 13.4 %, `far` 13.5 %, `shade-low` 10.7 %, `default` 4.6 %, `noon` 1.1 %; `shade-dry` goes from no cloud shadow to a field of them
+
 ## the cumulus is a volume — sunlight is marched through the deck, so a turret behind a taller one is grey and a cloud shades its neighbour
 
 the deck was a height field lit facet by facet: every turret caught the full sun whatever stood between it and the sun, so from the archipelago frame a cumulus field read as cotton decals, each tuft lit alike, and at a low sun no cloud shaded the next.
