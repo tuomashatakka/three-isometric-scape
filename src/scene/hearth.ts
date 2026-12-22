@@ -8,6 +8,7 @@ import {
   Vector2,
 } from 'three'
 import { createSeededRng, defineModule } from 'threejs-scene'
+import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -148,6 +149,18 @@ export function hearthDensity (config: ScapeConfig, growth: number): number {
   return Math.min(1, smoke * (1 + Math.max(0, config.hearth.winter) * cold))
 }
 
+/** Puffs in the plume `hearth.smoke` is an opacity for: the phone's. */
+export const PLUME_PUFFS = 8
+
+/**
+ * One puff's opacity in a plume of `puffs`, so the column is as thick on every
+ * tier. A denser tier overlaps more of them at each height, and at one opacity
+ * the desktop's plume was a solid white jet where the phone's was smoke.
+ */
+export function puffOpacity (density: number, puffs: number): number {
+  return 1 - (1 - Math.min(0.98, density)) ** (PLUME_PUFFS / Math.max(1, puffs))
+}
+
 /**
  * How far downwind the top of a plume has been laid over, in metres.
  *
@@ -268,7 +281,7 @@ const HEARTH_FRAGMENT = /* glsl */`
       discard;
 
     gl_FragColor = vec4(uColor, alpha);
-  }
+${MATTER_FRAGMENT}  }
 `
 
 /**
@@ -422,8 +435,8 @@ export function createHearthSmoke ({
       const density = hearthDensity(live, season.growth)
       const burn    = kilnDensity(live, season.phase)
 
-      material.uniforms.uOpacity.value = density
-      material.uniforms.uBurn.value    = burn
+      material.uniforms.uOpacity.value = puffOpacity(density, quality.hearthPuffs)
+      material.uniforms.uBurn.value    = puffOpacity(burn, quality.hearthPuffs)
       mesh.visible                     = Math.max(density, burn) > 0.004
 
       if (!mesh.visible)

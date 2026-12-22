@@ -21,10 +21,16 @@ export const NORDIC_PALETTE = {
   // and so rendered as black cut-outs under any light. A needle reflects 5–8%
   // in the green; these are that, and the depth between the crowns is the
   // shading's to make (sky occlusion, the unlit far side), not the albedo's.
-  spruce:      '#35573a',
+  spruce:      '#3b5635',
   spruceDeep:  '#27432e',
   spruceLight: '#456b3c',
-  pine:        '#4a6a3b',
+  pine:        '#53663f',
+  pineBark:    '#8a5638',
+  birchLeaf:   '#6c7f3e',
+
+  /** The shade inside a crown: what shows between the sprays. */
+  spruceCore: '#141f17',
+  leafCore:   '#232b18',
 
   /** Juniper needle — the cool, dusty blue-green that sets it apart from the spruce. */
   juniper: '#4a5f52',

@@ -38,25 +38,20 @@ import {
 } from './structures.ts'
 import { buildHayPole, buildMeadowBarn } from './upland.ts'
 import {
-  buildBirch,
   buildCordgrass,
   buildCropRow,
   buildDeadSpruce,
   buildGrassTuft,
-  buildHeather,
-  buildJuniper,
   buildLilyPads,
   buildMarram,
-  buildPine,
   buildReeds,
-  buildSapling,
-  buildSpruce,
   buildStump,
   buildWildflower,
 } from './vegetation.ts'
 import { buildFloe } from './ice.ts'
 import { buildGuillemot } from './seabird.ts'
 import { buildSeal } from './wildlife.ts'
+import { buildBirch, buildHeather, buildJuniper, buildPine, buildSapling, buildSpruce } from './woodland.ts'
 import { buildWatermill } from './watermill.ts'
 import { buildWreck } from './wreck.ts'
 
@@ -176,6 +171,21 @@ export const SCATTER_PROPS = [
 /** Build one prop's geometry. The caller owns and disposes the result. */
 export function buildProp (name: PropName, rng: SeededRng, palette: NordicPalette): BufferGeometry {
   return PROPS[name](rng.fork(name), palette)
+}
+
+/** The families with a form of their own for frames where one is a few pixels tall. */
+const FAR_FORMS: Partial<Record<PropName, typeof buildSpruce>> = {
+  spruce:  buildSpruce,
+  pine:    buildPine,
+  birch:   buildBirch,
+  sapling: buildSapling,
+  juniper: buildJuniper,
+  heather: buildHeather,
+}
+
+/** The same prop as {@link buildProp}, drawn coarse; null for a family with one form. The caller owns the result. */
+export function buildFarProp (name: PropName, rng: SeededRng, palette: NordicPalette): BufferGeometry | null {
+  return FAR_FORMS[name]?.(rng.fork(name), palette, 'far') ?? null
 }
 
 export { resolvePalette } from './palette.ts'

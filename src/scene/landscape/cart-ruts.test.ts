@@ -190,20 +190,24 @@ describe('the traffic the wear is measured in', () => {
 })
 
 describe('the dirt the ruts run in', () => {
-  const layout           = createScapeLayout(SCAPE_CONFIG)
+  // A yard its road leaves, at the size the other islands have. The home farm's was widened to hold its buildings on
+  // the level and its whole track is inside it now, where the ground is bare for
+  // its own reasons and says nothing about traffic.
+  const config           = { ...SCAPE_CONFIG, layout: { ...SCAPE_CONFIG.layout, yardRadius: 14 }}
+  const layout           = createScapeLayout(config)
   const paths: Footpaths = { paths: [], wearAt: () => 0 }
-  const field            = createHeightField(SCAPE_CONFIG, layout)
+  const field            = createHeightField(config, layout)
 
   // The same scape twice, once with the traffic taken off it. Everything the
   // painter does apart from the soiling is identical between the two, so the
   // difference between them *is* the soiling and nothing else.
   const clean = createTerrainPainter(
-    { ...SCAPE_CONFIG, cartRuts: { ...SCAPE_CONFIG.cartRuts, wear: 0 }},
+    { ...config, cartRuts: { ...config.cartRuts, wear: 0 }},
     layout,
     paths,
     field,
   )
-  const worn = createTerrainPainter(SCAPE_CONFIG, layout, paths, field)
+  const worn = createTerrainPainter(config, layout, paths, field)
 
   const lit = (color: Color): number => (color.r + color.g + color.b) / 3
 
@@ -276,7 +280,7 @@ describe('the dirt the ruts run in', () => {
     // the same dirt harder. Same place, shorter reach, is the only comparison
     // that isolates the falloff.
     const pulled = createTerrainPainter(
-      { ...SCAPE_CONFIG, cartRuts: { ...SCAPE_CONFIG.cartRuts, reach: far.from * 0.5 }},
+      { ...config, cartRuts: { ...config.cartRuts, reach: far.from * 0.5 }},
       layout,
       paths,
       field,
@@ -291,7 +295,7 @@ describe('the dirt the ruts run in', () => {
     // gate against a 40 m reach, so the fade is still running when the road
     // runs out and nothing on it is ever fully clean. Drop `reach` under this
     // and the far end of the track starts coming back to its own colour.
-    expect(far.from).toBeLessThan(SCAPE_CONFIG.cartRuts.reach)
+    expect(far.from).toBeLessThan(config.cartRuts.reach)
   })
 
   test('sits on the crown of the road and falls off faster than the road does', () => {

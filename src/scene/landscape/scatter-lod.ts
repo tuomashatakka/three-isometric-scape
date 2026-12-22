@@ -1,5 +1,5 @@
 import { Color, InstancedMesh, Matrix4, Vector3 } from 'three'
-import type { Camera, OrthographicCamera } from 'three'
+import type { BufferGeometry, Camera, OrthographicCamera } from 'three'
 
 
 /**
@@ -19,6 +19,10 @@ import type { Camera, OrthographicCamera } from 'three'
  *   frame are drawn; pulled out past `lod.wide` metres of view, the one
  *   world-wide mesh is drawn instead, so the draw count does not multiply by
  *   the tile count exactly when everything is in frame anyway.
+ * - **too small to resolve.** A family with a far form (`buildFarProp`) draws it
+ *   while its typical instance is under `lod.coarse` pixels: the same mesh, its
+ *   geometry swapped, so a wood at the archipelago frame is a quarter of the
+ *   triangles and no more draws.
  *
  * The tiles share the family's geometry and material, so the cost is the
  * instance matrices twice over — kilobytes — and no program.
@@ -38,6 +42,9 @@ export interface ScatterLodConfig {
   /** Smallest on-screen size, in pixels, a family is drawn at. 0 draws everything. */
   pixels: number
 
+  /** On-screen size, in pixels, under which a family with a far form draws it. */
+  coarse: number
+
   /** Edge of a tile, in metres. Build-time. */
   tile: number
 
@@ -45,9 +52,22 @@ export interface ScatterLodConfig {
   wide: number
 }
 
+/**
+ * A crowned family's tile and its `lod.wide`, as a share of the rest's. Its near
+ * form is the heaviest thing scattered, and a tile the size of an island drew
+ * the whole wood behind a yard; past the shorter reach every tree is under
+ * `lod.coarse` and one world-wide draw of far forms is the cheaper picture.
+ */
+export const CROWN_TILE = 0.3
+
 interface Family {
   whole: InstancedMesh
   tiles: InstancedMesh[]
+  near:  BufferGeometry
+  far:   BufferGeometry | null
+
+  /** Its tile and wide threshold over the config's: {@link CROWN_TILE} with a far form, 1 without. */
+  share: number
 
   /** The typical instance's size, in metres. */
   reach: number
@@ -122,12 +142,28 @@ export function viewHeight (camera: Camera): number {
   return ortho.isOrthographicCamera ? (ortho.top - ortho.bottom) / ortho.zoom : Number.POSITIVE_INFINITY
 }
 
-export function createScatterLod (families: readonly InstancedMesh[], tile: number): ScatterLod {
-  const sets: Family[] = families.map(whole => ({
-    whole,
-    tiles: tile > 0 ? tileFamily(whole, tile) : [],
-    reach: familyReach(whole),
-  }))
+/**
+ * `farForms` holds the coarse geometry of the families that have one, by mesh name.
+ * The caller owns and disposes them.
+ */
+export function createScatterLod (
+  families: readonly InstancedMesh[],
+  tile: number,
+  farForms: ReadonlyMap<string, BufferGeometry> = new Map(),
+): ScatterLod {
+  const sets: Family[] = families.map(whole => {
+    const far   = farForms.get(whole.name) ?? null
+    const share = far ? CROWN_TILE : 1
+
+    return {
+      whole,
+      tiles: tile > 0 ? tileFamily(whole, tile * share) : [],
+      near:  whole.geometry,
+      far,
+      share,
+      reach: familyReach(whole),
+    }
+  })
 
   return {
     meshes: sets.flatMap(set => [ set.whole, ...set.tiles ]),
@@ -135,15 +171,18 @@ export function createScatterLod (families: readonly InstancedMesh[], tile: numb
     update (camera, canvasHeight, lod) {
       const view     = viewHeight(camera)
       const perMetre = canvasHeight / view
-      const wide     = view > lod.wide || !sets.some(set => set.tiles.length)
 
       for (const set of sets) {
         const seen  = set.reach * perMetre >= lod.pixels
-        const whole = seen && (wide || !set.tiles.length)
+        const whole = seen && (view > lod.wide * set.share || !set.tiles.length)
+        const form  = set.far && set.reach * perMetre < lod.coarse ? set.far : set.near
 
-        set.whole.visible = whole
-        for (const tile of set.tiles)
-          tile.visible = seen && !whole
+        set.whole.visible  = whole
+        set.whole.geometry = form
+        for (const tile of set.tiles) {
+          tile.visible  = seen && !whole
+          tile.geometry = form
+        }
       }
     },
 

@@ -8,6 +8,7 @@ import {
 } from 'three'
 import type { OrthographicCamera } from 'three'
 import { createSeededRng, defineModule } from 'threejs-scene'
+import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { Colony } from './landscape/colony.ts'
 import { colonyAshore } from './landscape/ledges.ts'
@@ -242,7 +243,7 @@ const BIRD_FRAGMENT = /* glsl */`
 
     if (gl_FragColor.a < 0.004)
       discard;
-  }
+${MATTER_FRAGMENT}  }
 `
 
 /** The four buffers one wing writes into. */

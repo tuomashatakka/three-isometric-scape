@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the forest grows needles — every crown is boughs with shade between them, the meter reads real ground, and smoke is smoke
+
+the conifers were stacked paper cones and the shrubs faceted balls; a sunlit yard printed like dusk; and on the phone chimney smoke was a black blot.
+
+- **one leafy shape** ([`props/spray.ts`](src/scene/props/spray.ts), new): a four-triangle kite the foliage program cuts into needles, tufts or leaves, closing to its mean before it aliases. spruce, pine, birch, sapling, juniper and heather are specs of two crowns in [`props/woodland.ts`](src/scene/props/woodland.ts) (new). snow lies on top of a bough and not under it
+- **the meter reads what the ground returns** (`GROUND_RETURN`, `landShare`): a yard sends back 0.45 of its turf's flat albedo, measured by inverting the film, so close frames open by up to 0.8 of a stop more. phone medians: `near` 58 → 79, `dry` 55 → 71; the wide frames keep their exposure
+- **everything with a body is developed** (`MATTER_FRAGMENT`): smoke, gulls, rain, squall and hail skipped tone mapping and srgb encoding on the tier with no post chain. a plume is as thick on every tier (`puffOpacity`); desktop's was a solid white jet
+- **refactor and cost:** the merged steading is one mesh an island, not one of all six; crowned families have a far form (`lod.coarse`) and smaller tiles
+- **fixed on the way:** `cart-ruts.test.ts` failed on `main` since the terrain rework, which grew the home yard over its whole track. the test has a yard its road leaves; no assertion changed
+- **cost, phone:** `near` 0.95 → 0.84 M triangles (85 → 88 draws), `dry` 0.97 → 0.85 M (90 → 94), `default` 0.62 M unchanged (130 → 135), `far` 0.97 → 1.12 M (117 → 122). no texture, pass or program; one vec2 varying and a `discard` in the foliage program
+- **cost, desktop:** a dry yard at 14 m 2.58 → 3.40 M triangles (109 → 110 draws)
+- **the panel:** unchanged, at its five rows
+
 ## the kelp beds are gone — no more black stalks standing in the sea
 
 the oarweed was meant to lie along the surface; at the island frame it read as dark posts and stray gulls all round every coast. removed outright: the prop, the survey, the `kelp` config section, `quality.kelpCount`, the `kelp` pose set and the `scape:map` line. wrack on the rocks and the painted beds on the shelf stay.

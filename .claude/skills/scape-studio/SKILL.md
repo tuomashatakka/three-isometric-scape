@@ -88,6 +88,10 @@ bare land and sea: what is still wrong then is material, not atmosphere. Hidden 
   drops `b`: write `--set a=1 --set b=2`. An A/B that "moved nothing" after a
   multi-leaf `--set` is the second leaf never applied.
 
+- **a dark or odd colour on the phone only is an undeveloped shader.** A raw
+  `ShaderMaterial` has to end on `MATTER_FRAGMENT` or `DEVELOP_FRAGMENT`
+  (`film.ts`); without a chain nothing else encodes it. Shoot both tiers.
+
 - **`--tier` sticks.** A shot with `--tier desktop` leaves the page on desktop;
   the next look without `--tier` is still desktop. Pass `--tier mobile` back —
   and pass `--tier` on *every* A/B shot, or a "before" on one tier is compared

@@ -6,7 +6,7 @@ import { createClaimIndex } from './claims.ts'
 import { latticeSurvey } from './lattice.ts'
 import { createPlacementField, mergeGeometryList, scatterInstances } from 'threejs-scene/modules/assets'
 import type { ScapeConfig } from '../config.ts'
-import { buildProp, resolvePalette } from '../props/index.ts'
+import { buildFarProp, buildProp, resolvePalette } from '../props/index.ts'
 import type { PropName } from '../props/index.ts'
 import type { ScapeMaterials } from '../props/material.ts'
 import { Ploppable, baseFootprint } from '../props/ploppable.ts'
@@ -199,6 +199,7 @@ export function createDressing (
     geometries: [] as BufferGeometry[],
     instances:  [] as InstancedMesh[],
   }
+  const farForms             = new Map<string, BufferGeometry>()
   const plopped: Ploppable[] = []
   const {
     sampleSpot,
@@ -591,10 +592,10 @@ export function createDressing (
   }
 
   /**
-   * Collapse every hero prop into one geometry.
+   * Collapse one island's hero props into one geometry.
    *
-   * They are static and always in frame, so per-object culling buys nothing —
-   * and one merged draw beats fifteen.
+   * They are static, so one merged draw beats fifteen — but one an *island*,
+   * because a close frame stands on one of six and culls the other five.
    */
   function mergeSteading (): void {
     if (heroes.length === 0)
@@ -602,7 +603,7 @@ export function createDressing (
 
     const merged  = mergeGeometryList(heroes, false)
     const casters = castersOf(heroes)
-    for (const geometry of heroes)
+    for (const geometry of heroes.splice(0))
       geometry.dispose()
 
     merged.computeBoundingSphere()
@@ -615,7 +616,6 @@ export function createDressing (
 
     // Every building in it is baked into the merged geometry at its own place,
     // so the mesh holding them all sits at the origin and never leaves.
-    steading.updateMatrix()
     steading.matrixAutoUpdate = false
     root.add(steading)
     owned.geometries.push(merged)
@@ -650,10 +650,10 @@ export function createDressing (
     raiseOutlying(landmass)
     raiseEnclosures(landmass, walling)
     raiseCrossings(landmass, walling)
+    mergeSteading()
   }
 
   archipelago.landmasses.forEach(raiseLandmass)
-  mergeSteading()
 
   // ---- structural scatter --------------------------------------------------
   //
@@ -1051,6 +1051,7 @@ export function createDressing (
   ): InstancedMesh {
     const geometry = buildProp(name, rng.fork(`scatter-${name}`), palette)
     const chroma   = familyChroma(geometry)
+    const far      = buildFarProp(name, rng.fork(`scatter-${name}`), palette)
     const { mesh } = scatterInstances({
       geometry,
       material: foliage ? materials.foliage : isLoose(name) ? materials.loose : materials.ground,
@@ -1079,6 +1080,8 @@ export function createDressing (
     mesh.matrixAutoUpdate = false
     owned.geometries.push(geometry)
     owned.instances.push(mesh)
+    if (far)
+      farForms.set(name, far)
     return mesh
   }
 
@@ -1178,7 +1181,7 @@ export function createDressing (
   }
 
   // Last: the tiles are cut from the finished instance matrices.
-  const scatter = createScatterLod(owned.instances, config.lod.tile)
+  const scatter = createScatterLod(owned.instances, config.lod.tile, farForms)
 
   for (const mesh of scatter.meshes)
     if (!mesh.parent)
@@ -1200,7 +1203,7 @@ export function createDressing (
 
       root.removeFromParent()
       root.clear()
-      for (const geometry of owned.geometries)
+      for (const geometry of [ ...owned.geometries, ...farForms.values() ])
         geometry.dispose()
       owned.geometries.length = 0
     },

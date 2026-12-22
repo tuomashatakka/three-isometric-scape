@@ -654,7 +654,7 @@ every one is announced in the diagnostics log as it applies ([`url-overrides.ts`
 
 `src/scene/props/*.ts`. every builder is `(rng: SeededRng, palette: NordicPalette) => BufferGeometry` — no scene, no gl, no module state, base at `y = 0`. that purity is what makes `prop:map` and the headless tests possible; keep it.
 
-register in [`props/index.ts`](src/scene/props/index.ts) and put the name in `HERO_PROPS` (merged into the single steading draw) or `SCATTER_PROPS` (one `InstancedMesh`) deliberately.
+register in [`props/index.ts`](src/scene/props/index.ts) and put the name in `HERO_PROPS` (merged into its island's steading draw) or `SCATTER_PROPS` (one `InstancedMesh`) deliberately.
 
 the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `blade`, plus `deg` and `spread` — come from `threejs-scene/modules/assets`. `hedron` is the flat-facetted polyhedron; `createRockGeometry` in the same barrel is the one with noise displaced into its surface.
 
@@ -676,7 +676,9 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `chapel.ts` | the chapel — nave, stepped chancel, open belfry, spire — and the grave markers. **fronted on `-x`, not `+z`** |
 | `mill.ts` | the post mill and its trestle, plus the sail wheel — **the one geometry not based at `y = 0`** |
 | `beacon.ts` | the lighthouse tower, and the optic — a halo plus two crossed, vertex-graded fans per panel |
-| `vegetation.ts` | spruce, pine, birch, grass, reeds, crops — and all four runtime vertex deformers: `applyTaper`/`applyBend`/`applyTwist` on a blade, `displaceByNoise` on every canopy |
+| `vegetation.ts` | grass, marram, cordgrass, reeds, crops, flowers, dead wood, lily pads |
+| `woodland.ts` | everything with a leafy crown: spruce, pine, birch, sapling, juniper, heather. a new tree is a `Whorled` or `Massed` spec; every builder takes a `Form` (`near`/`far`), and a new one goes in `FAR_FORMS` in `index.ts` |
+| `spray.ts` | the leafy kite every crown is made of, and `SPRAY_FRAGMENT`, which cuts needles, tufts or leaves out of it. `uv.y` past 1.5 marks a spray, so never give a foliage prop's solid parts a uv over 1 |
 | `stone.ts` | erratics, field stones, cobbles, cairns; `stonePart`, the one way any prop makes a stone |
 | `soften.ts` | smoothing groups over a `part()` soup: worn stones shade round, joints past the crease keep their edge |
 | `slab.ts` | `slabOutline` + `slab`: a fractured outline (uneven corners, knocked sides, fitted to 2 × 2) and the prism on it — the one way a prop makes a flat broken plate (the floe) |

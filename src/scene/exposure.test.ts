@@ -4,7 +4,7 @@ import { SCAPE_CONFIG } from './config.ts'
 import { createDaylight } from './daylight.ts'
 import {
   ADAPT_RATE, CARD_GREY, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL, METER_REF, NIGHT_STOPS, OPEN_STOPS,
-  adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, meteredExposure, overcast,
+  GROUND_RETURN, LAND_FRAME, LAND_STOPS, adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, landShare, meteredExposure, overcast,
 } from './exposure.ts'
 import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
@@ -127,5 +127,22 @@ describe('the ground the meter is pointed at', () => {
     expect(meteredExposure(METER_REF, 1, 0.5)).toBeCloseTo(meteredExposure(METER_REF, 1), 9)
     expect(meteredExposure(0, 1, 4)).toBeCloseTo(EXPOSURE_OPEN, 9)
     expect(meteredExposure(0, 0, 4)).toBeCloseTo(EXPOSURE_NIGHT, 9)
+  })
+})
+
+describe('a frame full of ground', () => {
+  test('is land in a yard and sea over the archipelago', () => {
+    expect(landShare(10)).toBe(1)
+    expect(landShare(LAND_FRAME[1])).toBe(0)
+    expect(landShare(120)).toBeGreaterThan(landShare(200))
+  })
+
+  test('opens for what the ground sends back, inside what the film can carry', () => {
+    expect(groundKey(0.13, 1) / groundKey(0.13)).toBeCloseTo(1 / GROUND_RETURN, 6)
+    expect(exposureCeiling(1, 1)).toBeCloseTo(EXPOSURE_OPEN * 2 ** LAND_STOPS, 9)
+    expect(exposureCeiling(1, 1)).toBeLessThan(EXPOSURE_SPAN)
+    // Snow is over the card even shaded, and the night's iris does not know the ground.
+    expect(groundKey(0.75, 1)).toBe(1)
+    expect(exposureCeiling(0, 1)).toBeCloseTo(EXPOSURE_NIGHT, 9)
   })
 })

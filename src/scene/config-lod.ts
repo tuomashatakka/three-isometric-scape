@@ -21,6 +21,12 @@ export interface LodConfig {
      */
     pixels: number
 
+    /**
+     * Pixels on screen under which a family with a far form (the trees, the
+     * juniper, the heather) draws it: a quarter of the sprays, each wider.
+     */
+    coarse: number
+
     /** Edge of a culling tile, in metres. Build-time; 0 is no tiles. */
     tile: number
 
@@ -36,6 +42,7 @@ export interface LodConfig {
 export const SCAPE_LOD: LodConfig = {
   lod: {
     pixels: 2,
+    coarse: 40,
     tile:   160,
     wide:   420,
   },

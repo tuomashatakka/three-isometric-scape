@@ -146,7 +146,7 @@ describe('the film on a tier with no post chain', () => {
             expect(back.night).toBeCloseTo(Math.round(night * NIGHT_STEPS) / NIGHT_STEPS, 5)
           }
 
-    expect(packExposure(EXPOSURE_SPAN, 1, 1, 1)).toBeLessThan(2 ** 15)
+    expect(packExposure(EXPOSURE_SPAN, 1, 1, 1)).toBeLessThan(2 ** 16)
   })
 
   it('gives the frame a place on the direct path: a vignette off the aerial varying, and grain off the pixel grid', () => {
@@ -299,5 +299,21 @@ describe('the eye on both paths', () => {
     installDirectFilm({ toneMapping: NoToneMapping } as unknown as WebGLRenderer, true)
     expect(ShaderChunk.tonemapping_pars_fragment).toContain(`#ifdef ${LIGHT_SOURCE}`)
     expect(lightSource(new MeshBasicMaterial()).defines).toHaveProperty(LIGHT_SOURCE)
+  })
+})
+
+describe('matter drawn by a raw shader', () => {
+  it('goes through the film on the tier with no chain; only light laid over the frame does not', async () => {
+    const files         = [ ...new Bun.Glob('*.ts').scanSync(import.meta.dir) ].filter(name => !name.endsWith('.test.ts'))
+    const raw: string[] = []
+
+    for (const name of files) {
+      const source = await Bun.file(`${import.meta.dir}/${name}`).text()
+
+      if (source.includes('new ShaderMaterial(') && !source.includes('AdditiveBlending') && !(/\$\{(DEVELOP|MATTER)_FRAGMENT\}/).test(source))
+        raw.push(name)
+    }
+
+    expect(raw).toEqual([])
   })
 })
