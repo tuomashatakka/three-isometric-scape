@@ -69,8 +69,7 @@ const FULL_SCOPE = 6
 /**
  * The bound the fleet is culled against.
  *
- * Real, and honest about being nearly useless for the reason the kelp forest's
- * is: the strings are shot off six harbours spread over fifteen hundred metres
+ * Real, and honest about being nearly useless: the strings are shot off six harbours spread over fifteen hundred metres
  * of sea, so the sphere that holds them is most of the world. It is computed
  * anyway, because the alternative — leaving the automatic bound to be recomputed
  * off instance matrices that change every frame — is worse than a sphere that

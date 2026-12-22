@@ -2,7 +2,7 @@
  * The hut the summer grazing needed.
  *
  * The seventh section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag and the dyke are: a
+ * guard, the treeline, the dunes, the crag and the dyke are: a
  * subject, moved whole.
  *
  * Every building in this scape so far stands where the *work* is — the farm on

@@ -2,7 +2,7 @@
  * The hole the sea cut and has not yet dropped.
  *
  * The eighth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke and the stack
+ * guard, the treeline, the dunes, the crag, the dyke and the stack
  * are: a subject, moved whole.
  *
  * `config-crag.ts` gave this coast a cliff and `config-stack.ts` gave it the

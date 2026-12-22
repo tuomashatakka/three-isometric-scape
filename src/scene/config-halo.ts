@@ -2,7 +2,7 @@
  * The ring the cold puts round the sun.
  *
  * Another section kept outside `config.ts`, and here for the reason the guard,
- * the treeline, the dunes, the kelp, the crag, the shafts and the haar are: a
+ * the treeline, the dunes, the crag, the shafts and the haar are: a
  * subject, moved whole.
  *
  * It is the other half of a system this scape has had since `rainbow.ts`

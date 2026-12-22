@@ -209,17 +209,6 @@ function hauloutLine (haulout: MapStats['haulout']): string {
 }
 
 /**
- * The kelp's line, and the two findings hiding in it.
- *
- * Its own function for `hauloutLine`'s reason, and it carries the same two
- * classes of failure. `offered` at zero is the *search* having found no water at
- * all between the sill and the reach — a depth window that no longer straddles
- * anything the falloff and the shelving leave behind. `low === high` is the
- * *siting*: plants were grown, and every one of them is so much longer than its
- * own water that a spring tide no longer changes how it lies, which leaves a bed
- * that is decoration rather than a system.
- */
-/**
  * The bird cliffs, in one line.
  *
  * Its own function for `hauloutLine`'s reason, and it carries the same two
@@ -260,23 +249,10 @@ function ledgeLine (ledges: MapStats['ledges']): string {
     (ledges.summer === ledges.winter ? '  <- the year never empties the cliff' : '')
 }
 
-function kelpLine (kelp: MapStats['kelp']): string {
-  if (!kelp.offered)
-    return `kelp NONE  <- no water on any coast is between the sill and the reach`
-
-  return `kelp ${kelp.plants}/${kelp.offered} plants ` +
-    `in ${kelp.beds} beds on ${kelp.coasts}/${kelp.islands} coasts  ` +
-    `water ${kelp.shallow}..${kelp.deep}m  longest ${kelp.longest}m  ` +
-    `afloat ${kelp.afloat}%  ` +
-    `lean ${kelp.low}° low / ${kelp.high}° high` +
-    (kelp.afloat === 0 ? '  <- no plant is longer than its own water' : '') +
-    (kelp.low === kelp.high ? '  <- the tide never reaches the canopy' : '')
-}
-
 /**
  * The creels, in one line, and the two findings hiding in it.
  *
- * Its own function for `kelpLine`'s reason, and it carries the same two classes
+ * Its own function for `hauloutLine`'s reason, and it carries the same two classes
  * of failure. `offered` at zero is the *search* having found no water at all
  * between the sill and the deep end inside a boat's range of any harbour — a
  * depth window that no longer straddles anything the shelf leaves behind.
@@ -922,7 +898,6 @@ export function formatStats (stats: MapStats): string {
     roostLine(stats.roost),
     shelterLine(stats.shelter),
     hauloutLine(stats.haulout),
-    kelpLine(stats.kelp),
     creelLine(stats.creels),
     ledgeLine(stats.ledges),
     packLine(stats.pack),

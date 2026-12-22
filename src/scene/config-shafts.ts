@@ -2,7 +2,7 @@
  * The light the gaps in the deck let through.
  *
  * The eleventh section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the wreck, the shoal and the haar are: a subject, moved whole.
  *
  * It is the other half of a system this scape has had since the cloud shadow

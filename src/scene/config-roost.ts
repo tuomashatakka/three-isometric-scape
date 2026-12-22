@@ -2,7 +2,7 @@
  * The water the narrows hurry.
  *
  * The tenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the wreck and the shoal are: a subject, moved whole.
  *
  * The scape has had a tide since `tide.ts` landed, and until now the only thing

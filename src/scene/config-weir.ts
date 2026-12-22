@@ -2,7 +2,7 @@
  * The trap the ebb leaves full.
  *
  * The eighth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke and the stack
+ * guard, the treeline, the dunes, the crag, the dyke and the stack
  * are: a subject, moved whole.
  *
  * Everything this settlement has built on the water so far was built to get a

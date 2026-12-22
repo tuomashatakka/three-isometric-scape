@@ -2,7 +2,7 @@
  * The racks the catch dries on.
  *
  * The tenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the howe and the snow fence are: a subject, moved whole.
  *
  * A hjell is the oldest machine on a coast like this and it has no moving part

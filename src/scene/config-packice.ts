@@ -2,7 +2,7 @@
  * The ice that stands up out of the sound.
  *
  * The ninth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling
  * and the ledges are: a subject, moved whole.
  *
  * The sea has frozen in this scape for a long time and it has never had any

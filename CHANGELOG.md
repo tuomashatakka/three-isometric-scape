@@ -2,6 +2,13 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the kelp beds are gone — no more black stalks standing in the sea
+
+the oarweed was meant to lie along the surface; at the island frame it read as dark posts and stray gulls all round every coast. removed outright: the prop, the survey, the `kelp` config section, `quality.kelpCount`, the `kelp` pose set and the `scape:map` line. wrack on the rocks and the painted beds on the shelf stay.
+
+- **lesson:** the dark V shapes over the water were taken for gulls until `--hide bird` left them standing. probe before removing
+- **cost:** one draw and about 140 k triangles fewer in the island frame
+
 ## the islands are ground an ice sheet left — broad hills, long shores and steep ones, and every yard, field and path lies level
 
 the relief was a grid of 18 m mounds behind a smoothing mask, every island rose out of the sea at one pitch, and nothing people used was flat: a farmyard spanned up to 16 m of height inside its own radius, and the steepest tenth of the footpaths leaned one in two or worse.

@@ -2,7 +2,7 @@
  * The arm the landing never had.
  *
  * The ninth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the stack and
+ * guard, the treeline, the dunes, the crag, the dyke, the stack and
  * the weir are: a subject, moved whole.
  *
  * **It is the third answer to a question the settlement had already asked

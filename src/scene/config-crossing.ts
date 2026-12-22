@@ -2,7 +2,7 @@
  * The plank bridge where a worn path steps into the beck.
  *
  * The tenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the howe and the snow fence are: a subject, moved whole.
  *
  * Every route in this scape was planned against things that *stand* — a barn,

@@ -2,7 +2,7 @@
  * The cliff the birds took over.
  *
  * The eighth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke and the shieling
+ * guard, the treeline, the dunes, the crag, the dyke and the shieling
  * are: a subject, moved whole.
  *
  * The crag was built as rock and has been rock ever since — seventy degrees of

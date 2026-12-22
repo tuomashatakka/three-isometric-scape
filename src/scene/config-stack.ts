@@ -2,7 +2,7 @@
  * The rock the headland left behind.
  *
  * The seventh section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag and the dyke are: a
+ * guard, the treeline, the dunes, the crag and the dyke are: a
  * subject, moved whole.
  *
  * `config-crag.ts` gave this coast the first half of what a hard shore does —

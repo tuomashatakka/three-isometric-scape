@@ -137,7 +137,7 @@ const GROUNDED = 0.25
  * Metres of water over a pot, at a state of the tide.
  *
  * The whole of the tide coupling, and it is a subtraction rather than a state —
- * the same discipline `kelpDepth` and `sealClearance` are held to. Nothing here
+ * the same discipline `sealClearance` is held to. Nothing here
  * integrates and nothing here remembers.
  */
 export function creelDepth (pot: CreelPot, waterLevel: number, tideLevel: number): number {
@@ -336,7 +336,7 @@ function shootString ({ survey, landmass, config, from, angle, others }: Shot): 
   const depthAt = (x: number, z: number): number => waterLevel - survey.field.heightAt(x, z)
 
   // Out to where the ground comes right. The harbour's own cut is spent rather
-  // than stepped round, exactly as the kelp spends a place it may not plant in:
+  // than stepped round, because
   // a string that began the moment it cleared the jetty would be shot across
   // the fairway it is supposed to leave alone.
   const cos = Math.cos(angle)

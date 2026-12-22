@@ -2,7 +2,7 @@
  * The land on the other side of the water.
  *
  * The tenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the wreck and the shoal are: a subject, moved whole.
  *
  * Every landform this scape has had until now stands inside the archipelago

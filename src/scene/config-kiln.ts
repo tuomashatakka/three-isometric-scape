@@ -2,7 +2,7 @@
  * The kiln the shell sand is burned in.
  *
  * The eleventh section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the howe, the snow fence and the hjell are: a subject, moved whole.
  *
  * A lime kiln is the one piece of industry on a coast like this, and every

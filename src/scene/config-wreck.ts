@@ -2,7 +2,7 @@
  * The wreck the rock kept.
  *
  * The eighth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke and the shieling
+ * guard, the treeline, the dunes, the crag, the dyke and the shieling
  * are: a subject, moved whole.
  *
  * Everything else sited in this scape is somebody's judgement about where to put

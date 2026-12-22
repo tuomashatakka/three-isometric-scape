@@ -3,7 +3,7 @@
  *
  * The twelfth section kept outside `config.ts`, and the first of them that is
  * not a *place*. Every slice before it — the guard, the treeline, the dunes, the
- * kelp, the crag, the dyke, the shieling, the howe, the snow fence, the hjell
+ * crag, the dyke, the shieling, the howe, the snow fence, the hjell
  * and the kiln — is a thing standing somewhere on the archipelago. This one is a
  * clock, and it is here for the same reason they are: it is a subject, and the
  * document had run out of room again.

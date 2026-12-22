@@ -2,7 +2,7 @@
  * The fence that puts the drift somewhere else.
  *
  * The ninth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling
  * and the howe are: a subject, moved whole.
  *
  * Everything the farm has built so far was sited by a *shape*. The mill takes

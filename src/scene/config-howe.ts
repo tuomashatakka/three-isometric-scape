@@ -2,7 +2,7 @@
  * The mound somebody raised to be looked at.
  *
  * The eighth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke and the shieling
+ * guard, the treeline, the dunes, the crag, the dyke and the shieling
  * are: a subject, moved whole.
  *
  * Everything standing on these islands so far was built for a job. The farm

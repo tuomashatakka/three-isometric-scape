@@ -156,28 +156,10 @@ export interface AtmosphereQuality {
   sealCount: number
 
   /**
-   * Kelp plants one island's skirt may carry. 0 is a sea with no weed in it.
-   *
-   * A count per *island* rather than for the archipelago, for the reason
-   * `sealCount` is per rock: the beds ring six coasts of five different sizes,
-   * and a number dealt across the whole world would leave the fell with a
-   * handful of plants strung round two kilometres of shore. It is capped again
-   * per island by how much band the coast actually offers, so a shelving island
-   * takes the budget and a steep one takes what it can fit — and the tier's
-   * share is spread evenly round the whole skirt rather than filling one side of
-   * it, which is what `PHI` in `landscape/kelpbed.ts` is for.
-   *
-   * The cost is instances in one shared draw, not draws: a seven-part plant of
-   * 180 triangles, stamped once per plant, with one arccosine and one quaternion
-   * per plant per frame to lean it against the tide.
-   */
-  kelpCount: number
-
-  /**
    * Strings of creels one harbour may work. 0 is a sea with no gear in it.
    *
-   * A count per *harbour* rather than for the archipelago, for the reason
-   * `kelpCount` is per island: the fisheries belong to six harbours on coasts
+   * A count per *harbour* rather than for the archipelago, because the
+   * fisheries belong to six harbours on coasts
    * of five different shapes, and a number dealt across the world would leave
    * the fell with one string and the home island with none. It is capped again
    * by how many bearings the shelf actually offers — see `offered` in
@@ -718,7 +700,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     stormFlashes:    0,
     birdCount:       0,
     sealCount:       0,
-    kelpCount:       0,
     creelStrings:    0,
     cliffBirds:      0,
     hjellFish:       0,
@@ -778,7 +759,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     stormFlashes:    1,
     birdCount:       280,
     sealCount:       5,
-    kelpCount:       100,
     creelStrings:    2,
     cliffBirds:      14,
     hjellFish:       260,
@@ -854,7 +834,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     stormFlashes:    2,
     birdCount:       820,
     sealCount:       11,
-    kelpCount:       250,
     creelStrings:    3,
     cliffBirds:      30,
     hjellFish:       680,
@@ -914,7 +893,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     stormFlashes:    3,
     birdCount:       1320,
     sealCount:       16,
-    kelpCount:       340,
     creelStrings:    4,
     cliffBirds:      44,
     hjellFish:       960,
@@ -990,7 +968,6 @@ const UNLOCKED_FLOOR = {
   stormFlashes: 1,
   birdCount:    280,
   sealCount:    5,
-  kelpCount:    100,
   creelStrings: 2,
   cliffBirds:   30,
   hjellFish:    680,
@@ -1045,7 +1022,6 @@ export function unlockEffects (quality: AtmosphereQuality): AtmosphereQuality {
     stormFlashes: Math.max(quality.stormFlashes, UNLOCKED_FLOOR.stormFlashes),
     birdCount:    Math.max(quality.birdCount, UNLOCKED_FLOOR.birdCount),
     sealCount:    Math.max(quality.sealCount, UNLOCKED_FLOOR.sealCount),
-    kelpCount:    Math.max(quality.kelpCount, UNLOCKED_FLOOR.kelpCount),
     creelStrings: Math.max(quality.creelStrings, UNLOCKED_FLOOR.creelStrings),
     cliffBirds:   Math.max(quality.cliffBirds, UNLOCKED_FLOOR.cliffBirds),
     hjellFish:    Math.max(quality.hjellFish, UNLOCKED_FLOOR.hjellFish),

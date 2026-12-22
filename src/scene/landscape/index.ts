@@ -54,11 +54,7 @@ import { createWashLines, planWash } from './wash.ts'
 import type { WashLines } from './wash.ts'
 import { planHaulouts } from './haulout.ts'
 import type { Haulout } from './haulout.ts'
-import { createKelpForest } from './kelp.ts'
-import type { KelpForest } from './kelp.ts'
-import { planKelp } from './kelpbed.ts'
 import { planPackIce } from './packice.ts'
-import type { KelpSkirt } from './kelpbed.ts'
 import { yawAlong } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
 import { planCarterRounds } from './carter.ts'
@@ -124,17 +120,6 @@ export interface Landscape {
    * is the year's.
    */
   cliffs: readonly CliffColony[]
-
-  /**
-   * Every island's kelp skirt, and every plant in it.
-   *
-   * Published for the reason the haul-outs are: which water grows weed is an
-   * answer about the seabed and the sea over it, and it is the one thing
-   * `scape:map` can measure about a bed without a browser. What is drawn from it
-   * is `landscape/kelp.ts`, and how far each plant is leaning at any hour is the
-   * tide's.
-   */
-  kelp: readonly KelpSkirt[]
 
   /**
    * Every harbour's creel ground, and every pot shot on it.
@@ -292,7 +277,6 @@ export function createLandscape (
     hjells: HjellCatch | null                                  = null,
     wash: WashLines | null                                     = null,
     populating: 'due' | 'done' | ReturnType<typeof setTimeout> = 'done'
-  let kelp: KelpForest | null                                  = null
   let creels: CreelMarks | null                                = null
   let pack: PackIce | null                                     = null
   let water: Water | null                                      = null
@@ -384,7 +368,6 @@ export function createLandscape (
     // channel reads, so the wheel stops on the week the channel does.
     wheels?.update(delta, 1 - beckFreeze(now.freeze))
     seals?.update(delta)
-    kelp?.update(delta)
     creels?.update(delta, wind)
     cliffs?.update(week)
     hjells?.update(week)
@@ -403,7 +386,7 @@ export function createLandscape (
    */
   function releaseSystems (): void {
     const systems: readonly ({ dispose(): void } | null)[] =
-      [ dressing, fleet, carters, sails, wheels, seals, kelp, creels, cliffs, hjells, wash, pack, water,
+      [ dressing, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
         beck, force, tarns ]
 
     for (const system of systems)
@@ -461,16 +444,6 @@ export function createLandscape (
   const haulouts = planHaulouts(archipelago, config(), quality.sealCount)
 
   /**
-   * Every kelp plant in the archipelago, sited once against mean water.
-   *
-   * Surveyed here beside the haul-outs, and for the same reason — where a plant
-   * can grow is a fact about how much water is over the seabed rather than about
-   * geometry. The tier is asked here rather than inside the walk because how many
-   * plants a coast carries is a budget and which water carries any is not.
-   */
-  const skirts = planKelp(archipelago, config(), quality.kelpCount)
-
-  /**
    * Every string of creels in the archipelago, shot once against mean water.
    *
    * Surveyed here beside the weed, and for the same reason — where a pot can be
@@ -523,7 +496,6 @@ export function createLandscape (
     sails = createMillSails({ config, hubs: millHubs, material: materials.ground })
     wheels = createWaterWheels({ config, quality, hubs: wheelHubs, material: materials.ground })
     seals = createSealColony({ config, haulouts, material: materials.ground, tide })
-    kelp = createKelpForest({ config, skirts, material: materials.ground, tide })
     creels = createCreelMarks({
       config,
       fleets:   creelFleets,
@@ -554,7 +526,7 @@ export function createLandscape (
     // fleets exist was never the interesting part of the build. Each is
     // null on an archipelago that had nowhere to put one, or on a tier that
     // asked for none.
-    for (const fleetMesh of [ carters, sails, wheels, seals, kelp, creels, cliffs, hjells, wash ])
+    for (const fleetMesh of [ carters, sails, wheels, seals, creels, cliffs, hjells, wash ])
       if (fleetMesh)
         root.add(fleetMesh.mesh)
 
@@ -758,7 +730,6 @@ export function createLandscape (
       cliffs    = null
       hjells    = null
       wash      = null
-      kelp      = null
       creels    = null
       pack      = null
       water     = null
@@ -780,7 +751,6 @@ export function createLandscape (
     colonies,
     haulouts,
     cliffs:    cliffColonies,
-    kelp:      skirts,
     creels:    creelFleets,
     lanternHubs,
     hearths,
@@ -797,6 +767,5 @@ export function createLandscape (
 // one merged settlement draw,
 // one moving fleet draw, one working cart draw, one turning sail draw, one
 // hauled colony draw, one
-// leaning kelp draw, one
 // frozen pack draw, and one
 // InstancedMesh per scattered prop type.

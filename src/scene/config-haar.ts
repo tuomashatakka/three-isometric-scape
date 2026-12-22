@@ -2,7 +2,7 @@
  * The fog that fills the low ground and leaves the tops standing.
  *
  * The tenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the wreck and the shoal are: a subject, moved whole.
  *
  * It is the scape's third fog and the first one with a *ceiling* on it.

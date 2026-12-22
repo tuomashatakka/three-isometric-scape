@@ -2,7 +2,7 @@
  * How much of the weather the land upwind has already taken.
  *
  * The thirteenth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling,
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling,
  * the wreck, the shoal, the haar, the shafts and the swash are: a subject,
  * moved whole.
  *

@@ -1,14 +1,14 @@
 /**
  * The creel ground, and the gear left lying on it.
  *
- * A section kept outside `config.ts` for the reason the kelp, the guard and the
+ * A section kept outside `config.ts` for the reason the guard and the
  * dunes are: a subject, moved whole — and because `config.ts` is within fifty
  * lines of the module ceiling and a tenth section inlined there would take it
  * over.
  *
  * Every harbour in this archipelago has had boats in it since the fleet was
  * routed, and not one sign that anybody fishes. The boats pass through; the sea
- * they pass over is empty from the kelp band to the horizon. A creel fleet is
+ * they pass over is empty from the shallows to the horizon. A creel fleet is
  * what belongs in that gap and it is the cheapest possible thing to put there:
  * a string of pots is on the bottom, where nothing has to be drawn, and what
  * the scape shows of it is a line of floats.
@@ -16,7 +16,7 @@
  * ### it is a depth and a distance from home, and nothing else
  *
  * Lobster and crab are on broken rock in a few metres of water, so the ground
- * is found the way the kelp bed is found — by how much sea is over it, between
+ * is found by how much sea is over it, between
  * {@link CreelGroundConfig.sill} and {@link CreelGroundConfig.deep}. The second
  * rule is the only one that is about people rather than about the sea: a string
  * is shot within {@link CreelGroundConfig.range} metres of the harbour that
@@ -52,7 +52,7 @@ export interface CreelGroundConfig {
    *
    * Inside this is the band the swell works over every winter, which takes gear
    * off the ground and puts it on the beach. Written as a depth rather than as
-   * a distance from the shore for the kelp sill's reason: the same depth is
+   * a distance from the shore because the same depth is
    * four metres out on a steep bearing and thirty on a shelving one, and the
    * gear follows the water rather than the map.
    */
@@ -94,8 +94,7 @@ export interface CreelGroundConfig {
   /**
    * Metres of open water kept clear of gear round every landing.
    *
-   * A harbour mouth is kept clear for the kelp bed's reason, and rather more
-   * sharply: weed in the fairway is a nuisance and a backline in it is a rope
+   * A harbour mouth is kept clear because a backline in the fairway is a rope
    * round somebody's propeller. Measured from the jetty the layout already
    * sited, so it moves when the harbour does.
    */
@@ -127,8 +126,7 @@ export interface CreelGroundConfig {
   /**
    * Bobs a minute — the rate the swell runs at.
    *
-   * Its own rate rather than a share of the wind, for the reason the kelp's
-   * surge has one: a swell is weather that happened somewhere else a day ago
+   * Its own rate rather than a share of the wind: a swell is weather that happened somewhere else a day ago
    * and runs through a flat calm, so nothing else in `STILL` stops it and it
    * carries an entry of its own. 0 holds every float wherever the swell left
    * it.
@@ -144,7 +142,7 @@ export const SCAPE_CREEL: CreelConfig = {
   // Measured against the ground the scape actually draws rather than chosen.
   // The islands shelve from the waterline to the nine-metre seabed over a few
   // dozen metres, so a band between 2 m and 6.5 m of water starts just outside
-  // the kelp's own reach — gear is not shot into a forest — and stops before
+  // the break of the shore and stops before
   // the bottom drops away into the sounds the ferry runs down.
   //
   // 8 m between pots over at most 11 of them is a backline up to eighty metres

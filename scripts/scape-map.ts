@@ -18,7 +18,7 @@ import { hearthStats, windowStats } from './scape-map-steading.ts'
 import type { HearthStats, WindowStats } from './scape-map-steading.ts'
 import { farShoreStats, shoreLightStats } from './scape-map-farshore.ts'
 import type { FarShoreStats, ShoreLightStats } from './scape-map-farshore.ts'
-import { archStats, cragStats, creelStats, duneStats, fjordStats, forceStats, hauloutStats, icecapStats, ledgeStats, kelpStats, packStats, roostStats, saltingsStats, shoalStats, skerryStats, stackStats, strandStats, treelineStats } from './scape-map-landforms.ts'
+import { archStats, cragStats, creelStats, duneStats, fjordStats, forceStats, hauloutStats, icecapStats, ledgeStats, packStats, roostStats, saltingsStats, shoalStats, skerryStats, stackStats, strandStats, treelineStats } from './scape-map-landforms.ts'
 import type { ArchStats, CragStats, DuneStats, FjordStats, ForceStats, IcecapStats, SaltingsStats, ShoalStats, StackStats, TreelineStats } from './scape-map-landforms.ts'
 import { measureDrift } from '../src/scene/landscape/drift.ts'
 import type { DriftSurvey } from '../src/scene/landscape/drift.ts'
@@ -728,32 +728,9 @@ export interface MapStats extends CompositionStats, WeatherStats {
   }
 
   /**
-   * The kelp in the shallows, and the two ends of a spring tide in it.
-   *
-   * Here rather than in a screenshot for the reason the colony is: a bed is a
-   * relation between a plant's length and the water over it, and a still is one
-   * state of the tide. `low` and `high` are the mean lean at low and high
-   * springs — the same plants, standing up and lying over — and `low === high`
-   * is the finding, a bed the sea has stopped mattering to.
-   */
-  kelp: {
-    plants:  number
-    offered: number
-    beds:    number
-    coasts:  number
-    islands: number
-    afloat:  number
-    shallow: number
-    deep:    number
-    longest: number
-    low:     number
-    high:    number
-  }
-
-  /**
    * The creel grounds, and the water the gear on them is lying in.
    *
-   * Here rather than in a screenshot for the reason the kelp is, and more so: a
+   * Here rather than in a screenshot for the reason the colony is, and more so: a
    * float is thirty centimetres across, which is nothing at the default pose
    * and less pulled out. `offered` against `strings` is the search, `shallow`
    * and `deep` say the gear is inside the window it was asked for, and `low` is
@@ -1111,7 +1088,6 @@ export function surveyStats (
     haulout:     hauloutStats(survey, config),
     ledges:      ledgeStats(survey, config),
     pack:        packStats(survey, config),
-    kelp:        kelpStats(survey, config),
     creels:      creelStats(survey, config),
     fjords:      fjordStats(survey),
     icecaps:     icecapStats(survey),

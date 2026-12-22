@@ -2,7 +2,7 @@
  * The bank the swell trips on.
  *
  * The ninth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp, the crag, the dyke, the shieling
+ * guard, the treeline, the dunes, the crag, the dyke, the shieling
  * and the wreck are: a subject, moved whole.
  *
  * The dune belt is where the sand this coast moves stops *on land*. This is

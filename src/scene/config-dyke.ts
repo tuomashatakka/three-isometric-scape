@@ -2,7 +2,7 @@
  * The wall between the farm and the hill.
  *
  * The sixth section kept outside `config.ts`, and here for the reason the
- * guard, the treeline, the dunes, the kelp and the crag are: a subject, moved
+ * guard, the treeline, the dunes, and the crag are: a subject, moved
  * whole.
  *
  * Everything walled in this scape so far is walled because of what is *inside*
