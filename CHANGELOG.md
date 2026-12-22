@@ -2,6 +2,17 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## shade is lit by what shades it — a hollow keeps its bounces, a wall is counted once, and the corn stands as stalks
+
+a sunlit yard's shade printed at 16 of 255 beside 110 in the sun: four stops, where a clear sky's shade is under three. the bake, the contact casters and the seat each darkened the same place and were multiplied, the hidden sky sent nothing back, and the film's contrast ran on under a curve that has a toe of its own.
+
+- **the light between surfaces** ([`interreflection.ts`](src/scene/interreflection.ts), new): the three visibilities meet in a `min`; the bounces inside a hollow are the geometric series in closed form (`cavity`), per channel; the sun off the faces opposite is the mean over their headings (`oppositeLit`, within 0.006 of the integral). the sky's occlusion no longer dims the direct sun by a third
+- **one toe** (`CONTRAST_TOE` in [`film.ts`](src/scene/film.ts)): the grade's contrast lets go a stop under mid-grey, phone and desktop
+- **stalks, not spikes** ([`props/tussock.ts`](src/scene/props/tussock.ts), new): grass, marram, cordgrass, reeds and the corn were five copies of one loop; they are five specs of one kit helper now. a blade is 15 triangles instead of 28, rooted and carried over by its own weight, so every tuft but the corn has more blades for fewer triangles. the corn was four-sided cones 15 cm thick, and is a drill of stalks under nodding ears
+- **refactor:** `look.ao` no longer also scales the ground's bounce (`GroundBounce.bounce` retired); the panel source loses its list of retired rows
+- **lesson:** `scape:diff` called the light alone *same* on every pose (0.34 % at most) while a fifth of `dry` had moved by more than 8 levels. its verdict is for edges; count levels for light
+- **cost:** no draw, uniform, texture, varying, pass or program. phone `near` 85 draws / 0.95 → 0.96 M, `dry` 90 / 0.96 → 0.97 M, `default` 127 / 0.66 M unchanged; desktop runs clean. phone pixels moved > 8 levels vs main: `dry` 39.9 %, `near` 15.4 %, `default`, `noon` and `night` 0: this is a close-frame run and the archipelago frames do not show it. `dry` median 48 → 57
+
 ## a cloud's shadow is its column — cover is how much of the sky is cloud, and a core throws a deeper shade than its fringe
 
 the cloud shadow was a flat 70 % multiply wherever the cut field was whole, times an authored darkness (`atmosphere.cloudShadow` 0.84) times the cover: a core and a wisp threw one shade, and the cover was an opacity, so a dry week's sky was the front's cells turned half transparent — from the air a dry afternoon showed no cloud shadow at all.

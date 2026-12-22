@@ -26,8 +26,6 @@ import { Color } from 'three'
  * - **lit** is the share of the ground the key reaches: the cloud shadow's
  *   mean darkness (`cover * shadow`) takes its cut, so the floor is warm in
  *   broken sun and goes to the sky's own grey under overcast
- * - **bounce** (`look.ao`, the indirect-light row) scales the key's share, so
- *   at zero the floor is the sky-lit ground alone and nothing else moves
  *
  * It rides the hemisphere term every program already evaluates: no light, no
  * uniform, no program — one directional light fewer in every lit program.
@@ -60,9 +58,6 @@ export interface GroundBounce {
 
   /** Mean cloud-shadow darkness over the ground, 0..1. */
   shade: number
-
-  /** The key's share of the floor, `look.ao`. */
-  bounce: number
 }
 
 /** The share of the snow's albedo a cover of 1 lays: the turf shows through tussocks and walls. */
@@ -71,14 +66,14 @@ export const SNOW_SHARE = 0.85
 const albedo = new Color()
 const keyed  = new Color()
 
-/** The floor colour of the hemisphere, written into `out`. */
 /** The floor's linear albedo — the turf with the snow lying on it by its cover. Into `out`. */
 export function groundAlbedo (out: Color, turf: Color, snow: Color, cover: number): Color {
   return out.copy(turf).lerp(snow, Math.min(1, Math.max(0, cover)) * SNOW_SHARE)
 }
 
+/** The floor colour of the hemisphere, written into `out`. */
 export function groundBounce (out: Color, ground: GroundBounce): Color {
-  const lit  = Math.max(0, 1 - ground.shade) * Math.max(0, ground.keyHeight) * Math.max(0, ground.bounce)
+  const lit  = Math.max(0, 1 - ground.shade) * Math.max(0, ground.keyHeight)
   const gain = ground.keyIntensity * lit / Math.max(ground.skyIntensity, 1e-4)
 
   groundAlbedo(albedo, ground.turf, ground.snow, ground.cover)

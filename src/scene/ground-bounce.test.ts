@@ -19,7 +19,6 @@ function floor (over: Partial<GroundBounce> = {}): Color {
     keyIntensity: SCAPE_CONFIG.atmosphere.sunStrength,
     keyHeight:    0.5,
     shade:        0.4,
-    bounce:       1,
     ...over,
   })
 }
@@ -36,14 +35,9 @@ describe('ground bounce', () => {
     expect(luma(floor({ keyHeight: -0.3 }))).toBeCloseTo(luma(floor({ keyHeight: 0 })), 6)
   })
 
-  test('look.ao at zero leaves the sky-lit ground alone', () => {
-    expect(luma(floor({ bounce: 0 }))).toBeCloseTo(luma(floor({ keyHeight: 0 })), 6)
-    expect(luma(floor({ bounce: 2 }))).toBeGreaterThan(luma(floor()))
-  })
-
   test('the floor is never brighter than the light falling on the ground', () => {
     const sky   = new Color(SCAPE_CONFIG.atmosphere.hemiSky)
-    const top   = floor({ cover: 1, shade: 0, keyHeight: 1, bounce: 1 })
+    const top   = floor({ cover: 1, shade: 0, keyHeight: 1 })
     const keyed = SCAPE_CONFIG.atmosphere.sunStrength / (SCAPE_CONFIG.atmosphere.sunStrength * skyBeamShare(0.5) * SKY_FILL)
     expect(luma(top)).toBeLessThan(luma(sky) + keyed)
   })

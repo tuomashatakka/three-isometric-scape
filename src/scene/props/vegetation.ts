@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { SeededRng } from 'threejs-scene'
-import { applyBend, applyTaper, applyTwist, ball, blade, box, cone, cyl, deg, displaceByNoise, hedron, mergeParts, part, spread } from 'threejs-scene/modules/assets'
+import { ball, box, cone, cyl, deg, displaceByNoise, hedron, mergeParts, part } from 'threejs-scene/modules/assets'
 import type { NordicPalette } from './palette.ts'
+import { tussock } from './tussock.ts'
 
 
 const TAU = Math.PI * 2
@@ -198,116 +199,84 @@ export function buildStump (rng: SeededRng, palette: NordicPalette): BufferGeome
  * A tuft of grass — the densest thing in the scene, and the one that decides
  * whether the ground reads as a lawn or as a field.
  *
- * Four blades, each tapered to a point and *bent*. The bend is the whole trick:
- * straight spikes read as a hedgehog no matter how many you scatter, because
- * real grass leans and catches light along a curve rather than on one facet.
- * Each blade also leans its own way and picks its own colour, so a tuft never
- * looks like four copies of one blade — which is exactly what it is.
+ * Five blades (`tussock.ts`), each tapered to a point and carried over: straight
+ * spikes read as a hedgehog no matter how many you scatter, because real grass
+ * leans and catches light along a curve rather than on one facet.
  */
 export function buildGrassTuft (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  const parts: BufferGeometry[] = []
-
-  for (let stem = 0; stem < 4; stem += 1) {
-    const height = 0.3 + rng.range(0, 0.34)
-    const curve  = deg(rng.range(26, 72)) * (rng.next() > 0.5 ? 1 : -1)
-    const twist  = deg(rng.range(-20, 20))
-
-    // The bend puts a lean into the blade; the twist puts a fold into it, so
-    // the flat face catches light along a curve rather than as one plank-flat
-    // facet — the same reason four blades never look like four copies of one.
-    const leaf = applyTwist(applyBend(applyTaper(blade(0.055, height), 0.1, 'y'), curve, 'y'), twist, 'y')
-
-    parts.push(part(leaf, {
-      at:     [ rng.range(-0.08, 0.08), height * 0.5, rng.range(-0.08, 0.08) ],
-      rotate: [ deg(rng.range(-8, 8)), rng.range(0, TAU), deg(rng.range(-8, 8)) ],
-      color:  rng.next() > 0.42 ? palette.grass : palette.grassDry,
-      jitter: 0.18,
-      rng,
-    }))
-  }
-
-  return mergeParts(parts, { grime: 0.6, grimeFloor: 0.34 })
+  return tussock(rng, {
+    stalks: 5,
+    height: [ 0.28, 0.64 ],
+    radius: 0.02,
+    lean:   [ 0.25, 0.75 ],
+    root:   [ 0.09, 0.09 ],
+    colors: [ palette.grass, palette.grassDry ],
+    mix:    0.42,
+    jitter: 0.18,
+    grime:  [ 0.6, 0.34 ],
+  })
 }
 
 /**
  * A tussock of marram — the one plant that holds a dune together.
  *
- * The grass tuft's opposite number, and built as one deliberately: same four
- * blades, same bend-and-twist, and every parameter pushed the other way. Marram
+ * The grass tuft's opposite number, and built as one deliberately: same
+ * stalks, every parameter pushed the other way. Marram
  * grows *tall* out of loose sand because it has to keep its head above the sand
  * that keeps burying it, and it grows in tight tussocks rather than in a sward
  * because it spreads by rhizome and not by seed. So the blades are twice the
  * height, half the spread, and much straighter — a dune tussock stands up into
  * the wind that made the dune, where meadow grass lies over in it.
- *
- * Five blades rather than four, which is the one place it costs more than the
- * grass it is modelled on: the taller a blade is the more of the tussock's
- * silhouette it is, and four at this height read as a fan seen edge-on from the
- * wrong bearing.
  */
 export function buildMarram (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  const parts: BufferGeometry[] = []
+  return tussock(rng, {
+    stalks: 8,
+    height: [ 0.62, 0.98 ],
+    radius: 0.016,
+    lean:   [ 0.08, 0.32 ],
+    root:   [ 0.06, 0.06 ],
+    colors: [ palette.marramDry, palette.marram ],
+    mix:    0.45,
+    jitter: 0.16,
 
-  for (let stem = 0; stem < 5; stem += 1) {
-    const height = 0.62 + rng.range(0, 0.36)
-    const curve  = deg(rng.range(10, 34)) * (rng.next() > 0.5 ? 1 : -1)
-    const twist  = deg(rng.range(-26, 26))
-
-    const leaf = applyTwist(applyBend(applyTaper(blade(0.042, height), 0.06, 'y'), curve, 'y'), twist, 'y')
-
-    parts.push(part(leaf, {
-      at:     [ rng.range(-0.05, 0.05), height * 0.5, rng.range(-0.05, 0.05) ],
-      rotate: [ deg(rng.range(-6, 6)), rng.range(0, TAU), deg(rng.range(-6, 6)) ],
-      color:  rng.next() > 0.55 ? palette.marram : palette.marramDry,
-      jitter: 0.16,
-      rng,
-    }))
-  }
-
-  // Barely grimed, where the grass is grimed hard. A tussock standing in bare
-  // sand has nothing to be dirtied by and everything to be lit by — the ground
-  // it grows out of is the brightest surface on the island.
-  return mergeParts(parts, { grime: 0.3, grimeFloor: 0.62 })
+    // Barely grimed, where the grass is grimed hard. A tussock standing in bare
+    // sand has nothing to be dirtied by and everything to be lit by — the ground
+    // it grows out of is the brightest surface on the island.
+    grime: [ 0.3, 0.62 ],
+  })
 }
 
 /**
  * A tussock of cordgrass — the one plant that holds a saltmarsh together.
  *
- * The third of the three tufts, and built from the same four parameters as the
+ * The third of the three tufts, and built from the same parameters as the
  * other two so that the family reads as a family: the meadow grass lies over,
  * the marram stands up, and this one *spreads*. Cordgrass grows in salt mud by
  * creeping — a rhizome running sideways through ground that is under water
  * several times a month, throwing up short stiff blades as it goes — so the
  * clump is low, wide and dense where the marram is tall, tight and open.
  *
- * Seven blades rather than the marram's five, and each of them barely half the
+ * Eleven blades rather than the marram's eight, and each of them barely half the
  * height. That is not a detail: a saltmarsh reads as a *surface* rather than as
  * a field of tussocks, and the way to draw a surface out of instanced clumps is
  * to make each clump short and wide enough to close with its neighbours.
  */
 export function buildCordgrass (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  const parts: BufferGeometry[] = []
+  return tussock(rng, {
+    stalks: 11,
+    height: [ 0.26, 0.44 ],
+    radius: 0.018,
+    lean:   [ 0.15, 0.45 ],
+    root:   [ 0.18, 0.18 ],
+    colors: [ palette.cordgrass, palette.cordgrassDry ],
+    mix:    0.3,
+    jitter: 0.14,
 
-  for (let stem = 0; stem < 7; stem += 1) {
-    const height = 0.26 + rng.range(0, 0.18)
-    const curve  = deg(rng.range(18, 46)) * (rng.next() > 0.5 ? 1 : -1)
-    const twist  = deg(rng.range(-34, 34))
-
-    const leaf = applyTwist(applyBend(applyTaper(blade(0.05, height), 0.1, 'y'), curve, 'y'), twist, 'y')
-
-    parts.push(part(leaf, {
-      at:     [ rng.range(-0.16, 0.16), height * 0.5, rng.range(-0.16, 0.16) ],
-      rotate: [ deg(rng.range(-14, 14)), rng.range(0, TAU), deg(rng.range(-14, 14)) ],
-      color:  rng.next() > 0.7 ? palette.cordgrassDry : palette.cordgrass,
-      jitter: 0.14,
-      rng,
-    }))
-  }
-
-  // Grimed hardest of the three, and the ground it stands in is why: a tussock
-  // on a dune has bare sand under it and a tussock on the saltings has tidal mud
-  // under it, which is the darkest ground in the archipelago.
-  return mergeParts(parts, { grime: 0.7, grimeFloor: 0.3 })
+    // Grimed hardest of the three, and the ground it stands in is why: a tussock
+    // on a dune has bare sand under it and a tussock on the saltings has tidal mud
+    // under it, which is the darkest ground in the archipelago.
+    grime: [ 0.7, 0.3 ],
+  })
 }
 
 /** A heather clump — low, purple, and slightly woody. */
@@ -399,31 +368,20 @@ export function buildWildflower (rng: SeededRng, palette: NordicPalette): Buffer
   return mergeParts(parts, { grime: 0.3, grimeFloor: 0.55 })
 }
 
-/** Lakeside reeds — four stems and their seed heads. */
+/** Lakeside reeds — tall stems, each under its plume. */
 export function buildReeds (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  const parts: BufferGeometry[] = []
-
-  for (let stem = 0; stem < 4; stem += 1) {
-    const height = 0.95 + rng.range(0, 0.4)
-    const x      = rng.range(-0.16, 0.16)
-    const z      = rng.range(-0.16, 0.16)
-
-    parts.push(part(cyl(0.017, 0.03, height, 4), {
-      at:     [ x, height / 2, z ],
-      rotate: [ deg(rng.range(-9, 9)), 0, deg(rng.range(-9, 9)) ],
-      color:  palette.grassDry,
-      jitter: 0.18,
-      rng,
-    }))
-    parts.push(part(cyl(0.045, 0.035, 0.22, 5), {
-      at:     [ x, height + 0.05, z ],
-      color:  palette.hayDark,
-      jitter: 0.15,
-      rng,
-    }))
-  }
-
-  return mergeParts(parts, { grime: 0.5, grimeFloor: 0.55 })
+  return tussock(rng, {
+    stalks: 6,
+    height: [ 0.9, 1.4 ],
+    radius: 0.016,
+    lean:   [ 0.04, 0.2 ],
+    root:   [ 0.18, 0.18 ],
+    colors: [ palette.grassDry, palette.grass ],
+    mix:    0.2,
+    jitter: 0.18,
+    ear:    { length: 0.24, radius: 0.034, color: palette.hayDark },
+    grime:  [ 0.5, 0.55 ],
+  })
 }
 
 /**
@@ -457,21 +415,19 @@ export function buildLilyPads (rng: SeededRng, palette: NordicPalette): BufferGe
   return mergeParts(parts)
 }
 
-/** A short run of crop — six stalks in a line, stamped along the plough rows. */
+/** A short run of standing corn — a drill of stalks under nodding ears, stamped along the plough rows. */
 export function buildCropRow (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  const parts: BufferGeometry[] = []
-
-  for (const x of spread(6, 1.4)) {
-    const height = 0.72 + rng.range(0, 0.18)
-
-    parts.push(part(cone(0.075, height, 4), {
-      at:     [ x + rng.range(-0.05, 0.05), height / 2, rng.range(-0.07, 0.07) ],
-      rotate: [ deg(rng.range(-7, 7)), deg(rng.range(0, 180)), deg(rng.range(-7, 7)) ],
-      color:  rng.next() > 0.35 ? palette.rye : palette.hay,
-      jitter: 0.2,
-      rng,
-    }))
-  }
-
-  return mergeParts(parts, { grime: 0.6, grimeFloor: 0.5 })
+  return tussock(rng, {
+    stalks:  8,
+    height:  [ 0.62, 0.84 ],
+    radius:  0.018,
+    lean:    [ 0.1, 0.38 ],
+    root:    [ 0.7, 0.09 ],
+    drilled: true,
+    colors:  [ palette.hay, palette.grassDry ],
+    mix:     0.35,
+    jitter:  0.16,
+    ear:     { length: 0.18, radius: 0.036, color: palette.rye },
+    grime:   [ 0.6, 0.42 ],
+  })
 }

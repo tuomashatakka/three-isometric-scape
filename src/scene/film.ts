@@ -53,6 +53,16 @@ export const CONTRAST_REACH = 0.24
 export const MID_GREY = 0.18
 
 /**
+ * Where the contrast lets go: a stop under the pivot. AgX has a toe of its own,
+ * and a power carried on into the blacks was a second one in series — a sunlit
+ * yard's shade, three stops down, printed at 29 of 255 where the curve alone
+ * puts it at 40. A stock's characteristic curve is steep through the mid-tones
+ * and eases in the toe, so under this the grade is a constant gain and the
+ * shade keeps the separation the curve gives it.
+ */
+export const CONTRAST_TOE = 0.09
+
+/**
  * Saturation the film gives back at full strength. AgX walks every colour
  * toward the white point as it brightens — which is what keeps a sunlit gable
  * from going to a flat saturated block — and takes a little chroma from the
@@ -177,10 +187,9 @@ export function mesopic (colour: Rgb, night: number): Rgb {
  */
 export function film (colour: Rgb, strength: number, night = 0, exposure = 1): Rgb {
   const s       = clamp01(strength)
-  const power   = 1 + CONTRAST_REACH * s
   const iris    = Math.max(1e-3, exposure)
   const seen    = each(mesopic(colour, night * s), value => value * iris)
-  const pivoted = each(seen, value => MID_GREY * Math.pow(Math.max(0, value) / MID_GREY, power))
+  const pivoted = each(seen, value => Math.max(0, value) * Math.pow(Math.max(CONTRAST_TOE, value) / MID_GREY, CONTRAST_REACH * s))
   const grey    = luma(pivoted)
   const vivid   = each(pivoted, value => Math.max(0, grey + (value - grey) * (1 + FILM_SATURATION * s)))
   const peak    = Math.max(vivid[0], vivid[1], vivid[2])
@@ -227,9 +236,9 @@ export const FILM_GLSL = /* glsl */ `
     // grey card is mid-grey, and the pivot and the split tone's bands sit on it.
     col *= iris;
 
-    // Contrast about mid-grey as a power, so black stays black and no shade
-    // under the pivot is crushed to it; then the chroma the curve takes back.
-    col = ${MID_GREY.toFixed(2)} * pow(max(col, 0.0) / ${MID_GREY.toFixed(2)}, vec3(1.0 + ${CONTRAST_REACH.toFixed(2)} * s));
+    // Contrast about mid-grey as a power that lets go a stop under it, so the
+    // curve's own toe is the only one; then the chroma the curve takes back.
+    col = max(col, 0.0) * pow(max(col, ${CONTRAST_TOE.toFixed(2)}) / ${MID_GREY.toFixed(2)}, vec3(${CONTRAST_REACH.toFixed(2)} * s));
     col = max(mix(vec3(dot(col, W)), col, 1.0 + ${FILM_SATURATION.toFixed(2)} * s), 0.0);
 
     // Dye density: the more saturated the colour, the less light it lets through.
