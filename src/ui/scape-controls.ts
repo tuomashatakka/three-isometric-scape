@@ -132,94 +132,27 @@ export function createScapeControls (): ControlSection[] {
       open:     true,
       controls: [
         // The grade, the glass and the light it scatters are one camera
-        // (`gradeAmount` and `glareAmount` in film.ts): the grade at a full
-        // camera is the stock's (`FILM_GRADE`), and the veil, bloom, streak and
-        // the rays through the deck are the glass's — all of it this one row.
-        // The light that arrives second-hand — the sky a neighbour hides and the
-        // sunlit ground lighting every face from below (\`ground-bounce.ts\`) —
-        // is the light of the place, not a look: \`look.ao\` is a config leaf
-        // for \`--set\` and the url, measured at one and left there.
+        // (`gradeAmount` and `glareAmount` in film.ts).
         toggled('camera', range('look.lens', 'grade, glare & veil, fringe, halation, grain', 0, 2, 0.01), 1),
-        // Which effects are built at all is the tier's (`?effects=all` in the
-        // url builds every one on any device): \`runtime.effects\` is a config
-        // leaf for \`--set\` and the url, and the panel lost its one select —
-        // and with it the select control and the rebuild hook.
       ],
     },
     {
-      // One weather: the year's cover, the front, the air and the sea are
-      // what the sky is doing over the place, and they were three sections
-      // under two headings — one drawer now, four rows.
+      // One weather: the hour, the year and the front are what the sky is
+      // doing over the place.
       group:    'weather',
       title:    'the day & the weather',
       controls: [
-        // The clocks were a section of their own, two rows under one heading.
-        // The hour and the year are what the sky is doing as much as the front
-        // is, so they head the weather's drawer: one section fewer. They sit
-        // outside any switch on purpose: freezing a clock is exactly when you
-        // want to scrub it. How fast the day, the year and the fronts turn
-        // (`daylight.speed`, `season.speed`, `weather.speed`) are rates, not
-        // looks — config leaves for `--set` and the url.
+        // Outside any switch on purpose: freezing a clock is exactly when you
+        // want to scrub it.
         { ...range('daylight.time', 'time of day', 0, 1, 0.002), live: true },
         { ...range('season.time', 'time of year', 0, 1, 0.002), live: true },
-        // How far the leaves turn and how hard the winter bites are the
-        // year's own, carried by the clock above: the time of year brings the
-        // snow, the sound's freeze and the floes (`winterFreeze`), and how
-        // severe this latitude's winter is — \`season.snow\` — is the place's
-        // climate, a config leaf for \`--set\` and the url like \`season.turn\`
-        // and \`pack.cover\`.
-        // Hail falls out of the same showers, so it rides this row:
-        // \`weather.hail\` is its share (a config leaf). What the rain leaves
-        // is one film on every surface (`wetAlbedo` in runoff.ts). The far
-        // squall and its lightning, and the bow and the halo, are what the
-        // front brings through on its own clock: \`squall.strength\` and
-        // \`rainbow.strength\` are config leaves for \`--set\` and the url.
-        // One weather: the deck closes with the rain (`skyCover` in
-        // cloud-shadow.ts) and the shower closes the distance
-        // (`showerExtinction` in aerial.ts), so \`atmosphere.cloudCover\` and
-        // the cover is a config leaf for \`--set\` and the url; the shadow's
-        // darkness is the sun's share of the light (`shadeAmount`), no knob.
-        // One air: the haze rides the mist (`airHaze` in aerial.ts) and the
-        // mist rides the wet the front leaves (`dampAir`), so a soaked island
-        // stands in its own haze, ground mist and night bank — the air row went
-        // into the front's. The dry-day mist, \`atmosphere.mistAmount\`, is the
-        // place's climate: a config leaf like \`atmosphere.fogDensity\`.
-        // The night sky is the place's: the stars, the aurora and the moon's
-        // share of the light are what this latitude has on a clear night, and
-        // the film's eye (\`mesopic\` in film.ts) is what makes them read —
-        // \`atmosphere.starlight\` is a config leaf for \`--set\` and the url.
-        // The sky in the water is Fresnel's, not a look: how much a surface
-        // mirrors at an angle is the index of water. \`water.mirror\` (the
-        // sea's mirror, the glitter and the tarns' polish at once) is a config
-        // leaf for \`--set\` and the url.
-        // The wash rides the sea state (its run-up scales with the wave), so
-        // \`swash.reach\` — Hunt's coefficient, physics — is a config leaf only.
-        // The lamps are the place's, not a look: they light by the hour and
-        // the household, so every lamp's strength — the windows, the far
-        // coast's glow, the lantern, the beacon and the chimneys
-        // (\`windows.glow\` and its shares) — is a config leaf for \`--set\`
-        // and the url, and the panel lost its lamps section.
-        // A wake is the sea's answer to a hull, so it rides the sea state's row
-        // (\`water.ts\` scales it by the state up to 1): \`water.wakeStrength\`
-        // is a config leaf for \`--set\` and the url.
-        // One weather: the wind rests at \`wind.strength\` times the sea state
-        // (`restingWind` in wind.ts), so the row that raises the sea raises the
-        // wind that made it — \`wind.strength\` is a config leaf.
-        // One front: the wind that brings the rain is the wind that raises the
-        // sea, so the sea state rides in the front's drawer rather than as a
-        // row of its own — the drawer holds the weather's three looks.
-        // Where in the front the sky stands is a clock like the hour's and the
-        // year's rates: the front comes through on its own (`weather.speed`),
-        // and a scrub through it is a pose, not a look — \`weather.time\` is a
-        // config leaf for \`--set\` and the url, and the drawer keeps the
-        // front's two looks: how hard it falls, and the sea it raises.
+        // The rain closes the deck (`skyCover`) and the distance
+        // (`showerExtinction`), and leaves the wet (`wetAlbedo`) and the mist
+        // (`dampAir`); the sea state carries the wind that made it
+        // (`restingWind`), the wash and the wakes.
         toggled('the front · cloud, rain, hail, the wet, the mist, the wind and the sea', range('weather.rain', 'how hard it falls', 0, 1, 0.01), 0.9, [
           range('water.state', 'wind & sea · gusts, swell, surf, caps, wash', 0, 2, 0.01),
         ]),
-        // The tide's spring range and the beck's flow are the place's
-        // hydrology — a range in metres, a speed in metres a second — not a
-        // look anyone turns: \`tide.range\` and \`beck.flow\` are config
-        // leaves for \`--set\` and the url.
       ],
     },
   ]

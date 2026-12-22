@@ -489,7 +489,6 @@ export function createAtmosphereLayer ({
       keyIntensity: rig.sun.intensity,
       keyHeight:    direction.y,
       shade,
-      bounce:       config().look.ao,
     }))
     rig.hemi.intensity = sky.hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil)
     // The meter reads the light, then the ground it is pointed at (`groundKey`).

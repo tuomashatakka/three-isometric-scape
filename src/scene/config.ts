@@ -1089,9 +1089,10 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
     lens: number
 
     /**
-     * How much of the light a surface loses to whatever stands near it — the
-     * baked sky map (`sky-occlusion.ts`), on every tier. 0 is a scape lit as
-     * though nothing stood on it; 1 is the bake as measured; 2 squares it.
+     * How far what stands near a surface changes its light — the sky it hides
+     * (`sky-occlusion.ts`) and the light it sends back (`interreflection.ts`),
+     * on every tier. 0 is a scape lit as though nothing stood on it; 1 is the
+     * bake as measured; 2 squares it.
      */
     ao: number
   }

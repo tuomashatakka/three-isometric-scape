@@ -9,7 +9,8 @@ import { kitMaterial, markShared } from 'threejs-scene/modules/assets'
 import { NOTHING_SKIPPED } from '../audit.ts'
 import type { ScapeSkips } from '../audit.ts'
 import { AIR_SHADE_DEFINE, CLOUD_SHADOW_GLSL, createCloudShadow } from '../cloud-shadow.ts'
-import { SKY_OCCLUSION_FRAGMENT, createSkyOcclusion } from '../sky-occlusion.ts'
+import { INTERREFLECTION_FRAGMENT } from '../interreflection.ts'
+import { createSkyOcclusion } from '../sky-occlusion.ts'
 import type { SkyOcclusion } from '../sky-occlusion.ts'
 import type { CloudShadow } from '../cloud-shadow.ts'
 import type { LiveConfig } from '../config.ts'
@@ -122,7 +123,7 @@ ${CLOUD_SHADOW_GLSL}
  * line does — off `vViewPosition` and the rigid view matrix — so the ground's
  * position costs no third varying component.
  */
-const SKY_FRAGMENT = SKY_OCCLUSION_FRAGMENT.replace(
+const SKY_FRAGMENT = INTERREFLECTION_FRAGMENT.replace(
   'SCAPE_SKY_AT',
   'vec3(vScapeGround.x, cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz), vScapeGround.y)',
 )

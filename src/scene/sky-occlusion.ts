@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, Matrix4, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three'
 import type { BufferGeometry, Camera, IUniform, InstancedMesh, Material, Mesh, Object3D } from 'three'
 import { createContact } from './contact.ts'
+import { INTERREFLECTION_GLSL } from './interreflection.ts'
 
 /**
  * How much of the sky each point of the scape can see, baked once.
@@ -501,30 +502,6 @@ export function skyOcclusionGlsl (march: number): string {
 `
 }
 
-/**
- * Where it lands in a standard material: after the lights are summed and where
- * three would apply an `aoMap`. The sky light and its reflection take the whole
- * of the visibility; the sun takes a third of it, and the march's shadow.
- * `SCAPE_SKY_AT` is the world position the program supplies.
- */
-export const SKY_OCCLUSION_FRAGMENT = /* glsl */`
-  #include <aomap_fragment>
-  vec3 scapeSkyAt    = SCAPE_SKY_AT;
-  vec4 scapeSkyTap   = scapeSkyTexel(scapeSkyAt);
-  float scapeSkySeen = scapeSky(scapeSkyAt, scapeSkyTap);
-  vec3 scapeSkyFace  = inverseTransformDirection(normal, viewMatrix);
-  #ifndef USE_COLOR_ALPHA
-    scapeSkySeen *= scapeSeat(scapeSkyAt, scapeSkyFace, scapeSkyTap);
-  #endif
-  vec2 scapeTouch    = mix(vec2(1.0), scapeContact(scapeSkyAt, scapeSkyFace, normalize(uSkySun - scapeSkyAt)), min(uSkyStrength, 1.0));
-  scapeSkySeen      *= scapeTouch.x;
-  float scapeSunSeen = mix(1.0, scapeSkySeen, 0.3) * scapeSunLit(scapeSkyAt, scapeSkyFace) * scapeTouch.y;
-  reflectedLight.indirectDiffuse  *= scapeSkySeen;
-  reflectedLight.indirectSpecular *= scapeSkySeen;
-  reflectedLight.directDiffuse    *= scapeSunSeen;
-  reflectedLight.directSpecular   *= scapeSunSeen;
-`
-
 /** The square the map covers: the whole world, which is where every island is. */
 export function skyGrid (worldSize: number, size: number): SkyGrid {
   return { minX: -worldSize / 2, minZ: -worldSize / 2, span: worldSize, size }
@@ -569,7 +546,7 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
 
   return {
     uniforms: { ...uniforms, ...contact.uniforms },
-    glsl:     skyOcclusionGlsl(march) + contact.glsl,
+    glsl:     skyOcclusionGlsl(march) + contact.glsl + INTERREFLECTION_GLSL,
     march,
 
     follow (sun) {

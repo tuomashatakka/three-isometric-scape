@@ -8,6 +8,7 @@ import {
   gradeAmount,
   veilingGlare,
   CONTRAST_REACH,
+  CONTRAST_TOE,
   DYE_DENSITY,
   EXPOSURE_SPAN,
   FRAME_VARYING,
@@ -91,6 +92,14 @@ describe('the grade as a whole', () => {
     const shade = luma(film(grey(0.06), 1)) / 0.06
     expect(shade).toBeLessThan(1)
     expect(shade).toBeGreaterThan(Math.pow(1 / 3, CONTRAST_REACH) * 0.9)
+  })
+
+  it('lets the contrast go in the toe: the deep shade keeps its separation', () => {
+    const gain = (value: number) => film(grey(value), 1)[1] / value
+
+    // Under the toe the grade is one gain, so a stop of shade stays a stop.
+    expect(gain(CONTRAST_TOE / 4)).toBeCloseTo(gain(CONTRAST_TOE / 32), 6)
+    expect(gain(CONTRAST_TOE / 4)).toBeGreaterThan(0.75)
   })
 
   it('is the raw render for a grey at strength zero', () => {
