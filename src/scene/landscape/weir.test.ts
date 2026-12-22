@@ -9,6 +9,11 @@ import { BOAT_HULL_RADIUS } from './waterway.ts'
 
 
 const archipelago                            = surveyArchipelago(SCAPE_CONFIG)
+
+// Solved here rather than on first read: the route is seconds of search, and
+// inside a test it would run on that test's own clock.
+const { waterways } = archipelago
+
 const { waterLevel }                         = SCAPE_CONFIG.terrain
 const { reach, pound, least, mouth, height } = SCAPE_CONFIG.weir
 const tidal                                  = SCAPE_CONFIG.tide.range
@@ -43,7 +48,7 @@ function stations (weir: Weir): { x: number, z: number }[] {
 
 /** The shortest distance from a point to the ferry route, in metres. */
 function toRoute (x: number, z: number): number {
-  const points = archipelago.waterways.route.points
+  const points = waterways.route.points
   let nearest  = Infinity
 
   for (const [ index, from ] of points.entries()) {

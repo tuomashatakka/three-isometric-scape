@@ -8,6 +8,11 @@ import { DEEPEN, MEANDER, WADE, edgeWander, meander, surveyShoals } from './shoa
 
 
 const archipelago       = surveyArchipelago(SCAPE_CONFIG)
+
+// Solved here rather than on first read: the route is seconds of search, and
+// inside a test it would run on that test's own clock.
+const { waterways } = archipelago
+
 const shoals            = archipelago.shoals
 const { shoals: banks } = shoals
 
@@ -174,10 +179,10 @@ describe('a bank is folded in like the bar and the guard', () => {
     // this is a claim about the order they are surveyed in as much as about the
     // crest. A bank shallower than the lanes need would reroute the fleet, and
     // a bank shallower than `boats.clearance` would strand it.
-    expect(archipelago.waterways.minimumClearance)
+    expect(waterways.minimumClearance)
       .toBeGreaterThanOrEqual(SCAPE_CONFIG.boats.clearance)
 
-    for (const leg of archipelago.waterways.route.legs)
+    for (const leg of waterways.route.legs)
       for (const point of leg.points)
         expect(waterLevel - archipelago.field.heightAt(point.x, point.z))
           .toBeGreaterThan(SCAPE_CONFIG.boats.clearance)

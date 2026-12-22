@@ -10,6 +10,11 @@ import { BOAT_HULL_RADIUS } from './waterway.ts'
 
 
 const archipelago                          = surveyArchipelago(SCAPE_CONFIG)
+
+// Solved here rather than on first read: the route is seconds of search, and
+// inside a test it would run on that test's own clock.
+const { waterways } = archipelago
+
 const { waterLevel }                       = SCAPE_CONFIG.terrain
 const { berth, piled, reach, offing, bay } = SCAPE_CONFIG.pier
 
@@ -22,7 +27,7 @@ function pierOf (landmass: LandmassSurvey): Pier {
 
 /** The shortest distance from a point to a closed polyline, in metres. */
 function toRoute (x: number, z: number): number {
-  const points = archipelago.waterways.route.points
+  const points = waterways.route.points
   let nearest  = Infinity
 
   for (const [ index, from ] of points.entries()) {

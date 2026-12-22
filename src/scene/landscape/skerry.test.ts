@@ -11,6 +11,11 @@ import { surveySkerries } from './skerry.ts'
  * between the islands.
  */
 const survey                     = surveyArchipelago(SCAPE_CONFIG)
+
+// Solved here rather than on first read: the route is seconds of search, and
+// inside a test it would run on that test's own clock.
+const { waterways } = survey
+
 const { waterLevel, seabedDrop } = SCAPE_CONFIG.terrain
 const seabed                     = waterLevel - seabedDrop
 const { clearance }              = SCAPE_CONFIG.skerries
@@ -165,8 +170,8 @@ describe('the rocks in the open sea', () => {
    * network is still connected and still wet, and it is still five legs.
    */
   test('the ferries still have a way through', () => {
-    expect(survey.waterways.route.legs.length).toBe(5)
-    expect(survey.waterways.minimumClearance + 1e-6)
+    expect(waterways.route.legs.length).toBe(5)
+    expect(waterways.minimumClearance + 1e-6)
       .toBeGreaterThanOrEqual(SCAPE_CONFIG.boats.clearance)
   })
 })
