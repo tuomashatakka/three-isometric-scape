@@ -1,9 +1,10 @@
 import { TRANSMIT_FRAGMENT, diffuseLighting } from './diffuse.ts'
+import { SPRAY_FRAGMENT, SPRAY_PARS_FRAGMENT, SPRAY_PARS_VERTEX, SPRAY_VERTEX } from './spray.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
 import { MOTTLE_PARS_FRAGMENT, mottleFragment } from './mottle.ts'
-import { Color, Vector2 } from 'three'
+import { Color, DoubleSide, Vector2 } from 'three'
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { kitMaterial, markShared } from 'threejs-scene/modules/assets'
 import { NOTHING_SKIPPED } from '../audit.ts'
@@ -634,8 +635,12 @@ const ALTITUDE_FRAGMENT = /* glsl */`
 /** Lying snow settles on what faces the sky, and slides off what does not. */
 const GROUND_LIE = 'smoothstep(0.22, 0.72, vScapeFace.x)'
 
-/** A tuft or a bough holds snow whichever way its facets happen to point. */
-const FOLIAGE_LIE = '0.55'
+/**
+ * A crown holds snow on what faces the sky and is bare in under it. Off the
+ * view-space normal, which carries the crown's round (`spray.ts`), so foliage
+ * still declares no face varying.
+ */
+const FOLIAGE_LIE = '(0.12 + 0.72 * smoothstep(0.2, 0.9, dot(normal, viewMatrix[1].xyz)))'
 
 /** The ground knows which way it is turned, so its snow line swings with it. */
 const GROUND_ASPECT = 'vScapeFace.y'
@@ -675,7 +680,7 @@ function scapeVertex (shader: string, extra: VertexKind, up: boolean): string {
     .replace('#include <common>', [
       '#include <common>',
       CLOUD_PARS_VERTEX,
-      extra.wind ? WIND_PARS_VERTEX : '',
+      extra.wind ? WIND_PARS_VERTEX + SPRAY_PARS_VERTEX : '',
       up ? UP_PARS_VERTEX : '',
       extra.loose ? LOOSE_PARS_VERTEX : '',
     ].join('\n'))
@@ -891,7 +896,7 @@ export function createScapeMaterials (
         // Foliage is the material with the wind in it: it sways, and its far
         // side is lit through the crown (`diffuse.ts`).
         if (extra.wind) {
-          program.vertexShader   = program.vertexShader.replace('#include <begin_vertex>', WIND_VERTEX)
+          program.vertexShader   = program.vertexShader.replace('#include <begin_vertex>', WIND_VERTEX + SPRAY_VERTEX)
           program.fragmentShader = program.fragmentShader.replace('#include <lights_fragment_end>', TRANSMIT_FRAGMENT)
         }
 
@@ -906,12 +911,13 @@ export function createScapeMaterials (
             AIR_SHADE_DEFINE('scapeShade'),
             occlusion.glsl,
             up ? UP_PARS_FRAGMENT : '',
+            extra.wind ? SPRAY_PARS_FRAGMENT : '',
             detailPars,
             extra.lie ? WET_PARS_FRAGMENT : '',
             up ? SWASH_PARS_FRAGMENT : '',
             extra.lie ? SEASON_PARS_FRAGMENT : '',
           ].join('\n'))
-          .replace('#include <color_fragment>', CLOUD_FRAGMENT)
+          .replace('#include <color_fragment>', extra.wind ? CLOUD_FRAGMENT + SPRAY_FRAGMENT : CLOUD_FRAGMENT)
           .replace('#include <aomap_fragment>', SKY_FRAGMENT)
 
         if (extra.detail || extra.lie)
@@ -934,6 +940,10 @@ export function createScapeMaterials (
   const ground  = kitMaterial({ roughness: 0.96, metalness: 0, flatShading: false })
   const foliage = kitMaterial({ roughness: 0.92, metalness: 0, flatShading: false })
   const loose   = kitMaterial({ roughness: 0.96, metalness: 0, flatShading: false })
+
+  // A spray is one open sheet, lit from above: its back face is what a shadow
+  // map would draw by default, and it has to stop the sun from either side.
+  foliage.shadowSide = DoubleSide
 
   // `?skip=detail` keeps the cloud shadow — one texture fetch — and drops the
   // ground grain, which is six. The two halves of the injection cost very

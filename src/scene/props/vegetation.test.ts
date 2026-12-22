@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { Box3 } from 'three'
 import { createSeededRng } from 'threejs-scene'
 import { resolvePalette } from './palette.ts'
-import { buildBirch, buildGrassTuft, buildJuniper, buildMarram, buildPine, buildSpruce } from './vegetation.ts'
+import { buildGrassTuft, buildMarram } from './vegetation.ts'
+import { buildBirch, buildJuniper, buildPine, buildSpruce } from './woodland.ts'
 
 
 const palette = resolvePalette()
@@ -13,14 +14,7 @@ function boundsOf (geometry: GeometryType): Box3 {
   return new Box3().setFromArray(geometry.getAttribute('position').array as Float32Array)
 }
 
-/**
- * `displaceByNoise` and `applyTwist` are the two modifiers this run adopts —
- * `applyBend`/`applyTaper` were already load-bearing on the grass blade. Both
- * are build-time vertex deformers: they move vertices, they never add or
- * remove one, so the claims below are about *shape*, not about triangle count
- * (the roster-wide triangle count is asserted unchanged in `props.test.ts`).
- */
-describe('vegetation modifiers', () => {
+describe('vegetation', () => {
   test('a spruce, pine and birch are each byte-for-byte the same tree for one seed', () => {
     for (const build of [ buildSpruce, buildPine, buildBirch ]) {
       const first  = build(createSeededRng(4_242), palette)
@@ -43,45 +37,6 @@ describe('vegetation modifiers', () => {
 
     first.dispose()
     second.dispose()
-  })
-
-  test('the noise-roughened canopy is no longer a perfect cone or sphere', () => {
-    // A `cone`/`ball` primitive has every rim vertex at the same distance from
-    // its own axis. `displaceByNoise` pushes each one along its own normal by a
-    // different hashed amount, so the claim is exactly that: the rim stops
-    // being a circle. A variance of zero would mean the modifier never reached
-    // the geometry — a silent no-op, not a passing test.
-    for (const build of [ buildSpruce, buildPine, buildBirch ]) {
-      const geometry        = build(createSeededRng(4_242), palette)
-      const position        = geometry.getAttribute('position')
-      const radii: number[] = []
-
-      for (let i = 0; i < position.count; i += 1)
-        radii.push(Math.hypot(position.getX(i), position.getZ(i)))
-
-      const mean     = radii.reduce((a, b) => a + b, 0) / radii.length
-      const variance = radii.reduce((a, r) => a + (r - mean) ** 2, 0) / radii.length
-
-      expect(variance).toBeGreaterThan(0)
-
-      geometry.dispose()
-    }
-  })
-
-  test('the canopy noise stays small enough to roughen a tier, not fold it inside out', () => {
-    // Spruce's own tiers, in `vegetation.ts`: the widest is 0.95 m. amp is a
-    // tenth of each tier's own radius, so no vertex should walk further from
-    // the trunk than the widest tier plus its own noise budget.
-    const geometry = buildSpruce(createSeededRng(4_242), palette)
-    const position = geometry.getAttribute('position')
-    let furthest   = 0
-
-    for (let i = 0; i < position.count; i += 1)
-      furthest = Math.max(furthest, Math.hypot(position.getX(i), position.getZ(i)))
-
-    expect(furthest).toBeLessThan(0.95 * 1.25)
-
-    geometry.dispose()
   })
 
   test('two seeds give two different canopies, not one noise pattern reused', () => {
@@ -116,7 +71,7 @@ describe('vegetation modifiers', () => {
   })
 
   test('a juniper spreads wider than it stands tall, which is what tells it from a spruce', () => {
-    // The whole point of the builder: a spruce is one axis of stacked cones and
+    // The whole point of the builder: a spruce is one axis of whorls and
     // reads as tall, a juniper is a spreading mound and reads as low and broad.
     // If the footprint ever stops out-reaching the height the shrub has quietly
     // turned back into a small conifer, and this states the difference as data.

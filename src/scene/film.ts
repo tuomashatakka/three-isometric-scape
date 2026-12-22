@@ -278,11 +278,11 @@ export function vignette (reach: number, amount: number): number {
  * radix. The exposure keeps the low part (the iris never opens past
  * {@link EXPOSURE_SPAN}), then the grade in {@link STRENGTH_STEPS} steps, the
  * lens in {@link LENS_STEPS} and the night in {@link NIGHT_STEPS}. The largest
- * value is under 2¹⁵, which leaves a 32-bit float a five-hundredth of a stop.
- * The span is three because the meter is calibrated to a grey card now
- * (`exposure.ts`): the daylight's widest stop is past two.
+ * value is under 2¹⁶, which leaves a 32-bit float a two-hundredth of a stop.
+ * The span is four because the meter opens for dark ground (`exposure.ts`):
+ * a close daylight frame's widest stop is three and a half.
  */
-export const EXPOSURE_SPAN  = 3
+export const EXPOSURE_SPAN  = 4
 export const STRENGTH_STEPS = 40
 export const LENS_STEPS     = 20
 export const NIGHT_STEPS    = 10
@@ -318,6 +318,31 @@ export function unpackExposure (packed: number): FilmExposure {
     night:    night / NIGHT_STEPS,
   }
 }
+
+/**
+ * The last lines of any raw shader that draws *matter*: smoke, gulls, rain, the
+ * squall, hail, the cloud deck. Three adds these to its own materials and not to
+ * a `ShaderMaterial`, so on the tier with no chain those wrote linear light
+ * straight to an sRGB screen: chimney smoke was a black blot, and rain and gulls
+ * ran dark. Into the chain's float target both are no-ops, so the two tiers
+ * print one colour. The additive glows (lamps, stars, the bow) do without: they
+ * are light laid over a frame already developed.
+ */
+export const DEVELOP_FRAGMENT = /* glsl */`
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+`
+
+/**
+ * What a body in the air sends back of the sky colour it is lit by. Their
+ * colours were written as the light that arrives; a scatterer returns its share
+ * over π of the dome and the sun together, about 0.45 of it in the rig's units.
+ */
+export const MATTER_SHARE = 0.45
+
+/** {@link DEVELOP_FRAGMENT} for a body given the colour of the light on it: smoke, gulls, rain, squall, hail. */
+export const MATTER_FRAGMENT = /* glsl */`
+    gl_FragColor.rgb *= ${MATTER_SHARE};${DEVELOP_FRAGMENT}`
 
 const IDENTITY_TONE_MAPPING = 'vec3 CustomToneMapping( vec3 color ) { return color; }'
 

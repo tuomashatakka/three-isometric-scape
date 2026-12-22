@@ -30,7 +30,7 @@ import { SKY_FILL, installSkyLight } from './sky-light.ts'
 import { landmassTerrain } from './config.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import { createDaylight } from './daylight.ts'
-import { FRONT_SCATTER, adaptExposure, frontVeil, groundKey, incidentLight, meteredExposure, overcast } from './exposure.ts'
+import { FRONT_SCATTER, adaptExposure, frontVeil, groundKey, incidentLight, landShare, meteredExposure, overcast } from './exposure.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
 import type { WeatherState } from './weather.ts'
@@ -495,7 +495,8 @@ export function createAtmosphereLayer ({
     metered = meteredExposure(
       incidentLight(rig.sun.color, rig.sun.intensity, direction.y, rig.hemi.color, rig.hemi.intensity, shade),
       sky.day,
-      groundKey(luminance(groundAlbedo(ground, turf, snow, snowAmount(config().season.time) * config().season.snow))),
+      groundKey(luminance(groundAlbedo(ground, turf, snow, snowAmount(config().season.time) * config().season.snow)), landShare(viewSize)),
+      landShare(viewSize),
     )
 
     rig.sun.position.copy(target).addScaledVector(direction, SUN_DISTANCE)

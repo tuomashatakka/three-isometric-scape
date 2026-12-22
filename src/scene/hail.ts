@@ -2,6 +2,7 @@ import { Color, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3 } from 'three
 import type { WebGLRenderer } from 'three'
 import type { OrthographicCamera } from 'three'
 import { defineModule } from 'threejs-scene'
+import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import {
   FALL_MARK_GLSL,
@@ -148,7 +149,7 @@ const HAIL_FRAGMENT = /* glsl */`
 
     if (gl_FragColor.a < 0.004)
       discard;
-  }
+${MATTER_FRAGMENT}  }
 `
 
 /** Signed distance from the pulse's centre, in half-widths, clamped to its own span. */

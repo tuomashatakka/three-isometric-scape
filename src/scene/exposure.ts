@@ -56,6 +56,32 @@ export const NIGHT_STOPS = 1 / 3
 /** The widest it opens in full daylight, under an overcast or a low winter sun, in stops over noon. */
 export const OPEN_STOPS = 0.7
 
+/**
+ * Stops past {@link OPEN_STOPS} the day's iris opens when the frame is all
+ * land. The wide frames' ceiling is sized for sea and cloud; a yard of turf and
+ * wet earth under walls in shade is a stop and more darker than either.
+ */
+export const LAND_STOPS = 0.8
+
+/**
+ * The share of a flat field's light a frame of real ground sends back. The meter
+ * read the turf's albedo as if the yard were a painted board, but the grain, the
+ * hollows, the shade and the walls all keep some: the `dry` yard's mean
+ * reflectance, inverted through the film's curve, is 0.059 under a turf of 0.132.
+ * Without it a sunlit yard printed 1.2 stops under the card, a dusk at noon.
+ */
+export const GROUND_RETURN = 0.45
+
+/** Metres of view under which a frame is all ground, and over which the sea and the deck are most of it. */
+export const LAND_FRAME = [ 40, 260 ] as const
+
+/** How much of what the camera is pointed at is ground, 1 in a yard and 0 over the archipelago, for metres of view. */
+export function landShare (viewSize: number): number {
+  const t = Math.min(1, Math.max(0, (viewSize - LAND_FRAME[0]) / (LAND_FRAME[1] - LAND_FRAME[0])))
+
+  return 1 - t * t * (3 - 2 * t)
+}
+
 /** The night's widest stop, as an exposure. */
 export const EXPOSURE_NIGHT = EXPOSURE_NOON * 2 ** NIGHT_STOPS
 
@@ -117,9 +143,14 @@ export function incidentLight (
   return keyLit + luminance(sky) * skyIntensity
 }
 
-/** The widest the iris may open for a day amount 0..1: the night's limit in the dark, the overcast's in the day. */
-export function exposureCeiling (day: number): number {
-  return EXPOSURE_NIGHT + (EXPOSURE_OPEN - EXPOSURE_NIGHT) * Math.min(1, Math.max(0, day))
+/**
+ * The widest the iris may open for a day amount 0..1: the night's limit in the
+ * dark, the overcast's in the day, and wider by day over a frame of `land` 0..1.
+ */
+export function exposureCeiling (day: number, land = 0): number {
+  const open = EXPOSURE_OPEN * 2 ** (LAND_STOPS * land)
+
+  return EXPOSURE_NIGHT + (open - EXPOSURE_NIGHT) * Math.min(1, Math.max(0, day))
 }
 
 /**
@@ -134,16 +165,21 @@ export function exposureCeiling (day: number): number {
  * at a median of 68 of 255. A dark place opens the iris by the card over its
  * albedo; a bright one never closes it — snow stays white, which is the stop a
  * photographer dials in by hand, and the film's shoulder keeps it.
+ *
+ * `land` 0..1 is how much of the frame is ground: that share of it returns only
+ * {@link GROUND_RETURN} of what a flat field would.
  */
-export function groundKey (albedo: number): number {
-  return Math.max(1, CARD_GREY / Math.max(albedo, 1e-3))
+export function groundKey (albedo: number, land = 0): number {
+  const sent = albedo * (1 + (GROUND_RETURN - 1) * land)
+
+  return Math.max(1, CARD_GREY / Math.max(sent, 1e-3))
 }
 
 /** The exposure a reading calls for, before the iris adapts to it: the incident light, then the ground's key. */
-export function meteredExposure (incident: number, day: number, key = 1): number {
+export function meteredExposure (incident: number, day: number, key = 1, land = 0): number {
   const ratio = METER_REF / Math.max(1e-4, incident)
 
-  return Math.min(exposureCeiling(day), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN * Math.max(1, key)))
+  return Math.min(exposureCeiling(day, land), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN * Math.max(1, key)))
 }
 
 /** One step of the iris toward `target`, for `delta` seconds. Frame-rate independent. */

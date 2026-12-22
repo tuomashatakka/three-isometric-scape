@@ -79,6 +79,12 @@ exact — the procedure is in `scape-verify`.
   switch-over). New scatter goes through `dressing.ts`'s `stamp` and gets this
   for free; a new instanced system outside the dressing sets a real
   `boundingSphere` and `frustumCulled = true`, or joins a tiling of its own.
+  A family heavy up close gets a **far form** (`FAR_FORMS` in `props/index.ts`):
+  drawn under `lod.coarse` pixels, and cut into smaller tiles (`CROWN_TILE`).
+- **census rows are what is *visible*, not what is drawn**: tiles outside the
+  frame are listed and then culled. The `tris` on the shot line is the truth.
+  On desktop that line sometimes holds a shadow-map frame too (twice the draws);
+  compare shots with matching draw counts.
 - **`quality.ts`** — every count is per tier (`AtmosphereQuality`). A new cost
   needs a mobile answer: a smaller count, or 0 and a graceful absence; and an
   `UNLOCKED_FLOOR` entry so `runtime.effects=all` still draws it as itself.

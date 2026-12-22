@@ -9,6 +9,7 @@ import {
 import type { OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
 import { bakeAlphaField } from 'threejs-scene/modules/assets'
+import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { sampleHeight } from './noise.ts'
@@ -302,7 +303,7 @@ const SQUALL_FRAGMENT = /* glsl */`
 
     if (gl_FragColor.a < 0.004)
       discard;
-  }
+${MATTER_FRAGMENT}  }
 `
 
 /**

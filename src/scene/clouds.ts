@@ -1,6 +1,7 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import type { IUniform, OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
+import { DEVELOP_FRAGMENT } from './film.ts'
 import { henyeyGreenstein } from './phase.ts'
 import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, DECK_SOLID, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
 import type { CloudShadow } from './cloud-shadow.ts'
@@ -244,9 +245,7 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     // Thin at the fringe, opaque in the core: a cumulus a few hundred metres
     // deep hides the sea under it; only its last wisps let it through.
     gl_FragColor = vec4(colour, body * mix(${DECK_FRINGE.toFixed(2)}, 1.0, depth) * uDeckAlpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
+${DEVELOP_FRAGMENT}  }
 `
 
 /**

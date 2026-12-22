@@ -3,7 +3,7 @@ import { BoxGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, OrthographicCam
 import { createScatterLod, familyReach, tileFamily, viewHeight } from './scatter-lod.ts'
 
 
-const LOD = { pixels: 1, tile: 100, wide: 400 }
+const LOD = { pixels: 1, coarse: 40, tile: 100, wide: 400 }
 
 /** A family of `count` unit boxes in a row along x, `spacing` metres apart. */
 function family (count: number, spacing: number, size = 1): InstancedMesh {
@@ -82,5 +82,21 @@ describe('the scatter, at the zoom it is seen at', () => {
 
     ortho.zoom = 2
     expect(viewHeight(ortho)).toBe(50)
+  })
+
+  test('a family with a far form draws it when small, tiles and all, and its own up close', () => {
+    const trees = family(40, 20, 8)
+    const far   = new BoxGeometry(1, 1, 1)
+    const near  = trees.geometry
+
+    trees.name = 'spruce'
+
+    const lod   = createScatterLod([ trees ], LOD.tile, new Map([[ 'spruce', far ]]))
+
+    lod.update(camera(1400), 500, LOD)
+    expect(lod.meshes.every(mesh => mesh.geometry === far)).toBe(true)
+    lod.update(camera(60), 500, LOD)
+    expect(lod.meshes.every(mesh => mesh.geometry === near)).toBe(true)
+    lod.dispose()
   })
 })
