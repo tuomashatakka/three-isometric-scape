@@ -49,8 +49,8 @@ const harbour = world.home.survey.harbour!
 
 
 describe('the search for a line to dry on', () => {
-  test('most of the archipelago finds one, and every one of them is at a harbour', () => {
-    expect(runs.length).toBe(5)
+  test('every island finds one, and every one of them is at a harbour', () => {
+    expect(runs.length).toBe(6)
 
     for (const landmass of world.landmasses)
       if (landmass.survey.hjell)

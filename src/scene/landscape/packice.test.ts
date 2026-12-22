@@ -11,7 +11,7 @@ const config = clone()
 const world  = surveyArchipelago(config)
 
 /** The budget the desktop tier deals, which is what `scape:map` reports against. */
-const BUDGET = 620
+const BUDGET = 580
 
 const floes = planPackIce(world, config, BUDGET)
 const legs  = world.waterways.route.legs.map(leg => leg.points)

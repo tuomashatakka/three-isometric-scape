@@ -1,6 +1,7 @@
 import { createSeededRng, smoothstep } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
-import { coastWarp, sampleHeight, valueNoise } from '../noise.ts'
+import { coastWarp, gradientNoise } from '../noise.ts'
+import { landRelief } from './landform.ts'
 import { CHAPEL_FOOTING, findChapelSite } from './chapel.ts'
 import type { ChapelSite } from './chapel.ts'
 import { courseRun } from './cropping.ts'
@@ -8,7 +9,7 @@ import type { Course } from './cropping.ts'
 import { createCreek } from './creek.ts'
 import type { Creek } from './creek.ts'
 import { carveFjord } from './fjord.ts'
-import { iceCapOf, iceClaim, raiseIce } from './icecap.ts'
+import { iceCapOf, iceClaim, raiseIce, underIce } from './icecap.ts'
 import { MILL_FOOTING, findMillSite } from './mill.ts'
 import type { MillSite } from './mill.ts'
 import { distanceToPath, smoothPath } from './path.ts'
@@ -127,7 +128,7 @@ export function baseAt (config: ScapeConfig, x: number, z: number): number {
     config,
     x,
     z,
-    sampleHeight(x, z, config.seed, config.terrain.height, liftRadiusOf(config), MASSIF),
+    (landRelief(x, z, config.seed) + Math.max(0, 1 - hypot(x, z) / liftRadiusOf(config)) * MASSIF) * config.terrain.height,
   )
 }
 
@@ -135,14 +136,33 @@ export function baseAt (config: ScapeConfig, x: number, z: number): number {
  * How far the coast may wander from the circle, as a fraction of the band
  * between `islandInner` and `islandOuter`.
  *
- * Two thirds of the band. At a third the island is a disc with a wobble; at one
- * the bays reach the inner radius and the island has no guaranteed middle left
- * at all. The number is not free to choose on its own — `landRadiusOf` subtracts
+ * Nearly all of the band: at a third the island is a disc with a wobble, and
+ * past one the furthest headland is in among the islets. The number is not free to choose on its own — `landRadiusOf` subtracts
  * it back off to find the ground that is dry at *every* bearing, so raising this
  * makes a raggeder coast around a smaller buildable core, and the config's
  * `islandInner` has to pay for it.
  */
-const COAST_REACH = 0.65
+const COAST_REACH = 0.95
+
+/**
+ * How far inland the ground takes to come up to its own height, metres: from a
+ * steep shore's to a long one's, and the distance over which a coast changes
+ * from the one to the other.
+ *
+ * The falloff alone climbs out of the sea at one pitch on every bearing, so an
+ * island of level ground was a cake: the same bank all the way round. A real
+ * coast is steep where the rock comes down to it and runs out for thirty metres
+ * of turf and skerry where it does not.
+ */
+export const SHORE_RUN = [ 2, 34 ] as const
+
+const SHORE_WAVES      = 58
+
+/** The share of its height the ground keeps at the waterline of the longest shore. */
+const SHORE_FOOT = 0.1
+
+/** Where across the falloff band the mean waterline lies. */
+const SHORE_AT = 0.42
 
 /**
  * Sink a raw fBm height into the island.
@@ -175,123 +195,25 @@ export function sinkToIsland (config: ScapeConfig, x: number, z: number, height:
   const radius = hypot(x, z) / (size * 0.5) - coastWarp(x, z, config.seed) * reach
   const land   = 1 - smoothstep(islandInner, islandOuter, radius)
 
-  return seabed + (height - seabed) * land
+  const sunk = seabed + (height - seabed) * land
+  const over = sunk - waterLevel
+
+  if (over <= 0)
+    return sunk
+
+  const inland = (islandInner + (islandOuter - islandInner) * SHORE_AT - radius) * size * 0.5
+  const pitch  = smoothstep(-0.3, 0.34, gradientNoise(x / SHORE_WAVES, z / SHORE_WAVES, config.seed ^ 0x19b7))
+  const run    = SHORE_RUN[0] + (SHORE_RUN[1] - SHORE_RUN[0]) * pitch
+
+  return waterLevel + over * (SHORE_FOOT + (1 - SHORE_FOOT) * smoothstep(0, run, inland))
 }
-
-/**
- * Where the four low-pass taps sit, in metres.
- *
- * The wavelength this smooths away. Fourteen metres is a little wider than the
- * hillside bumps that make the ground read as one steep hill after another, and
- * comfortably narrower than the massif, so the big shape survives untouched.
- */
-const RELIEF_TAPS = [[ -14, 0 ], [ 14, 0 ], [ 0, -14 ], [ 0, 14 ]] as const
-
-
-/** Feature size of the mask's coarse octave, in metres — about a third of an island. */
-const COARSE_RELIEF = 330
-
-
-/** Feature size of the fine octave, which roughens the boundary the coarse one draws. */
-const FINE_RELIEF = 90
-
-
-/**
- * Freeboard, in metres, over which the smoothing fades in from the shore.
- *
- * Below this the ground keeps exactly the height it was authored at, which is
- * a navigation invariant rather than a look: `createWorldPort` throws rather
- * than sail a ferry over dry ground, so ground moved near the waterline takes
- * the whole survey down with `no navigable water beyond <id> jetty`. Holding
- * the first two and a half metres also keeps the coastline as sharply drawn as
- * it was, which is where the eye reads an island's edge.
- */
-const SHORE_HOLD = 2.5
-
-
-/**
- * The ruggedness-mask relief shaper.
- *
- * "One steep hill after another" is a complaint about *slope*, not about
- * height, and the two want opposite treatments. The first cut of this compressed
- * elevation with a power curve, which does flatten the ground — by taking the
- * hills down with it. That costs the island the one thing the layout searches
- * are looking for: `pasture` wants upland, `mill` wants prominence, and a
- * landscape squashed toward the waterline has neither, so two of the five
- * islands simply stopped having a pasture at all.
- *
- * So this is a low-pass instead. In regions the ruggedness mask marks as gentle
- * the ground is blended toward the mean of its own neighbourhood, which leaves
- * the local average — the massif, the upland, the prominence — exactly where it
- * was and takes out only the mid-frequency relief riding on top of it. The
- * rugged regions are not touched at all, so the steep places stay steep.
- *
- * Applied after the island falloff but before the islets are raised, so islets
- * are never flattened and the shore shelf and plot levelling still work against
- * the shaped terrain.
- *
- * Lives here rather than in `height.ts` for the reason `sinkToIsland` does, and
- * it is the same reason: the layout searches have to ask what the ground *will*
- * be before that ground exists. Shaping the field without shaping the predictor
- * is two approximations of one landscape, and it sites a pasture on upland that
- * the field then flattens into the sea.
- */
-export function remapRelief (config: ScapeConfig, x: number, z: number, height: number): number {
-  const { waterLevel, ruggedness, reliefSmoothing } = config.terrain
-  const { seed }                                    = config
-
-  if (reliefSmoothing <= 0 || ruggedness <= 0)
-    return height
-
-  const relative = height - waterLevel
-
-  // Below water or at the waterline, nothing: the seabed is not where the eye
-  // reads steepness, and the ferry lanes are decided by this ground.
-  if (relative <= 0)
-    return height
-
-  // Two octaves of *smooth* noise, so the steep places are somewhere rather
-  // than everywhere at reduced strength.
-  //
-  // `valueNoise` rather than `hash2`, which is the trap this mask was built on:
-  // a hash answers per exact coordinate, so sampling one across the ground is
-  // white noise — every vertex lands anywhere in 0..1 and neighbours disagree
-  // completely. A mask like that has no regions in it to be gentle or rugged;
-  // it speckles the island at vertex frequency, which averages to nothing at a
-  // distance and reads as noise up close.
-  const coarse = valueNoise(x / COARSE_RELIEF + seed * 0.01, z / COARSE_RELIEF - seed * 0.01, seed)
-  const fine   = valueNoise(x / FINE_RELIEF + seed * 0.03, z / FINE_RELIEF - seed * 0.02, seed ^ 0x51)
-  const mask   = coarse * 0.7 + fine * 0.3
-
-  // Regions above the threshold are rugged and keep every metre of their
-  // relief. Below it the ground is gentle and gets smoothed.
-  const gentle = (1 - smoothstep(1 - ruggedness - 0.15, 1 - ruggedness + 0.15, mask)) *
-    smoothstep(0, SHORE_HOLD, relative)
-
-  if (gentle <= 0.001)
-    return height
-
-  // The neighbourhood mean, from four samples a smoothing radius out. Blending
-  // toward it is what takes the *gradient* down while leaving the local average
-  // alone — which is the whole difference between gentler ground and lower
-  // ground, and the reason the upland survives this.
-  let sum = 0
-
-  for (const [ dx, dz ] of RELIEF_TAPS)
-    sum += sinkToIsland(config, x + dx, z + dz, baseAt(config, x + dx, z + dz))
-
-  return height + (sum / RELIEF_TAPS.length - height) * gentle * reliefSmoothing
-}
-
 
 /**
  * The ground as the falloff leaves it, before any of the authored levelling.
  *
  * The ice is laid on here rather than in `baseAt`, and the stage matters: a
  * dome folded in before the falloff would be sunk with the rim it stands
- * nowhere near, and one folded in before `remapRelief` would have its own
- * profile smoothed toward the neighbourhood mean — which is exactly the shape
- * an ice cap does not have. The height field lays it on at the same stage, so
+ * nowhere near. The height field lays it on at the same stage, so
  * the ground the mill is sited on is the ground the mill is drawn on.
  */
 function sunkAt (config: ScapeConfig, x: number, z: number): number {
@@ -299,7 +221,7 @@ function sunkAt (config: ScapeConfig, x: number, z: number): number {
     config,
     x,
     z,
-    remapRelief(config, x, z, sinkToIsland(config, x, z, baseAt(config, x, z))),
+    sinkToIsland(config, x, z, baseAt(config, x, z)),
   )
 }
 
@@ -333,19 +255,6 @@ function landRadiusOf (config: ScapeConfig): number {
   const { size, islandInner, islandOuter } = config.terrain
 
   return size * 0.5 * (islandInner - (islandOuter - islandInner) * COAST_REACH)
-}
-
-/**
- * Whether a footprint stands inside the ice cap's reach.
- *
- * The disc, not the margin. Used by the searches that cannot measure the ice
- * because they read the ground before it is laid on — see `findYard` — and by
- * the two that hunt for prominence and would otherwise climb the dome.
- */
-function underIce (config: ScapeConfig, x: number, z: number, radius: number): boolean {
-  const cap = iceCapOf(config)
-
-  return !!cap && hypot(x - cap.x, z - cap.z) < cap.reach + radius
 }
 
 function findYard (config: ScapeConfig): Yard {
@@ -438,7 +347,7 @@ function buildPlots (config: ScapeConfig, yard: Yard, seed: number): Plot[] {
     const x = yard.x + Math.cos(angle) * distance
     const z = yard.z + Math.sin(angle) * distance
 
-    if (hypot(x, z) + Math.max(halfW, halfD) > extent)
+    if (hypot(x, z) + Math.max(halfW, halfD) > extent || underIce(config, x, z, Math.max(halfW, halfD)))
       continue
 
     const level = baseAt(config, x, z)
@@ -801,6 +710,28 @@ export function plotInfluence (plot: Plot, x: number, z: number): number {
   return reach <= 1
     ? 1
     : 1 - (reach - 1) / 0.3
+}
+
+/** How far past a field's own edge its bank runs, as a share of the field's half extents. */
+const PLOT_BANK = 0.95
+
+/**
+ * How far the ground under a point is graded to a field's level: whole across
+ * the field, and let go over a bank wide enough to be a hillside. The paint and
+ * the rigs keep the hard edge of {@link plotInfluence}; graded on that one, a
+ * field stood on the hill as a table with a two-metre wall round it.
+ */
+export function plotGrade (plot: Plot, x: number, z: number): number {
+  const cos = Math.cos(-plot.rotation)
+  const sin = Math.sin(-plot.rotation)
+  const dx  = x - plot.x
+  const dz  = z - plot.z
+  const out = hypot(
+    Math.max(0, Math.abs(dx * cos - dz * sin) / plot.halfW - 0.9),
+    Math.max(0, Math.abs(dx * sin + dz * cos) / plot.halfD - 0.9),
+  )
+
+  return 1 - smoothstep(0, PLOT_BANK, out)
 }
 
 /**

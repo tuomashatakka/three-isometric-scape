@@ -1,5 +1,5 @@
 import type { ScapeConfig } from '../config.ts'
-import { baseAt, remapRelief, sinkToIsland } from './layout.ts'
+import { baseAt, sinkToIsland } from './layout.ts'
 
 
 /**
@@ -69,7 +69,7 @@ export function bearingGap (a: number, b: number): number {
  * not the height field, which is a different question with a different answer.
  */
 export function coastBedAt (config: ScapeConfig, x: number, z: number): number {
-  return remapRelief(config, x, z, sinkToIsland(config, x, z, baseAt(config, x, z)))
+  return sinkToIsland(config, x, z, baseAt(config, x, z))
 }
 
 /**

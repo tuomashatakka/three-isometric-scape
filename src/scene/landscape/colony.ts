@@ -72,7 +72,7 @@ const SEAWARD_LIMIT = 54
  * it. Without a depth the first candidate a step out from a shelving beach
  * passes, and the ring ends up half over the sand.
  */
-const OPEN_DEPTH = 1.6
+const OPEN_DEPTH = 0.9
 
 /**
  * Metres between the bearings tested around a candidate ring.

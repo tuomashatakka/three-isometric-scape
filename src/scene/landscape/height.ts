@@ -1,6 +1,6 @@
 import { smoothstep } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
-import { coastWarp, sampleHeight } from '../noise.ts'
+import { coastWarp, gradientNoise, sampleHeight } from '../noise.ts'
 import { raiseCauseway } from './causeway.ts'
 import type { Causeway } from './causeway.ts'
 import { raiseCrag } from './crag.ts'
@@ -9,7 +9,7 @@ import { raiseDunes } from './dunes.ts'
 import type { DuneBelt } from './dunes.ts'
 import { stepEase, stepProfile } from './knickpoint.ts'
 import { raiseIce } from './icecap.ts'
-import { baseAt, distanceToTrack, plotInfluence, remapRelief, sinkToIsland } from './layout.ts'
+import { baseAt, distanceToTrack, plotGrade, sinkToIsland } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
 import { carvePeat } from './peat.ts'
 import { fillSaltings } from './saltings.ts'
@@ -74,9 +74,19 @@ const ISLE_PLATEAU  = 0.55
 const ISLE_REACH    = 0.34
 
 /** Metres of slack on the islet bound, far over any rounding in the warp. */
-const ISLE_SLACK    = 1e-6
-const TRACK_DEPTH   = 0.26
-const YARD_STRENGTH = 0.94
+const ISLE_SLACK  = 1e-6
+const TRACK_DEPTH = 0.26
+
+/**
+ * The yard's shelf. Whole past the radius the buildings stand inside — it used
+ * to let go at 0.62 of it, and every barn stood on the bank — and then a bank
+ * as long as the shelf is deep, whose edge wanders so that it is ground
+ * somebody worked level and not a disc.
+ */
+const YARD_SHELF    = 0.98
+const YARD_BANK     = 1.75
+const YARD_WANDER   = 0.32
+const YARD_STRENGTH = 0.97
 const PLOT_STRENGTH = 0.9
 const SLOPE_REACH   = 0.75
 
@@ -121,7 +131,8 @@ export function surfaceQueries (
   }
 }
 
-function smoothProfile (values: number[], passes: number): number[] {
+/** A long profile with its bumps worked out of it, its two ends where they were. */
+export function smoothProfile (values: number[], passes: number): number[] {
   let current = values
 
   for (let pass = 0; pass < passes; pass += 1) {
@@ -252,12 +263,6 @@ export function createHeightField (
     // searches there have to agree with this exactly — see its own note.
     height = sinkToIsland(config, x, z, height)
 
-    // Shape the distribution of relief. Gentle regions of the island have their
-    // elevation compressed toward flat, while rugged regions keep full relief.
-    // This goes after the rim drowning but before the islets, so islets are
-    // never flattened — they are their own islands standing in open sea.
-    height = remapRelief(config, x, z, height)
-
     // Raise the islets *after* the falloff. Doing it before would drown them
     // along with the rim — the whole point of the rim drowning is that it is
     // unconditional, so anything meant to survive out there has to come later.
@@ -357,14 +362,20 @@ export function createHeightField (
     height = fillSaltings(saltings, x, z, height)
 
     for (const plot of layout.plots) {
-      const claim = plotInfluence(plot, x, z)
+      const claim = plotGrade(plot, x, z)
 
       if (claim > 0)
         height += (plot.level - height) * claim * PLOT_STRENGTH
     }
 
     const fromYard = hypot(x - yard.x, z - yard.z)
-    const onYard   = 1 - smoothstep(yard.radius * 0.62, yard.radius * 1.25, fromYard)
+    const onYard   = fromYard >= yard.radius * (YARD_BANK + YARD_WANDER)
+      ? 0
+      : 1 - smoothstep(
+        yard.radius * YARD_SHELF,
+        yard.radius * YARD_BANK,
+        fromYard + gradientNoise(x / 15, z / 15, config.seed ^ 0x5a3d) * yard.radius * YARD_WANDER,
+      )
 
     if (onYard > 0)
       height += (yard.level - height) * onYard * YARD_STRENGTH

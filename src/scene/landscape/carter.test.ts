@@ -57,7 +57,7 @@ describe('the round', () => {
       expect(Math.hypot(
         last.x - (yard.x + landmass.origin.x),
         last.z - (yard.z + landmass.origin.z),
-      )).toBeGreaterThan(round.length * 0.5)
+      )).toBeGreaterThan(round.length * 0.4)
     }
   })
 

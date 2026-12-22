@@ -262,9 +262,13 @@ describe('the chunk', () => {
  * on fixtures for exactly that reason.
  */
 describe('the lee of the real archipelago', () => {
-  const config  = SCAPE_CONFIG
-  const span    = config.archipelago.worldSize * 1.02
-  const survey  = surveyArchipelago(config)
+  const config = SCAPE_CONFIG
+  const span   = config.archipelago.worldSize * 1.02
+  const survey = surveyArchipelago(config)
+  const quay   = survey.home.survey.harbour!
+
+  /** Water off the home harbour, a boat's length out from the bank. */
+  const COVE    = [ quay.x + Math.cos(quay.angle) * 9, quay.z + Math.sin(quay.angle) * 9 ] as const
   const depth   = bakeDepthGrid(config, survey.field, span, SHELTER_RESOLUTION)
   const field   = surveyShelter(depth, SHELTER_RESOLUTION, span, config.shelter)
   const step    = span / (SHELTER_RESOLUTION - 1)
@@ -285,7 +289,7 @@ describe('the lee of the real archipelago', () => {
    * sea with nothing between it and the weather.
    */
   test('the harbour is sheltered and the sound outside it is not', () => {
-    const harbour = from(field, at(-16, -34), upwindX, upwindZ)
+    const harbour = from(field, at(...COVE), upwindX, upwindZ)
     const sound   = from(field, at(-120, -160), upwindX, upwindZ)
 
     expect(harbour).toBeGreaterThan(0.75)
@@ -294,7 +298,7 @@ describe('the lee of the real archipelago', () => {
   })
 
   test('the swell is shaded in the harbour and not out in the sound', () => {
-    expect(field.data[at(-16, -34) * 4 + 3]).toBeGreaterThan(0.3)
+    expect(field.data[at(...COVE) * 4 + 3]).toBeGreaterThan(0.3)
     expect(field.data[at(-120, -160) * 4 + 3]).toBeLessThan(0.1)
   })
 
@@ -333,7 +337,7 @@ describe('the lee of the real archipelago', () => {
    * water, which is the one thing this run is for.
    */
   test('veering the wind moves the lee', () => {
-    const inside = at(-16, -34)
+    const inside = at(...COVE)
     const across = from(field, inside, -upwindX, -upwindZ)
 
     expect(from(field, inside, upwindX, upwindZ) - across).toBeGreaterThan(0.2)

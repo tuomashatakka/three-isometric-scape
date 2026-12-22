@@ -99,6 +99,9 @@ export interface WeirSearch {
 
   /** The gap left in the ring, in radians. */
   mouth: number
+
+  /** How high the wall stands off the bed, in metres: high water has to cover it. */
+  height: number
 }
 
 /**
@@ -263,6 +266,10 @@ function setAlong (search: WeirSearch, from: Vec2, angle: number, turn: number):
       x: from.x + cos * (flat.seat + lead),
       z: from.z + sin * (flat.seat + lead),
     }
+    // A wall the springs never cover is a harbour wall, and the fish go round.
+    if (search.ground(centre.x, centre.z) + search.height >= search.waterLevel + search.tidal / 2)
+      continue
+
     const pound = settlePound(search, centre)
 
     if (pound > 0)

@@ -52,12 +52,12 @@ function flat (depth: number, overrides: Partial<MoleSearch> = {}): MoleSearch {
 const ANYWHERE = { x: 0, z: 0, angle: 0 }
 
 describe('mole siting', () => {
-  test('five of the six landings are walled, and the sixth is refused', () => {
+  test('every landing is walled', () => {
     // Not a law of the search — `null` is a real answer here the way it is for
     // the pier — but a fact about this seed, and the one the run's headline
     // rests on. A retuned falloff that quietly takes the arms back out of the
     // scape fails here rather than in a screenshot nobody compares.
-    expect(built.map(landmass => landmass.id)).toEqual([ 'home', 'ridge', 'meadow', 'fell', 'shield' ])
+    expect(built.map(landmass => landmass.id)).toEqual([ 'home', 'ridge', 'meadow', 'sound', 'fell', 'shield' ])
   })
 
   test('every arm shelters some of the horizon it was built against', () => {

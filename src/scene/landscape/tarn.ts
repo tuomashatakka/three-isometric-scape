@@ -1,6 +1,6 @@
 import { smoothstep } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
-import { iceClaim } from './icecap.ts'
+import { underIce } from './icecap.ts'
 import { CHAPEL_FOOTING } from './chapel.ts'
 import { distanceToTrack, pastureInfluence, plotInfluence } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
@@ -124,9 +124,6 @@ const MARGIN = 0.72
 /**
  * Ground already spoken for, which no basin may be cut into.
  *
- * @param level The ground at the point, which only the ice needs — a pool is
- *   refused on a glacier and the claim is measured against the surface the
- *   search is reading, not against a second opinion about it.
  */
 function taken (
   config: ScapeConfig,
@@ -134,13 +131,13 @@ function taken (
   x:      number,
   z:      number,
   radius: number,
-  level:  number,
 ): boolean {
   // Never on the ice, which this search would otherwise take happily: the
   // flattest ground on a glaciated island is the crown of the dome, and a rim
   // test run over it finds a basin every time. A pool on a glacier is a pool
-  // with no bed under it.
-  if (iceClaim(config, x, z, level) > 0)
+  // with no bed under it. The whole reach rather than the margin: a basin cut
+  // beside the ice is lower than it and would fill with it.
+  if (underIce(config, x, z, radius))
     return true
   if (hypot(x - layout.yard.x, z - layout.yard.z) < layout.yard.radius + radius)
     return true
@@ -200,7 +197,7 @@ export function solveTarn (
 
       const level = ground(x, z)
 
-      if (level < floor || taken(config, layout, x, z, radius, level))
+      if (level < floor || taken(config, layout, x, z, radius))
         continue
 
       let lowest  = Infinity

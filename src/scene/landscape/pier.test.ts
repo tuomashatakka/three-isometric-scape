@@ -41,13 +41,13 @@ function toRoute (x: number, z: number): number {
 }
 
 describe('pier siting', () => {
-  test('half the archipelago builds one, and the other half is refused', () => {
+  test('every harbour but the one with the trap builds one', () => {
     // Not a law of the search — `null` is a real answer, and here it is half the
     // finding — but a fact about this seed, and the one the run's headline rests
     // on. A retuned falloff that quietly takes the piers back out of the scape,
     // or hands one to a cove that has no way out, fails here rather than in a
     // screenshot nobody compares.
-    expect(built.map(landmass => landmass.id)).toEqual([ 'ridge', 'meadow', 'shield' ])
+    expect(built.map(landmass => landmass.id)).toEqual([ 'home', 'ridge', 'meadow', 'sound', 'fell' ])
   })
 
   test('every bent past the root stands in water a pile can be driven in', () => {

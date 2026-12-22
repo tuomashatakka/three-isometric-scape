@@ -1,5 +1,6 @@
 import { landmassDetail, landmassLayout, landmassTerrain } from '../config.ts'
 import type { LandmassProfile, LandmassSpec, ScapeConfig } from '../config.ts'
+import { PIER_WIDTH } from '../props/pier.ts'
 import { surveyFarShore } from './farshore.ts'
 import type { FarShore } from './farshore.ts'
 import { surveyShoreLights } from './shore-lights.ts'
@@ -7,6 +8,7 @@ import type { ShoreLighting } from './shore-lights.ts'
 import type { Footpath, Footpaths } from './footpath.ts'
 import { surfaceQueries } from './height.ts'
 import type { HeightField } from './height.ts'
+import { createPathQuery } from './path.ts'
 import type { Vec2 } from './path.ts'
 import { surveySkerries } from './skerry.ts'
 import type { SkerryGuard } from './skerry.ts'
@@ -16,7 +18,7 @@ import { surveyScape } from './survey.ts'
 import type { ScapeSurvey } from './survey.ts'
 import { surveyStrand } from './strand.ts'
 import type { Strand } from './strand.ts'
-import { createWaterways, createWorldPort } from './waterway.ts'
+import { BOAT_HULL_RADIUS, createWaterways, createWorldPort } from './waterway.ts'
 import type { WaterwayNetwork, WorldPort } from './waterway.ts'
 
 
@@ -112,7 +114,7 @@ export interface ArchipelagoSurvey {
   waterLevel:  number
 }
 
-function landmassConfig (config: ScapeConfig, spec: LandmassSpec): ScapeConfig {
+export function landmassConfig (config: ScapeConfig, spec: LandmassSpec): ScapeConfig {
   return {
     ...config,
     seed:    (config.seed ^ spec.seedOffset) >>> 0,
@@ -318,6 +320,25 @@ export function surveyArchipelago (config: ScapeConfig): ArchipelagoSurvey {
   return survey
 }
 
+/**
+ * The water a hull may use: the field with every pier standing in it as ground.
+ *
+ * The lanes are routed over a height field, and a deck on piles is not in one —
+ * a route could be drawn straight through the bents, and which islands it
+ * happened to miss was luck. Raised out of the sea for the router alone, a pier
+ * is a thing to steer round like any other.
+ */
+function fairway (config: ScapeConfig, field: HeightField, landmasses: readonly LandmassSurvey[]): HeightField {
+  const clear = BOAT_HULL_RADIUS + PIER_WIDTH
+  const piers = landmasses.flatMap(({ origin, survey }) => survey.pier
+    ? [ createPathQuery(survey.pier.bents.map(bent => ({ x: bent.x + origin.x, z: bent.z + origin.z })), clear) ]
+    : [])
+  const heightAt = (x: number, z: number): number =>
+    piers.some(query => query(x, z).distance < clear) ? config.terrain.waterLevel + 1 : field.heightAt(x, z)
+
+  return { heightAt, ...surfaceQueries(heightAt) }
+}
+
 function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
   assertSeparate(config)
 
@@ -384,7 +405,7 @@ function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
     paths,
     ports,
     get waterways (): WaterwayNetwork {
-      return waterways ??= createWaterways(config, field, ports)
+      return waterways ??= createWaterways(config, fairway(config, field, landmasses), ports)
     },
     size:       config.archipelago.worldSize,
     waterLevel: config.terrain.waterLevel,

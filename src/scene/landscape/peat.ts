@@ -403,7 +403,7 @@ export function solvePeatBank (
       // climbs to a dome on its own, but the margin of one is flat, open and a
       // couple of metres above the shore — which is the profile it is hunting
       // for. There is no turf under a glacier.
-      if (iceClaim(config, midX, midZ, ground(midX, midZ)) > 0)
+      if (iceClaim(config, midX, midZ, ground(midX, midZ) - face * 2) > 0)
         continue
 
       const under = groundUnder(ground, x, z, bearing, face, reach)

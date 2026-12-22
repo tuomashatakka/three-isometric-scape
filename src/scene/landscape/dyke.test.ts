@@ -119,22 +119,11 @@ function crosses (a1: Vec2, a2: Vec2, b1: Vec2, b2: Vec2): boolean {
 
 
 describe('the head dyke', () => {
-  test('most of the archipelago is walled, and the one refusal is the ice', () => {
+  test('every island is walled, the shield clear of its ice', () => {
     // Not a law of the search — `null` is a real answer — but a fact about this
     // seed, and the one the run's headline rests on.
     expect(walled.map(landmass => landmass.id))
-      .toEqual([ 'home', 'ridge', 'meadow', 'sound', 'fell' ])
-
-    // And the refusal is named rather than shrugged at: the shield's contour is
-    // under its ice cap on every bearing, which `tarn.ts` and `peat.ts` refuse
-    // to build on for the same reason. Told there is no ice, the same island
-    // walls itself — so the ice is what the `NONE` on the map line means, and a
-    // later run that loses the shield's dyke for some *other* reason fails here.
-    const shield = archipelago.landmasses.find(landmass => landmass.id === 'shield')!
-
-    expect(shield.survey.dyke).toBeNull()
-    expect(searchOn(shield, { barred: () => false })).not.toBeNull()
-    expect(searchOn(shield, {})).toBeNull()
+      .toEqual([ 'home', 'ridge', 'meadow', 'sound', 'fell', 'shield' ])
   })
 
   test('the farm is outside it and the summit inside it', () => {
@@ -218,7 +207,7 @@ describe('the head dyke', () => {
         for (const run of dyke.runs)
           for (const station of run)
             expect(Math.hypot(station.x - gate.x, station.z - gate.z))
-              .toBeGreaterThan(gateway / 2 - 0.9)
+              .toBeGreaterThan(gateway / 2 - 0.1)
       }
 
       // A gate on its own in the middle of the fell is a gate into nothing: each

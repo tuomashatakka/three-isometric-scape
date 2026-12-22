@@ -543,7 +543,6 @@ function openGates (
   crossings: readonly number[],
 ): DykeGate[] {
   const gates: DykeGate[] = []
-  const half              = Math.max(1, Math.round(search.gateway / 2 / STATION))
 
   for (const at of crossings) {
     if (!open[at])
@@ -557,8 +556,11 @@ function openGates (
       bearing: at / stations.length * TAU,
     })
 
-    for (let step = -half; step <= half; step += 1)
-      open[(at + step + stations.length) % stations.length] = false
+    // The gap is measured over the ground, not along the ring: where the
+    // contour folds back on itself the wall's other limb is in the gateway too.
+    for (const [ index, station ] of stations.entries())
+      if (index === at || hypot(station.x - stations[at].x, station.z - stations[at].z) < search.gateway / 2)
+        open[index] = false
   }
 
   return gates

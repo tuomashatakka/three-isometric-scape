@@ -39,7 +39,7 @@ describe('smokehouse siting', () => {
   test('it stands on dry ground, at the middle and at all four corners', () => {
     for (const landmass of built) {
       const site         = siteOf(landmass)
-      const { heightAt } = landmass.survey.field
+      const { heightAt } = landmass.survey.found
 
       expect(heightAt(site.x, site.z) - waterLevel).toBeGreaterThanOrEqual(freeboard)
 
@@ -109,7 +109,7 @@ describe('smokehouse siting', () => {
     for (const landmass of built) {
       const bank   = landmass.survey.harbour!
       const search = {
-        ground: landmass.survey.field.heightAt,
+        ground: landmass.survey.found.heightAt,
         waterLevel,
         freeboard,
         setback,

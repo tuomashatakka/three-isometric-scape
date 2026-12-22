@@ -320,6 +320,8 @@ src/
     │   ├── survey.ts               the pure composition, before anything is drawn
     │   ├── archipelago.ts          every inhabited island, joined by what faces the world
     │   ├── layout.ts               yard, cart track, field plots, ridges, pasture, mill, chapel
+    │   ├── landform.ts             the relief the ice left: broad hills on one bearing, filled hollows, rough tops
+    │   ├── benches.ts              footpaths and courts cut level into the surveyed ground
     │   ├── height.ts               authored ground, islets, beck, fbm underneath, and which way it faces
     │   ├── align.ts                the euler that stands a prop on a slope instead of beside one
     │   ├── steading.ts             where the buildings stand, and which way they face
@@ -1253,7 +1255,7 @@ the tween is a uniform catmull-rom — the same spline the routes are smoothed w
 
 ## the shape of the island
 
-a radial falloff draws a perfect disc, and nothing in the sea is a disc. `sinkToIsland` warps the falloff itself with a two-octave noise on the bearing, so the island grows headlands where the value is high and cuts bays where it is low — and because *every* other part of the scape is written against that function rather than against a radius, all of them inherit the shape without being told: the beach shelves along it, the foam follows it, the placement searches respect it, the mist's land mask is cut by it.
+a radial falloff draws a perfect disc, and nothing in the sea is a disc. `sinkToIsland` warps the falloff itself with a three-octave noise on the bearing, so the island grows headlands where the value is high and cuts bays where it is low — and because *every* other part of the scape is written against that function rather than against a radius, all of them inherit the shape without being told: the beach shelves along it, the foam follows it, the placement searches respect it, the mist's land mask is cut by it.
 
 the fix is deliberately not "add detail to the height". roughening the terrain under a circular falloff gives a rougher coastline that is still round. **the falloff is the coastline.**
 
@@ -1266,6 +1268,18 @@ the fix is deliberately not "add detail to the height". roughening the terrain u
 | `islandOuter` + reach | the furthest a headland can get, and what the islets must clear |
 
 every placement search that assumes solid ground uses the first. the pasture search uses the second, because unlike the others it *verifies* its ground — `ringIsDry` walks the whole enclosure — so it can go looking on a headland and be told no.
+
+**the hills are what an ice sheet leaves.** the relief was a value-noise fbm at an 18 m wavelength carrying the whole amplitude: one round mound after another, with a ruggedness mask low-passing half of them back down. [`landform.ts`](src/scene/landscape/landform.ts) replaced both. the hills are broad (`BROAD_WAVES`, 108 m and 47 m) and lie one way on every island, because it was one ice sheet (`ICE_BEARING`, `ICE_STRETCH`); an s-curve fills the hollows and grinds the tops, so the fall is on the slopes between and a farm has level ground to find; the finer relief grows with the height (`ROUGH_FLOOR`), smooth till below and rough rock above. it is gradient noise, which has no height at its lattice points, so no hill sits on a grid.
+
+**a coast is steep in places and long in others.** the falloff climbs out of the sea at one pitch, so an island of level ground was a cake with the same bank all round. `SHORE_RUN` is how far inland the ground takes to reach its own height, 2 m to 34 m by a slow field round the coast. the crag still finds the steep end of it.
+
+**the level places are cut, not hoped for.**
+
+- **the farmyard** is whole past the radius its buildings stand inside (`YARD_SHELF`), with a bank whose edge wanders. it used to let go at 0.62 of the radius, and a yard spanned 3 to 16 m of height; now 0.4 to 1.6 m.
+- **the fields** are graded by `plotGrade`, which lets go over a hillside's width. on the paint's hard edge a field stood on the hill as a table.
+- **the footpaths and the courts** are benches ([`benches.ts`](src/scene/landscape/benches.ts)): a tread level from side to side on a smoothed long profile, and a pad under the churchyard, the smokehouse, the shieling's fold and the watermill. it wraps the surveyed field, since the paths are traced over that field: `survey.field` is the ground as drawn, `survey.found` the ground the sites were searched on. the beck, the pool and the peat face keep their own levels.
+
+**the paint follows the ground.** straw, heath, scree and lichen were contour bands. `soiled` in [`terrain.ts`](src/scene/landscape/terrain.ts) compares a point with the ground round it: a hollow is moss, a crest is heath over bare rock, and the dry swards lie in patches.
 
 **the massif is what makes a big island an island.** the fbm averages to nothing at any size while the falloff still has to bring the whole rim down to the same sea, so a larger island built from noise alone is a larger *flat* island — and a flat island has no upland for a pasture, no hillside for a beck, and no reason for the farm to be where the farm is.
 

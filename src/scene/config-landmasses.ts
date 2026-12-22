@@ -33,7 +33,7 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
     id:         'ridge',
     profile:    'ridge',
     origin:     [ -178, 128 ],
-    seedOffset: 20_311,
+    seedOffset: 63_192,
     satellites: 'none',
     terrain:    {
       size:        144,
@@ -55,7 +55,7 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
     id:         'meadow',
     profile:    'meadow',
     origin:     [ 178, 128 ],
-    seedOffset: 40_927,
+    seedOffset: 49_695,
     satellites: 'none',
     terrain:    {
       size:        144,
@@ -95,7 +95,7 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
     id:         'sound',
     profile:    'sound',
     origin:     [ -300, -480 ],
-    seedOffset: 61_403,
+    seedOffset: 119_361,
     satellites: 'none',
     detail:     0.45,
     terrain:    {
@@ -151,7 +151,7 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
     id:         'fell',
     profile:    'fell',
     origin:     [ 300, -480 ],
-    seedOffset: 82_147,
+    seedOffset: 99_820,
     satellites: 'none',
     detail:     0.45,
     terrain:    {
@@ -218,7 +218,7 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
     id:         'shield',
     profile:    'shield',
     origin:     [ 0, 520 ],
-    seedOffset: 72_959,
+    seedOffset: 95_842,
     satellites: 'none',
 
     // Off the ferry circuit, and the one island in the archipelago that is —

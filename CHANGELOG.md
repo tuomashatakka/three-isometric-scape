@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the islands are ground an ice sheet left — broad hills, long shores and steep ones, and every yard, field and path lies level
+
+the relief was a grid of 18 m mounds behind a smoothing mask, every island rose out of the sea at one pitch, and nothing people used was flat: a farmyard spanned up to 16 m of height inside its own radius, and the steepest tenth of the footpaths leaned one in two or worse.
+
+- **landform** ([`landform.ts`](src/scene/landscape/landform.ts), new): gradient-noise hills at 108 and 47 m, stretched along one ice bearing, hollows filled and tops ground flat, finer relief only on the high ground. `remapRelief`, `terrain.ruggedness` and `terrain.reliefSmoothing` are gone, and with them four extra ground reads a sample
+- **shores** (`SHORE_RUN`): 2 to 34 m from the water to the ground's own height, by a slow field round the coast; a third octave of coves
+- **level ground**: a yard shelf wider than its buildings, fields graded into the hill, and footpaths, churchyard, smokehouse, shieling and watermill cut as benches ([`benches.ts`](src/scene/landscape/benches.ts), new). yard height span 3.2–16.5 m → 0.4–1.6 m; sideways lean of the paths' worst tenth 0.49–1.02 → 0.05–0.31
+- **paint** by hollow and crest instead of by altitude
+- **every island was resurveyed**: new `seedOffset`s, chosen so each carries its sites. ridge and shield gain a chapel, all six have a shieling and a dyke
+- **found on the way, and fixed:** the ferry lanes ignored piers (`fairway`); the fleet's spacing was checked against boats that never dock (the check left, the scheduled one stays); fields and pools could be sited on the ice; a gate could be blocked where the dyke folds back; a weir could stand clear of high water
+- **cost:** phone `near` 0.96 → 1.10 M triangles, `default` 0.66 → 0.76 M (131 draws, was 127): the islands have more land and more grows on it
+- **left stale:** most named pose sets in `scripts/scape-poses*.ts` aim at world coordinates of the old sites
+
 ## shade is lit by what shades it — a hollow keeps its bounces, a wall is counted once, and the corn stands as stalks
 
 a sunlit yard's shade printed at 16 of 255 beside 110 in the sun: four stops, where a clear sky's shade is under three. the bake, the contact casters and the seat each darkened the same place and were multiplied, the hidden sky sent nothing back, and the film's contrast ran on under a curve that has a toe of its own.

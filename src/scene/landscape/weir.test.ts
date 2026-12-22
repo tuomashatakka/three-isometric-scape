@@ -23,13 +23,14 @@ function weirOf (landmass: LandmassSurvey): Weir {
 /** The search the survey ran, rebuilt off one island's own field. */
 function searchOf (landmass: LandmassSurvey): WeirSearch {
   return {
-    ground: landmass.survey.field.heightAt,
+    ground: landmass.survey.found.heightAt,
     waterLevel,
     tidal,
     reach,
     pound,
     least,
     mouth:  mouth * Math.PI / 180,
+    height,
   }
 }
 
@@ -69,7 +70,7 @@ describe('weir siting', () => {
     // so the cove with no way out of it is the cove with a flat in it. A retune
     // that quietly takes the trap back out of the scape — or hands one to a
     // coast that never dries — fails here rather than in a still nobody took.
-    expect(built.map(landmass => landmass.id)).toEqual([ 'home' ])
+    expect(built.map(landmass => landmass.id)).toEqual([ 'shield' ])
 
     for (const landmass of built)
       expect([ landmass.id, landmass.survey.pier ]).toEqual([ landmass.id, null ])
@@ -83,7 +84,7 @@ describe('weir siting', () => {
     // a weir on the ground that does both.
     for (const landmass of built) {
       const weir         = weirOf(landmass)
-      const { heightAt } = landmass.survey.field
+      const { heightAt } = landmass.survey.found
       const half         = tidal / 2
 
       for (const station of stations(weir)) {
@@ -232,6 +233,7 @@ describe('weir refusals', () => {
     pound:      4,
     least:      2,
     mouth:      Math.PI / 2,
+    height:     0.34,
   }
 
   test('a flat that dries and covers gets its trap', () => {

@@ -27,6 +27,7 @@ import type { PeatBank } from './peat.ts'
 import { courseRigs, rigGeometry } from './rigs.ts'
 import type { Strand } from './strand.ts'
 import { hypot } from '../hypot.ts'
+import { gradientNoise } from '../noise.ts'
 
 
 /**
@@ -40,6 +41,12 @@ import { hypot } from '../hypot.ts'
 export interface TerrainPainter {
   paint(height: number, slope: number, x: number, z: number, target: Color): Color
 }
+
+/** Metres out the ground is compared with its surroundings to tell a hollow from a crest. */
+const BOWL_REACH = 4.5
+
+/** Metres over the sea where the beach ends and a soil begins. */
+const SOIL_FOOT = 0.45
 
 interface Band {
   offset: number
@@ -114,12 +121,11 @@ export function createTerrainPainter (
   const bands: Band[] = [
     { offset: -2.4, color: new Color(palette.silt) },
     { offset: -0.25, color: new Color(palette.shore) },
-    { offset: 0.55, color: new Color(palette.shore) },
-    { offset: 1.6, color: new Color(palette.meadow) },
-    { offset: 3.4, color: new Color(palette.dryGrass) },
-    { offset: 5.2, color: new Color(palette.heath) },
-    { offset: 7, color: new Color(palette.scree) },
-    { offset: 9, color: new Color(palette.lichen) },
+    { offset: 0.3, color: new Color(palette.shore) },
+    { offset: 0.95, color: new Color(palette.meadow) },
+    { offset: 6, color: new Color(palette.meadow) },
+    { offset: 12, color: new Color(palette.heath) },
+    { offset: 19, color: new Color(palette.scree) },
   ]
 
   const scree     = new Color(palette.scree)
@@ -130,6 +136,7 @@ export function createTerrainPainter (
   const trodden   = new Color(palette.trodden)
   const moss      = new Color(palette.moss)
   const sunned    = new Color(palette.dryGrass)
+  const heath     = new Color(palette.heath)
   const cutPeat   = new Color(palette.peat)
   const blownSand = new Color(palette.dune)
   const tidalMud  = new Color(palette.slob)
@@ -217,6 +224,34 @@ export function createTerrainPainter (
   const soil = config.cartRuts.wear * 0.34
 
   /**
+   * The soil, by the shape of the ground rather than by its altitude.
+   *
+   * Straw, heath, scree and lichen were contour bands, each a colour the whole
+   * way round every island at one height, so a hill three metres up was pale
+   * from end to end. What grows is decided by where the water and the till went:
+   * a hollow holds both and is moss and long grass, a crest was scraped and is
+   * thin heath over bare rock, and the drier swards between lie in patches.
+   */
+  function soiled (target: Color, height: number, x: number, z: number): void {
+    const relative = height - waterLevel
+
+    if (relative <= SOIL_FOOT)
+      return
+
+    const round = (field.heightAt(x - BOWL_REACH, z) + field.heightAt(x + BOWL_REACH, z) +
+      field.heightAt(x, z - BOWL_REACH) + field.heightAt(x, z + BOWL_REACH)) / 4 - height
+    const soil   = smoothstep(SOIL_FOOT, SOIL_FOOT + 0.8, relative)
+    const patch  = gradientNoise(x / 19, z / 19, config.seed ^ 0x2f1) + gradientNoise(x / 6.5, z / 6.5, config.seed ^ 0x71b) * 0.45
+    const hollow = smoothstep(0.05, 0.6, round + patch * 0.25)
+    const crest  = smoothstep(0.08, 0.75, patch * 0.35 - round)
+
+    target.lerp(sunned, smoothstep(0.05, 0.5, patch) * (1 - hollow) * 0.3 * soil)
+    target.lerp(moss, hollow * 0.62 * soil)
+    target.lerp(heath, crest * 0.55 * soil)
+    target.lerp(scree, smoothstep(0.55, 0.95, crest) * 0.7 * soil)
+  }
+
+  /**
    * The aspect, laid over a colour the bands have already decided.
    *
    * Two lerps rather than one against a signed amount, because the two sides of
@@ -240,7 +275,9 @@ export function createTerrainPainter (
 
       bandAt(bands, relative, target)
 
-      const exposed = smoothstep(0.34, 0.78, slope)
+      soiled(target, height, x, z)
+
+      const exposed = smoothstep(0.55, 0.95, slope)
       if (exposed > 0)
         target.lerp(scree, exposed * 0.82)
 

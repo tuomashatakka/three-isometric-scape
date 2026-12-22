@@ -4,7 +4,7 @@ import type { LandmassSpec, ScapeConfig } from '../config.ts'
 import { coastBedAt } from './coast.ts'
 import { duneClaim, measureDunes, solveDunes } from './dunes.ts'
 import { createHeightField } from './height.ts'
-import { createScapeLayout, distanceToTrack, plotInfluence } from './layout.ts'
+import { createScapeLayout, distanceToTrack, plotGrade, plotInfluence } from './layout.ts'
 import type { Vec2 } from './path.ts'
 
 
@@ -82,8 +82,9 @@ function unworked (x: number, z: number): boolean {
   const fromYard = Math.hypot(x - layout.yard.x, z - layout.yard.z)
   const onPlot   = layout.plots.some(plot => plotInfluence(plot, x, z) > 0)
 
-  return fromYard > layout.yard.radius * 1.4 &&
+  return fromYard > layout.yard.radius * 2.1 &&
     distanceToTrack(layout, x, z) > layout.track.width * 2 &&
+    layout.plots.every(plot => plotGrade(plot, x, z) === 0) &&
     !onPlot
 }
 

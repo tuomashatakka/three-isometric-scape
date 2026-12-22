@@ -42,14 +42,11 @@ describe('where the lamps are', () => {
     expect(CHAPEL_WINDOWS.length).toBe(7)
     expect(CROFT_WINDOWS.length).toBe(2)
 
-    // Neither of the two is on every island — the ridge has no knoll near enough
-    // to its farm, and only the home island has a ring of islets at all — so a
-    // count that assumed one per landmass would be wrong on the seed this scape
-    // actually opens at.
-    for (const some of [ CHAPELS, CROFTS ]) {
-      expect(some).toBeGreaterThan(0)
-      expect(some).toBeLessThan(SCAPE_CONFIG.archipelago.landmasses.length)
-    }
+    // Every island has a knoll for a chapel now; only the home island has a
+    // ring of islets, so a croft on every one would be a count gone wrong.
+    expect(CHAPELS).toBe(SCAPE_CONFIG.archipelago.landmasses.length)
+    expect(CROFTS).toBeGreaterThan(0)
+    expect(CROFTS).toBeLessThan(CHAPELS)
   })
 
   /**

@@ -175,6 +175,6 @@ export const SCAPE_ARCH: SCAPE_ARCHType = {
     clear:   2.6,
     founded: 4,
     drowned: 0.6,
-    apart:   14,
+    apart:   12,
   },
 }

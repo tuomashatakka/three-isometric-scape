@@ -1159,7 +1159,7 @@ export function archStats (survey: ArchipelagoSurvey, config: ScapeConfig): Arch
  * How many plates the world is dealt when the map asks, whatever tier is
  * running. The desktop budget, for the reason {@link MAP_TIER_HEADS} is.
  */
-const MAP_TIER_PLATES = 620
+const MAP_TIER_PLATES = 580
 
 /**
  * The pack, and the weeks of the year it is standing.

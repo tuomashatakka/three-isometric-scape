@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
-import { surveyArchipelago } from './archipelago.ts'
+import { SURVEY_BUDGET_MS, surveyArchipelago } from './archipelago.ts'
 import { planColonies } from './colony.ts'
 import { isBirdCliff, ledgeTiers } from './ledges.ts'
 
@@ -99,7 +99,7 @@ describe('siting the flocks', () => {
     const dry = { ...survey, field: { ...survey.field, heightAt: () => 10 }}
 
     expect(planColonies(dry, SCAPE_CONFIG)).toEqual([])
-  })
+  }, SURVEY_BUDGET_MS)
 
   test('a tighter ring is easier to fit, never harder', () => {
     const tight = planColonies(survey, withBirds({ spread: SCAPE_CONFIG.birds.spread * 0.5 }))

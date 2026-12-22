@@ -23,7 +23,7 @@ function reachOf (landmass: LandmassSurvey): number {
 
 /** The highest ground a prospect away, read independently of the search. */
 function ringHigh (landmass: LandmassSurvey, x: number, z: number): number {
-  const ground = landmass.survey.field.heightAt
+  const ground = landmass.survey.found.heightAt
   let high     = -Infinity
 
   for (let step = 0; step < 12; step += 1) {
@@ -60,7 +60,7 @@ describe('howe siting', () => {
       const site     = siteOf(landmass)
       const { yard } = landmass.survey.layout
       const measured = skylineClearance(
-        landmass.survey.field.heightAt, yard, eye, site, site.level + HOWE_HEIGHT,
+        landmass.survey.found.heightAt, yard, eye, site, site.level + HOWE_HEIGHT,
       )
 
       expect(measured).toBeGreaterThan(0)
@@ -84,7 +84,7 @@ describe('howe siting', () => {
       // The gate the search applies, re-measured. Loose by the standards of
       // this scape's sills because a barrow is piled and plopped rather than
       // built on a baked socle — but a ring is still a ring.
-      expect(kerbFall(landmass.survey.field.heightAt, site.x, site.z)).toBeLessThanOrEqual(1.8)
+      expect(kerbFall(landmass.survey.found.heightAt, site.x, site.z)).toBeLessThanOrEqual(1.8)
     }
   })
 

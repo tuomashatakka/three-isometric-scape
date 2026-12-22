@@ -44,7 +44,7 @@ function searchOn (landmass: LandmassSurvey, head = watermill.head): WatermillSe
   const { creek } = landmass.survey.layout
 
   return {
-    ground:      landmass.survey.field.heightAt,
+    ground:      landmass.survey.found.heightAt,
     course:      creek!.points,
     clearanceAt: creek!.clearanceAt,
     courseAt:    (x, z) => creek!.sampleAt(x, z).at,
@@ -60,18 +60,15 @@ function searchOn (landmass: LandmassSurvey, head = watermill.head): WatermillSe
 describe('watermill siting', () => {
   test('the archipelago carries mills, and says which islands do not', () => {
     // Not a law of the search — `null` is a real answer — but a fact about this
-    // seed, and the one the run's headline rests on. The two refusals are named
-    // rather than counted, and they are not the same refusal: the meadow's beck
-    // has no step in it worth building on, while the ridge never gets as far as
-    // being asked, because an island twenty-seven metres across has no ground
-    // that is at once off the channel, above the sea and level.
+    // seed, and the one the run's headline rests on. The one refusal is named:
+    // the meadow is the low island, and its beck has no step worth building on.
     const missing = archipelago.landmasses
       .filter(landmass => landmass.survey.watermill === null)
       .map(landmass => landmass.id)
       .sort()
 
-    expect(missing).toEqual([ 'meadow', 'ridge' ])
-    expect(built.length).toBe(4)
+    expect(missing).toEqual([ 'meadow' ])
+    expect(built.length).toBe(5)
   })
 
   test('the trough is never asked to hang in the air', () => {

@@ -10,8 +10,7 @@ import { hypot } from './hypot.ts'
  * white noise — neighbouring vertices land anywhere in 0..1 and the field has
  * no features at all, only speckle. This interpolates between lattice corners,
  * so a caller that divides its coordinates down gets a field whose feature size
- * it actually chose. See the ruggedness mask in `landscape/height.ts`, which is
- * the reason this stopped being private.
+ * it actually chose.
  */
 export function valueNoise (x: number, z: number, seed: number): number {
   const x0 = Math.floor(x)
@@ -61,6 +60,42 @@ function corner (x0: number, z0: number, seed: number): number {
     CORNER_HASH[slot] = value
   }
   return value
+}
+
+/** Sixty-four unit vectors round the compass, so a corner's lean costs a table read and not a sine. */
+const LEANS  = 64
+const LEAN_X = Float64Array.from({ length: LEANS }, (_, index) => Math.cos(index / LEANS * Math.PI * 2))
+const LEAN_Z = Float64Array.from({ length: LEANS }, (_, index) => Math.sin(index / LEANS * Math.PI * 2))
+
+function lean (x0: number, z0: number, dx: number, dz: number, seed: number): number {
+  const at = Math.min(LEANS - 1, Math.floor(corner(x0, z0, seed) * LEANS))
+
+  return LEAN_X[at] * dx + LEAN_Z[at] * dz
+}
+
+/**
+ * Gradient noise on the unit lattice, about -0.7..0.7.
+ *
+ * Value noise puts its peaks *on* the lattice, so as terrain it is a grid of
+ * round mounds. Here the corners carry a slope and a height of nothing, and the
+ * hills fall between them at no fixed place, in no fixed shape. The quintic
+ * fade keeps the curvature continuous, which is what a lit slope shows.
+ */
+export function gradientNoise (x: number, z: number, seed: number): number {
+  const x0 = Math.floor(x)
+  const z0 = Math.floor(z)
+  const dx = x - x0
+  const dz = z - z0
+  const tx = dx * dx * dx * (dx * (dx * 6 - 15) + 10)
+  const tz = dz * dz * dz * (dz * (dz * 6 - 15) + 10)
+
+  const a = lean(x0, z0, dx, dz, seed)
+  const b = lean(x0 + 1, z0, dx - 1, dz, seed)
+  const c = lean(x0, z0 + 1, dx, dz - 1, seed)
+  const d = lean(x0 + 1, z0 + 1, dx - 1, dz - 1, seed)
+
+  const near = a + (b - a) * tx
+  return near + (c + (d - c) * tx - near) * tz
 }
 
 /**
@@ -123,10 +158,9 @@ export function sampleHeight (
  * shelving, the foam, the placement searches and the mist's land mask are all
  * written against the falloff rather than against a circle.
  *
- * Two octaves, and deliberately not four. The first sets how many headlands
- * there are and the second stops them being identical; a third would be
- * roughness at a scale the beach shelving is about to smooth away anyway, and
- * this runs on every terrain vertex and every placement probe.
+ * Three octaves. The first sets how many headlands there are, the second stops
+ * them being identical, and the third is the coves a boat is pulled up in: at
+ * thirteen metres it is as fine as the beach shelving will leave standing.
  *
  * @param x - World position.
  * @param z - World position.
@@ -136,7 +170,8 @@ export function sampleHeight (
  */
 export function coastWarp (x: number, z: number, seed: number): number {
   const broad = valueNoise(x * 0.0125, z * 0.0125, seed ^ 0x51ed)
-  const fine  = valueNoise(x * 0.0289, z * 0.0289, seed ^ 0x2b7f)
+  const fine  = valueNoise(x * 0.0313, z * 0.0313, seed ^ 0x2b7f)
+  const cove  = valueNoise(x * 0.077, z * 0.077, seed ^ 0x6c35)
 
-  return (broad * 2 - 1) * 0.72 + (fine * 2 - 1) * 0.28
+  return (broad * 2 - 1) * 0.58 + (fine * 2 - 1) * 0.28 + (cove * 2 - 1) * 0.14
 }

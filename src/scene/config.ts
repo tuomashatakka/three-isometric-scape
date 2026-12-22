@@ -182,7 +182,7 @@ export interface LandmassSpec {
 /** The part of `terrain` an island is allowed its own answer to. */
 export type LandmassTerrain = Pick<
   ScapeConfig['terrain'],
-  'size' | 'height' | 'shoreBand' | 'islandInner' | 'islandOuter' | 'ruggedness' | 'reliefSmoothing' |
+  'size' | 'height' | 'shoreBand' | 'islandInner' | 'islandOuter' |
   'fjord' | 'icecap'
 >
 
@@ -344,30 +344,6 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
 
     /** Surface grain, 0..1: the soil's grit and relief, and the grain and relief on every upright face (`PROP_GRAIN_GAIN` in `props/upright.ts`). */
     detailGrain: number
-
-    /**
-     * Fraction of the island kept gentle, 0..1.
-     *
-     * A low-frequency noise field decides per region whether the ground is
-     * gentle or rugged. At 0.55, roughly55% of the island is compressed toward
-     * flat while the remaining 45% retains full relief — giving rolling,
-     * walkable ground with concentrated steep places rather than a uniform
-     * slope everywhere. Raising this makes more of the island gentle; lowering
-     * it spreads the steep ground across a wider area.
-     */
-    ruggedness: number
-
-    /**
-     * How much gentle ground is compressed toward flat, 0..1.
-     *
-     * A power curve applied to the normalised elevation in regions the
-     * ruggedness mask marks as gentle. At 0.7 the mid-slopes are pulled down
-     * so the ground between peaks reads as markedly gentler than the peaks
-     * themselves; at 0 the shaping is off and every slope carries the same
-     * relief it started with. The steep regions are never touched — this only
-     * softens the ground that the ruggedness mask has already chosen.
-     */
-    reliefSmoothing: number
 
     /**
      * The drowned valley cut into this island.
@@ -1178,11 +1154,11 @@ export const SCAPE_CONFIG = {
     // `landRadiusOf` subtracts back off to find ground that is dry whichever way
     // you walk. Widening the band buys raggedness and spends buildable middle.
     size:        196,
-    height:      11.5,
+    height:      12,
     waterLevel:  -1.25,
     shoreBand:   1.15,
-    islandInner: 0.52,
-    islandOuter: 0.63,
+    islandInner: 0.545,
+    islandOuter: 0.67,
     seabedDrop:  9,
     // An archipelago, not a pair of outliers. Every one of these clears the
     // mainland's `islandOuter` and its neighbours' skirts, so they surface as
@@ -1231,7 +1207,7 @@ export const SCAPE_CONFIG = {
       { x: -0.346, z: 0.75, radius: 0.04, height: 2.2 },
       { x: -0.702, z: -0.378, radius: 0.062, height: 3.6 },
       { x: -0.613, z: -0.574, radius: 0.03, height: 1.5 },
-      { x: 0.794, z: -0.255, radius: 0.034, height: 1.8 },
+      { x: 0.8, z: 0.03, radius: 0.034, height: 1.8 },
       { x: -0.577, z: 0.643, radius: 0.045, height: 2.5 },
       { x: 0.372, z: 0.735, radius: 0.042, height: 2.4 },
     ],
@@ -1266,9 +1242,6 @@ export const SCAPE_CONFIG = {
       crevasseScale: 26,
     },
 
-    ruggedness:      0.45,
-    reliefSmoothing: 0.6,
-
     // The moss carries further than the bleach because it is the darker move of
     // the two, and dark reads across a hillside that pale does not.
     //
@@ -1288,7 +1261,7 @@ export const SCAPE_CONFIG = {
     // aimed at, and the first moss sat close enough to `meadow` that six tenths
     // of the way toward it moved the ground by a fiftieth of a channel.
     aspectMoss:   0.6,
-    aspectBleach: 0.38,
+    aspectBleach: 0.2,
     aspectLine:   11,
     ...SCAPE_DUNES,
     ...SCAPE_CRAG,

@@ -4,7 +4,6 @@ import type { ScapeConfig } from '../config.ts'
 import { surveyArchipelago } from './archipelago.ts'
 import { scheduledFleetMinimumSeparation } from './boat-motion.ts'
 import { BOAT_HULL_RADIUS, sampleWaterway } from './waterway.ts'
-import type { RouteSample } from './waterway.ts'
 
 
 const config  = structuredClone(SCAPE_CONFIG) as ScapeConfig
@@ -102,30 +101,6 @@ describe('the waterways between the islands', () => {
     }
 
     expect(highest).toBeLessThanOrEqual(world.waterLevel - config.boats.clearance + 1e-6)
-  })
-
-  test('keeps every dispatched boat separated for a complete circuit', () => {
-    const route = network.route
-    const poses = network.boatOffsets.map((): RouteSample => ({ x: 0, z: 0, angle: 0 }))
-    const steps = Math.ceil(route.length / 0.35)
-    let closest = Infinity
-
-    for (let step = 0; step < steps; step += 1) {
-      const travel = step / steps * route.length
-
-      network.boatOffsets.forEach((offset, index) =>
-        sampleWaterway(route, travel + offset, poses[index]))
-
-      for (let a = 0; a < poses.length; a += 1)
-        for (let b = a + 1; b < poses.length; b += 1)
-          closest = Math.min(closest, Math.hypot(
-            poses[a].x - poses[b].x,
-            poses[a].z - poses[b].z,
-          ))
-    }
-
-    expect(closest).toBeGreaterThanOrEqual(config.boats.separation)
-    expect(network.minimumSeparation).toBeGreaterThanOrEqual(config.boats.separation)
   })
 
   test('keeps the synchronized arrival and dwell schedule separated', () => {

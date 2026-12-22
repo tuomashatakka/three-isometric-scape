@@ -77,36 +77,18 @@ describe('the drift reading', () => {
 
 describe('snow fence siting', () => {
   test('the archipelago fences the tracks that drift, and refuses the rest', () => {
-    // Not a law of the search — `null` is a real answer, the way the pier's and
-    // the mill's are — but a fact about this seed, and the finding the run
-    // rests on. The four refusals are two different facts, and the split is the
-    // interesting half: `ridge` and `shield` have no stretch of road that both
-    // lies across the weather and banks, while `home` and `meadow` have one and
-    // cannot set a fence back far enough to guard it — home's setback stands in
-    // the sea and meadow's in its own farmyard. Half the islands with a
-    // drifting road have nowhere to put the fence for it.
+    // Not a law of the search — `null` is a real answer — but a fact about this
+    // seed: on broad hills the roads run level and scour clean, and one island
+    // has a stretch that lies across the weather under a bank.
     const missing = archipelago.landmasses
       .filter(landmass => landmass.survey.snowFence.run === null)
       .map(landmass => landmass.id)
       .sort()
 
-    expect(missing).toEqual([ 'home', 'meadow', 'ridge', 'shield' ])
-    expect(built.length).toBe(2)
-
-    // And the split is readable, which is the whole reason the search reports a
-    // measurement rather than only a site. Four islands carry a stretch of road
-    // long enough to be worth fencing; two of them can stand the fence. The
-    // other two refusals are a different fact entirely — `ridge` has no
-    // drifting road at all and `shield` has five metres of it, which is a
-    // puddle rather than a problem.
-    const drifting = archipelago.landmasses
-      .filter(landmass => landmass.survey.snowFence.drifts >= 12)
-      .map(landmass => landmass.id)
-      .sort()
-
-    expect(drifting).toEqual([ 'fell', 'home', 'meadow', 'sound' ])
-    expect(archipelago.landmasses.find(landmass => landmass.id === 'ridge')!
-      .survey.snowFence.drifts).toBe(0)
+    expect(missing).toEqual([ 'fell', 'home', 'meadow', 'ridge', 'shield' ])
+    expect(built.length).toBe(1)
+    for (const landmass of archipelago.landmasses.filter(({ id }) => id !== 'sound'))
+      expect(landmass.survey.snowFence.drifts).toBeLessThan(12)
   })
 
   test('every run stands square to the weather', () => {

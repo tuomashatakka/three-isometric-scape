@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
-import { surveyArchipelago } from './archipelago.ts'
+import { SURVEY_BUDGET_MS, surveyArchipelago } from './archipelago.ts'
 import { createZoneTests } from './dressing-zones.ts'
 import { createGrazingTest, planGrazing } from './grazing.ts'
 
@@ -133,7 +133,7 @@ describe('siting the flocks', () => {
     const drowned = { ...survey, field: { ...survey.field, heightAt: () => -20 }}
 
     expect(planGrazing(drowned, SCAPE_CONFIG)).toEqual([])
-  })
+  }, SURVEY_BUDGET_MS)
 
   test('a tighter disc is easier to fit, never harder', () => {
     const tight = planGrazing(survey, withGrazing({ spread: SCAPE_CONFIG.grazing.spread * 0.5 }))

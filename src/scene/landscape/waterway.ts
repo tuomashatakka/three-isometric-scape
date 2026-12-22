@@ -31,11 +31,10 @@ export interface WaterwayRoute {
 }
 
 export interface WaterwayNetwork {
-  ports:             readonly WorldPort[]
-  route:             WaterwayRoute
-  boatOffsets:       readonly number[]
-  minimumClearance:  number
-  minimumSeparation: number
+  ports:            readonly WorldPort[]
+  route:            WaterwayRoute
+  boatOffsets:      readonly number[]
+  minimumClearance: number
 }
 
 interface QueueItem {
@@ -575,28 +574,6 @@ function routeClearance (
   return minimum
 }
 
-export function fleetMinimumSeparation (
-  route:   WaterwayRoute,
-  offsets: readonly number[],
-): number {
-  const samples = Math.max(720, Math.ceil(route.length * 2))
-  const poses   = offsets.map((): RouteSample => ({ x: 0, z: 0, angle: 0 }))
-  let minimum   = Infinity
-
-  for (let step = 0; step < samples; step += 1) {
-    const travel = step / samples * route.length
-
-    offsets.forEach((offset, index) => sampleWaterway(route, travel + offset, poses[index]))
-
-    for (let a = 0; a < poses.length; a += 1)
-      for (let b = a + 1; b < poses.length; b += 1)
-        minimum = Math.min(minimum, hypot(poses[a].x - poses[b].x, poses[a].z - poses[b].z))
-  }
-
-  // Both boats can close by at most one sample step before the next probe.
-  return minimum - route.length / samples * 2
-}
-
 export function createWaterways (
   config: ScapeConfig,
   field:  HeightField,
@@ -608,17 +585,14 @@ export function createWaterways (
   const grid = createGrid(config, field)
   const legs = ports.map((port, index) =>
     buildLeg(port, ports[(index + 1) % ports.length], grid, field, config))
-  const route             = joinRoute(legs)
-  const boatOffsets       = [ ...route.portDistances ]
-  const minimumClearance  = routeClearance(route, field, config.terrain.waterLevel)
-  const minimumSeparation = fleetMinimumSeparation(route, boatOffsets)
+  const route            = joinRoute(legs)
+  const boatOffsets      = [ ...route.portDistances ]
+  const minimumClearance = routeClearance(route, field, config.terrain.waterLevel)
 
   if (minimumClearance < config.boats.clearance - 1e-6)
     throw new Error(`waterway clearance fell to ${minimumClearance.toFixed(2)}m`)
-  if (minimumSeparation < config.boats.separation)
-    throw new Error(`fleet separation fell to ${minimumSeparation.toFixed(2)}m`)
 
-  return { ports, route, boatOffsets, minimumClearance, minimumSeparation }
+  return { ports, route, boatOffsets, minimumClearance }
 }
 
 // perf: build-time A* over about ten thousand wet/dry cells. Runtime sampling

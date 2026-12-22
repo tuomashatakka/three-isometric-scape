@@ -1,3 +1,5 @@
+import { cutBenches } from './benches.ts'
+import type { Pad } from './benches.ts'
 import { createSeededRng } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
 import { findBeaconSite } from './beacon.ts'
@@ -69,7 +71,12 @@ import { hypot } from '../hypot.ts'
  */
 export interface ScapeSurvey {
   layout: ScapeLayout
-  field:  HeightField
+
+  /** The ground as it is drawn and stood on, the treads and courts cut into it. */
+  field: HeightField
+
+  /** The ground the sites were searched over, before anybody cut a bench in it. */
+  found: HeightField
 
   /** Where the farmstead stands. */
   places: SteadingPlaces
@@ -343,7 +350,11 @@ function reachDeepWater (
   config:  ScapeConfig,
   field:   HeightField,
   harbour: Spot | null,
+  weir:    Weir | null,
 ): Pier | null {
+  if (weir)
+    return null
+
   return harbour && solvePier(
     {
       ground:     field.heightAt,
@@ -431,6 +442,7 @@ function trapTheFlat (
       pound:      config.weir.pound,
       least:      config.weir.least,
       mouth:      config.weir.mouth * Math.PI / 180,
+      height:     config.weir.height,
     },
     harbour,
   )
@@ -836,6 +848,35 @@ function damTheBeck (
 }
 
 /**
+ * The courts that are not the farmyard: the churchyard, the smokehouse's
+ * apron and the shieling's fold. Everything else stands on the shelf already or
+ * wants the slope it was sited on.
+ */
+function benchPads (
+  config:     ScapeConfig,
+  layout:     ScapeLayout,
+  smokehouse: SmokehouseSite | null,
+  shieling:   ShielingSite | null,
+  watermill:  WatermillSite | null,
+): Pad[] {
+  return [
+    ...claim(layout.chapel, Math.max(config.chapel.yardRadius, CHAPEL_FOOTING)),
+    ...claim(smokehouse, SMOKEHOUSE_FOOTING),
+    ...claim(shieling, SHIELING_FOOTING),
+    ...claim(watermill, WATERMILL_FOOTING),
+  ]
+}
+
+/** Ground already cut to a level of its own, which no bench may be cut through. */
+function keptGround (layout: ScapeLayout, tarn: Tarn | null, peat: PeatBank | null): (x: number, z: number) => number {
+  return (x, z) => Math.max(
+    layout.creek?.sampleAt(x, z).claim ?? 0,
+    tarn?.claimAt(x, z) ?? 0,
+    peat?.claimAt(x, z) ?? 0,
+  )
+}
+
+/**
  * Survey the scape without building it.
  *
  * Split out of `createLandscape` when the debugging tools arrived, because the
@@ -981,8 +1022,11 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
   // are never competing for the same patch.
   const kiln = burnTheShells(config, field, harbour, standing, smokehouse, hjell)
 
-  const pier = reachDeepWater(config, field, harbour)
+  // One bank, one use of it. A trap wants the wide flat a trestle would have to
+  // stride over, so where the flat will hold a weir the harbour is a fishing
+  // one, and the pier goes to the harbours with the sea at their feet.
   const weir = trapTheFlat(config, field, harbour)
+  const pier = reachDeepWater(config, field, harbour, weir)
   const mole = shelterTheLanding(config, field, landing)
 
   // The third thing out on the rocks, and the only site in the survey that is
@@ -1081,6 +1125,14 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
   // against ground, and this is sited against the treads — which do not exist
   // until the tracer has been run over the routes the network planned. A
   // bridge is the one structure here that could not have been placed first.
+  const ground = cutBenches(field, {
+    paths:      paths.paths,
+    pads:       benchPads(config, layout, smokehouse, shieling, watermill),
+    width:      config.footpath.width,
+    waterLevel: config.terrain.waterLevel,
+    keptAt:     keptGround(layout, tarn, peat),
+  })
+
   const crossings = solveCrossings({
     creek: layout.creek,
     // Both kinds of way, and the road is in here rather than left out because
@@ -1092,7 +1144,7 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
       ...paths.paths.map(path => ({ points: path.points, kind: 'foot' as const })),
       { points: layout.track.points, kind: 'cart' as const },
     ],
-    heightAt:   field.heightAt,
+    heightAt:   ground.heightAt,
     // The sheet the beck lays in its own channel, which is what a deck has to
     // stand clear of. Read off the beck's own section rather than restated, so
     // a deeper stream raises every bridge over it.
@@ -1109,7 +1161,8 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
 
   return {
     layout,
-    field,
+    field:    ground,
+    found:    field,
     places,
     landing,
     harbour,
@@ -1141,12 +1194,12 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
     // is a landmark the wall is built *to*, which is how half of them survived
     // being in the middle of farmland at all. Leaving it in cost the home
     // island its whole wall, which is the finding that put this line here.
-    dyke:     ringTheHill(config, layout, field, paths, avoid.filter(ground => !barrow.includes(ground))),
+    dyke:     ringTheHill(config, layout, ground, paths, avoid.filter(ground => !barrow.includes(ground))),
 
     // Last, and handed the claim list *with* the barrow in it — unlike the
     // wall. A head dyke is built to a landmark and a snow fence is built to a
     // forecast, so the one thing a mound is to this structure is three metres
     // of ground a post cannot be driven into.
-    snowFence: fenceTheTrack(config, layout, field, avoid),
+    snowFence: fenceTheTrack(config, layout, ground, avoid),
   }
 }

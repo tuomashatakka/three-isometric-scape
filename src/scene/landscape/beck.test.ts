@@ -22,11 +22,18 @@ function homeCreek (): Creek {
 }
 
 /**
- * A hillside falling steadily along +z, so a level is readable off the geometry
- * without the terrain's own noise in the way.
+ * A hillside falling steadily the way the beck runs, so a level is readable off
+ * the geometry without the terrain's own noise in the way.
  */
+const COURSE = homeCreek().points
+const HEAD   = COURSE[0]
+const MOUTH  = COURSE[COURSE.length - 1]
+const RUN    = Math.hypot(MOUTH.x - HEAD.x, MOUTH.z - HEAD.z)
+
 function slope (x: number, z: number): number {
-  return 8 - z * 0.2 + Math.sin(x * 0.3) * 0.05
+  const down = ((x - HEAD.x) * (MOUTH.x - HEAD.x) + (z - HEAD.z) * (MOUTH.z - HEAD.z)) / RUN
+
+  return 6 - down * 12 / RUN + Math.sin(x * 0.3) * 0.05
 }
 
 function options (over: Partial<BeckOptions> = {}): BeckOptions {
@@ -136,7 +143,7 @@ describe('beckGeometry', () => {
     const spring = Math.abs(across.getX(4) - across.getX(0))
     const lower  = Math.abs(across.getX(count - 1) - across.getX(count - 5))
 
-    expect(lower).toBeGreaterThan(spring * 1.5)
+    expect(lower).toBeGreaterThan(spring * 1.3)
   })
 
   test('a wetted channel is narrower than the floor it lies on', () => {

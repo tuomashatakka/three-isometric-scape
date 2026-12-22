@@ -29,25 +29,24 @@ function reachOf (landmass: LandmassSurvey): number {
 describe('shieling siting', () => {
   test('the archipelago carries huts, and says which islands do not', () => {
     // Not a law of the search — `null` is a real answer — but a fact about this
-    // seed, and the one the run's headline rests on. The two refusals are named
-    // rather than counted: the shield's hill is under its ice cap, and the ridge
-    // island is small enough that the whole of its hill is inside the walk.
+    // seed: every hill is broad enough now to keep a level fold clear of the
+    // farm, the shield's beside its ice.
     const missing = archipelago.landmasses
       .filter(landmass => landmass.survey.shieling === null)
       .map(landmass => landmass.id)
       .sort()
 
-    expect(missing).toEqual([ 'ridge', 'shield' ])
-    expect(built.length).toBe(4)
+    expect(missing).toEqual([])
+    expect(built.length).toBe(6)
   })
 
   test('it stands a share of the way up the island the head dyke measured', () => {
     // One summit, two searches. The whole reason `summitOf` is exported.
     for (const landmass of built) {
-      const { layout, field } = landmass.survey
-      const site              = siteOf(landmass)
-      const foot              = field.heightAt(layout.yard.x, layout.yard.z)
-      const summit            = summitOf(field.heightAt, reachOf(landmass)).height
+      const { layout, found: field } = landmass.survey
+      const site                     = siteOf(landmass)
+      const foot                     = field.heightAt(layout.yard.x, layout.yard.z)
+      const summit                   = summitOf(field.heightAt, reachOf(landmass)).height
 
       expect(site.level).toBeGreaterThanOrEqual(foot + (summit - foot) * headroom)
       expect(site.rise).toBeCloseTo(site.level - foot, 6)
@@ -98,7 +97,7 @@ describe('shieling siting', () => {
   test('the room has a level sill under all four corners', () => {
     for (const landmass of built) {
       const site         = siteOf(landmass)
-      const { heightAt } = landmass.survey.field
+      const { heightAt } = landmass.survey.found
 
       for (const [ dx, dz ] of [[ -1.6, -1.15 ], [ 1.6, -1.15 ], [ 1.6, 1.15 ], [ -1.6, 1.15 ]])
         expect(Math.abs(heightAt(site.x + dx, site.z + dz) - site.level)).toBeLessThanOrEqual(0.55)

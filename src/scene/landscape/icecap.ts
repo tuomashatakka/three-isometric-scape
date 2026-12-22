@@ -342,3 +342,16 @@ export function measureIce (
   report.share = land === 0 ? 0 : iced / land
   return report
 }
+
+/**
+ * Whether a footprint stands inside the ice cap's reach.
+ *
+ * The disc, not the margin. Used by the searches that cannot measure the ice
+ * because they read the ground before it is laid on — see `findYard` — and by
+ * the two that hunt for prominence and would otherwise climb the dome.
+ */
+export function underIce (config: ScapeConfig, x: number, z: number, radius: number): boolean {
+  const cap = iceCapOf(config)
+
+  return !!cap && hypot(x - cap.x, z - cap.z) < cap.reach + radius
+}

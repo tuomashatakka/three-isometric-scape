@@ -55,11 +55,17 @@ const bed = createHeightField(
   null,
   survey.dunes,
   survey.crag,
+  survey.saltings,
 ).heightAt
+
+/** How far a point stands off the mean of the ground four metres round it: relief, whatever the fall it lies on. */
+function bumpiness (heightAt: (x: number, z: number) => number, x: number, z: number): number {
+  return Math.abs((heightAt(x + 4, z) + heightAt(x - 4, z) + heightAt(x, z + 4) + heightAt(x, z - 4)) / 4 - heightAt(x, z))
+}
 
 /** How much ice stands over a point, in metres. */
 function thicknessAt (x: number, z: number): number {
-  return survey.field.heightAt(x, z) - bed(x, z)
+  return survey.found.heightAt(x, z) - bed(x, z)
 }
 
 
@@ -280,8 +286,8 @@ describe('the ice cap', () => {
           continue
 
         counted += 1
-        iced    += survey.field.slopeAt(x, z)
-        bare    += rock.slopeAt(x, z)
+        iced    += bumpiness(survey.found.heightAt, x, z)
+        bare    += bumpiness(rock.heightAt, x, z)
       }
 
     expect(counted).toBeGreaterThan(60)
