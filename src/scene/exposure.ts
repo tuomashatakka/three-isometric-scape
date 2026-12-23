@@ -59,9 +59,11 @@ export const OPEN_STOPS = 0.7
 /**
  * Stops past {@link OPEN_STOPS} the day's iris opens when the frame is all
  * land. The wide frames' ceiling is sized for sea and cloud; a yard of turf and
- * wet earth under walls in shade is a stop and more darker than either.
+ * wet earth under walls in shade is a stop and more darker than either. It was
+ * 0.8, and every daylight yard called for more and stood pegged at it: one stop
+ * for every sky, and no meter at all.
  */
-export const LAND_STOPS = 0.8
+export const LAND_STOPS = 1.4
 
 /**
  * The share of a flat field's light a frame of real ground sends back. The meter
@@ -73,7 +75,7 @@ export const LAND_STOPS = 0.8
 export const GROUND_RETURN = 0.45
 
 /** Metres of view under which a frame is all ground, and over which the sea and the deck are most of it. */
-export const LAND_FRAME = [ 40, 260 ] as const
+export const LAND_FRAME = [ 24, 130 ] as const
 
 /** How much of what the camera is pointed at is ground, 1 in a yard and 0 over the archipelago, for metres of view. */
 export function landShare (viewSize: number): number {
@@ -185,4 +187,23 @@ export function meteredExposure (incident: number, day: number, key = 1, land = 
 /** One step of the iris toward `target`, for `delta` seconds. Frame-rate independent. */
 export function adaptExposure (current: number, target: number, delta: number): number {
   return current + (target - current) * (1 - Math.exp(-Math.max(0, delta) * ADAPT_RATE))
+}
+
+/** What the camera is looking at, as far as the iris cares: the hour and the week (0..1, both wrap) and metres of view. */
+export interface Framed {
+  clock: number
+  year:  number
+  view:  number
+}
+
+/** How far a clock may move in a frame, and by what factor the view may, and still be a drift the iris follows. */
+const DRIFT_CLOCK = 0.02
+const DRIFT_VIEW  = 1.5
+
+/** Whether the frame jumped between two ticks rather than drifted: a cut is metered at once, an adaptation is not. */
+export function isCut (from: Framed, to: Framed): boolean {
+  const jumped = (a: number, b: number): boolean => Math.abs(a - b) > DRIFT_CLOCK && Math.abs(a - b) < 1 - DRIFT_CLOCK
+  const zoom   = Math.max(from.view, to.view) / Math.max(1e-3, Math.min(from.view, to.view))
+
+  return jumped(from.clock, to.clock) || jumped(from.year, to.year) || zoom > DRIFT_VIEW
 }

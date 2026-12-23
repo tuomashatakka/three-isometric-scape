@@ -30,15 +30,6 @@ import { MAX_DEPTH } from './shore-mask.ts'
  */
 export const WATER_ABSORPTION = [ 1.2, 0.42, 0.55 ] as const
 
-/** Reflectance at normal incidence, for an index of refraction. */
-export function normalReflectance (ior: number): number {
-  return ((ior - 1) / (ior + 1)) ** 2
-}
-
-/** Sea water's, and the 1.5 three's standard material assumes for everything. */
-export const WATER_F0 = normalReflectance(1.333)
-export const THREE_F0 = 0.04
-
 /** How much darker sand is under water than on the dry strand. */
 export const BED_WET = 0.62
 

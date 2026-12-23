@@ -314,7 +314,7 @@ export function createAuroraLayer ({
         const material = veil.mesh.material as MeshBasicMaterial
         const map      = material.map
 
-        material.opacity  = light * veil.weight
+        material.opacity  = light * veil.weight * daylight.printed
         veil.mesh.visible = light > 0.005
 
         if (!map || !veil.mesh.visible)

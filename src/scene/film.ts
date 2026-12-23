@@ -278,11 +278,11 @@ export function vignette (reach: number, amount: number): number {
  * radix. The exposure keeps the low part (the iris never opens past
  * {@link EXPOSURE_SPAN}), then the grade in {@link STRENGTH_STEPS} steps, the
  * lens in {@link LENS_STEPS} and the night in {@link NIGHT_STEPS}. The largest
- * value is under 2¹⁶, which leaves a 32-bit float a two-hundredth of a stop.
- * The span is four because the meter opens for dark ground (`exposure.ts`):
- * a close daylight frame's widest stop is three and a half.
+ * value is under 2¹⁶, which leaves a 32-bit float a two-hundred-and-fiftieth of the iris.
+ * The span is six because the meter opens for dark ground (`exposure.ts`):
+ * a close daylight frame's widest stop is five and a half.
  */
-export const EXPOSURE_SPAN  = 4
+export const EXPOSURE_SPAN  = 6
 export const STRENGTH_STEPS = 40
 export const LENS_STEPS     = 20
 export const NIGHT_STEPS    = 10

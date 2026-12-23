@@ -4,7 +4,7 @@ import { SCAPE_CONFIG } from './config.ts'
 import { createDaylight } from './daylight.ts'
 import {
   ADAPT_RATE, CARD_GREY, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL, METER_REF, NIGHT_STOPS, OPEN_STOPS,
-  GROUND_RETURN, LAND_FRAME, LAND_STOPS, adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, landShare, meteredExposure, overcast,
+  GROUND_RETURN, LAND_FRAME, LAND_STOPS, adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, isCut, landShare, meteredExposure, overcast,
 } from './exposure.ts'
 import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
@@ -144,5 +144,29 @@ describe('a frame full of ground', () => {
     // Snow is over the card even shaded, and the night's iris does not know the ground.
     expect(groundKey(0.75, 1)).toBe(1)
     expect(exposureCeiling(0, 1)).toBeCloseTo(EXPOSURE_NIGHT, 9)
+  })
+
+  // It was pegged there under every daylight sky: one stop for all of them.
+  test('a daylight yard is metered, not held at the ceiling', () => {
+    const turf = groundKey(luminance(new Color(SCAPE_CONFIG.palette.meadow)), 1)
+
+    for (const light of [ 2, 2.2, METER_REF ])
+      expect(meteredExposure(light, 1, turf, 1)).toBeLessThan(exposureCeiling(1, 1))
+    expect(meteredExposure(2, 1, turf, 1)).toBeGreaterThan(meteredExposure(METER_REF, 1, turf, 1))
+  })
+})
+
+describe('a cut and a drift', () => {
+  const here = { clock: 0.4, year: 0.5, view: 100 }
+
+  test('a scrub of either clock or a jump of the frame is a cut', () => {
+    expect(isCut(here, { ...here, clock: 0.6 })).toBe(true)
+    expect(isCut(here, { ...here, year: 0.1 })).toBe(true)
+    expect(isCut(here, { ...here, view: 16 })).toBe(true)
+  })
+
+  test('the cycle running, its wrap and a wheel of zoom are drifts', () => {
+    expect(isCut(here, { clock: 0.401, year: 0.5001, view: 112 })).toBe(false)
+    expect(isCut({ ...here, clock: 0.999 }, { ...here, clock: 0.001 })).toBe(false)
   })
 })

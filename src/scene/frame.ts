@@ -80,14 +80,3 @@ export const EYE_GLSL = /* glsl */`
       : normalize(vViewPosition);
   }
 `
-
-/** Three's own view direction in the light loop, as the chunk spells it. */
-export const THREE_VIEW_DIR = '( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition )'
-
-/** A `lights_fragment_begin` whose specular is seen from `scapeEye()`. */
-export function eyeLights (chunk: string): string {
-  if (!chunk.includes(THREE_VIEW_DIR))
-    throw new Error('lights_fragment_begin no longer spells the view direction the eye replaces')
-
-  return chunk.replace(THREE_VIEW_DIR, 'scapeEye()')
-}

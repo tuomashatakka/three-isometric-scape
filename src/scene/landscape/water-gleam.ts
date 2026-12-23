@@ -31,7 +31,8 @@
  */
 
 
-import { SKY_CHOP_GAIN_GLSL } from './water-slick.ts'
+import { SWELL_STEP, SWELL_TILT } from './swell.ts'
+import { WATER_INDEX } from '../polariser.ts'
 import { MIRROR_CLOUD_BASE, MIRROR_CLOUD_LIT, MIRROR_RISE_FLOOR } from '../cloud-shadow.ts'
 
 /**
@@ -238,14 +239,38 @@ export function beckmann (cosH: number, variance: number): number {
   return Math.exp((c2 - 1) / (c2 * variance)) / (Math.PI * variance * c2 * c2)
 }
 
+/**
+ * The mean reflectance of a sea of slope variance `variance`, seen at `facing`
+ * (the cosine off the vertical): Bruneton's fit (2010) to Schlick's Fresnel
+ * averaged over Cox and Munk's visible facets.
+ *
+ * Flat water goes to a mirror at a grazing eye; a sea never does, because the
+ * facets that show there are the ones leaning toward it. The camera's pitch
+ * falls as it closes in, so an island frame looks across the sound at 70° and
+ * more off the vertical, where the flat Fresnel laid two fifths sky over every
+ * sea and the measured one lays a fifth. The glsl's twin.
+ */
+export function seaFresnel (facing: number, variance: number): number {
+  const spread = Math.sqrt(Math.max(0, variance))
+  const graze  = 1 - Math.min(1, Math.max(0, facing))
+
+  return 0.02 + 0.98 * graze ** (5 * Math.exp(-2.69 * spread)) / (1 + 22.7 * spread ** 1.5)
+}
+
 export const WATER_REFLECTION_FRAGMENT = /* glsl */`
   {
     // Where the eye is, not only which way it looks — see \`EYE_GLSL\` in
     // frame.ts. The mirror takes more sky toward the far edge of the frame, and
     // the glitter lands in one patch rather than evenly over the sound.
     vec3 viewDir    = scapeEye();
-    float facing    = clamp(dot(normalize(normal), viewDir), 0.0, 1.0);
-    float fresnel   = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+    // The swell shades at \`SWELL_TILT\` times its slope, and Fresnel is steep:
+    // read off that normal, faces of a two-degree swell mirrored half the sky.
+    // Back to the slope the sea has, and to what a sea of facets reflects
+    // (\`seaFresnel\`) instead of what a pane does.
+    vec3 seaNormal  = normalize(mix(deckNormal, normalize(normal), ${(1 / (SWELL_TILT * SWELL_STEP)).toFixed(2)}));
+    float facing    = clamp(dot(seaNormal, viewDir), 0.0, 1.0);
+    float spread    = sqrt(mix(${GLINT_SLICK.toFixed(3)}, ${GLINT_CHOP.toFixed(3)}, seaChop));
+    float fresnel   = 0.02 + 0.98 * pow(1.0 - facing, 5.0 * exp(-2.69 * spread)) / (1.0 + 22.7 * pow(spread, 1.5));
 
     // The sky along the reflected ray, not a guess at it. The ray is reflected
     // about the normal the swell and the ripple have already bent, and taken
@@ -274,9 +299,22 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
     vec3 base    = vec3(bright) * ${MIRROR_CLOUD_BASE.toFixed(2)} + uSunColor * ${MIRROR_CLOUD_LIT.toFixed(2)} * max(uSunDir.y, 0.0);
     sky          = mix(sky, base, deck) * swellShade;
 
+    // As bright as the sky that lights the land: the two colours are what the
+    // backdrop is painted with, and read as radiance they were a sky three to
+    // seven times brighter than the one falling on the island beside it, so any
+    // sea nearer than the archipelago frame went to milk. Their mean takes the
+    // hemisphere light's own radiance, its irradiance over pi.
+    #if NUM_HEMI_LIGHTS > 0
+      float dome = 0.5 * (bright + dot(uSkyTop, vec3(0.2126, 0.7152, 0.0722)));
+      sky *= RECIPROCAL_PI * dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)) / max(dome, 1e-3);
+    #endif
+
     // Only over water deep enough to have a surface, and never over ice, which
     // is rough and scatters rather than mirrors.
-    float mirror = fresnel * ${SKY_CHOP_GAIN_GLSL} * uMirror *
+    // The filter on the lens takes most of what is left, wherever the eye
+    // meets the water near its Brewster angle (\`polariser.ts\`).
+    float mirror = fresnel * uMirror *
+      scapePolariser(seaNormal, viewDir, ${WATER_INDEX.toFixed(2)}) *
       smoothstep(0.0, 0.35, waterDepth);
 
     outgoingLight = mix(outgoingLight, sky, clamp(mirror, 0.0, 0.82));
@@ -300,6 +338,7 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
       float c2     = cosH * cosH;
       float facets = exp((c2 - 1.0) / (c2 * slopes)) / (3.14159 * slopes * c2 * c2);
       float fH     = 0.02 + 0.98 * pow(1.0 - max(dot(viewDir, halfVec), 0.0), 5.0);
+      fH          *= scapePolariser(halfVec, viewDir, ${WATER_INDEX.toFixed(2)});
       float glint  = min(facets * fH / (4.0 * max(facing, 0.1)), ${GLINT_CEILING.toFixed(1)});
 
       // Two noise fields at the sparkle's scale break the near glint into the

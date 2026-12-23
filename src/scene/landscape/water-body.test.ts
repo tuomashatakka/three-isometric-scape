@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { Color, ShaderChunk } from 'three'
+import { Color } from 'three'
 import { SCAPE_CONFIG } from '../config.ts'
-import { THREE_VIEW_DIR, eyeLights } from '../frame.ts'
-import { BED_WET, THREE_F0, WATER_F0, bedTransmission, normalReflectance, waterBody } from './water-body.ts'
+import { BED_WET, bedTransmission, waterBody } from './water-body.ts'
 
 
 function rgb (hex: number): [number, number, number] {
@@ -44,16 +43,5 @@ describe('the body of the water', () => {
 
   test('the deep water is bluer than it is red, which the grey stops never were', () => {
     expect(deep[2]).toBeGreaterThan(deep[0] * 3)
-  })
-
-  test('water reflects half what three assumes of a dielectric', () => {
-    expect(WATER_F0).toBeCloseTo(0.02, 2)
-    expect(normalReflectance(1.5)).toBeCloseTo(THREE_F0, 6)
-  })
-
-  test('the light loop still spells the view direction the eye replaces', () => {
-    expect(ShaderChunk.lights_fragment_begin).toContain(THREE_VIEW_DIR)
-    expect(eyeLights(ShaderChunk.lights_fragment_begin)).toContain('scapeEye()')
-    expect(() => eyeLights('nothing to replace')).toThrow()
   })
 })

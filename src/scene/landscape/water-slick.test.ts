@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createSeamlessNoiseTexture } from 'threejs-scene/modules/assets'
 import { SCAPE_CONFIG } from '../config.ts'
-import { SLICK_CHOP, SLICK_GLASS, seaChop, seaChopGlsl, setSlick, slickCut } from './water-slick.ts'
+import { seaChop, seaChopGlsl, setSlick, slickCut } from './water-slick.ts'
 
 
 /** The same field `catalogue.ts` bakes `water.wave` from, red channel, 0..1. */
@@ -53,16 +53,11 @@ describe('the wind on the water', () => {
     expect(share).toBeLessThan(0.5)
   })
 
-  /**
-   * The slicks replaced one roughness for the whole sea (0.62). At the
-   * authored wind the mean of the surface they draw sits within a tenth of it,
-   * so the sound's average sheen did not move — only where it lies.
-   */
-  test('the authored wind keeps the sea as rough on average as the knob it retired', () => {
-    const share     = roughShare(field, SCAPE_CONFIG.wind.strength)
-    const roughness = SLICK_GLASS + (SLICK_CHOP - SLICK_GLASS) * share
+  test('the authored wind leaves slicks and rough water both on the sound', () => {
+    const share = roughShare(field, SCAPE_CONFIG.wind.strength)
 
-    expect(Math.abs(roughness - 0.62)).toBeLessThan(0.1)
+    expect(share).toBeGreaterThan(0.2)
+    expect(share).toBeLessThan(0.75)
   })
 
   test('a lee is calmer than the open sea at every wind', () => {
