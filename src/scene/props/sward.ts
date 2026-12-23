@@ -83,7 +83,7 @@ export const TUFT_LOW   = 0.2
 export const STRAND_SPREAD = 0.22
 
 /** Straw: the share of a tip that bleaches at the strawiest patch. A wet blade's colour is `wetAlbedo`'s (`runoff.ts`). */
-export const STRAW_SHARE = 0.75
+export const STRAW_SHARE = 0.45
 
 /** Strands and tufts across the frame between which each scale lets go. */
 export const STRAND_REPEATS = [ 240, 520 ] as const
@@ -197,7 +197,7 @@ export const SWARD_FRAGMENT = /* glsl */`
       float straw  = ${f(STRAW_SHARE)} * patchy * mix(0.35, smoothstep(0.45, 1.0, tip) * step(0.45, own), blades);
       straw        = clamp(straw + 0.3 * dome * patchy, 0.0, 1.0);
       vec3 blade   = c * mix(vec3(1.06, 0.96, 1.1), vec3(0.94, 1.04, 0.86), own) * mix(1.0, ${f(1 - STRAND_SPREAD)} + ${f(2 * STRAND_SPREAD)} * fract(own * 3.3), blades);
-      vec3 col3    = mix(blade, vec3(lum * 1.9) * vec3(1.08, 1.0, 0.36), straw);
+      vec3 col3    = mix(blade, vec3(lum * 1.6) * vec3(1.08, 1.0, 0.36), straw);
 
       diffuseColor.rgb = mix(c, col3 * shade, w);
       roughnessFactor  = mix(roughnessFactor, mix(0.9, 0.45, uWetAmount * body), w);

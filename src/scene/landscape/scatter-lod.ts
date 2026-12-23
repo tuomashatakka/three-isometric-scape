@@ -12,7 +12,7 @@ import type { BufferGeometry, Camera, OrthographicCamera } from 'three'
  *
  * - **too small to see.** A family whose typical instance projects under
  *   `lod.pixels` on screen is hidden. At the default whole-archipelago frame a
- *   grass tuft is a fifth of a pixel; drawing four thousand of them bought
+ *   grass tussock is a fifth of a pixel; drawing four thousand of them bought
  *   nothing but vertex work.
  * - **too far to matter.** Each family is also cut into square tiles of
  *   `lod.tile` metres, each its own culled draw. Close in, only the tiles in

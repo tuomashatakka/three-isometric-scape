@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import { createSeededRng } from 'threejs-scene'
 import { resolvePalette } from './palette.ts'
 import { stalk } from './tussock.ts'
-import { buildCordgrass, buildCropRow, buildGrassTuft, buildMarram, buildReeds } from './vegetation.ts'
+import { buildCordgrass, buildCropRow, buildMarram, buildReeds } from './vegetation.ts'
 
 
 const palette   = resolvePalette()
@@ -33,7 +33,7 @@ describe('stalks', () => {
   })
 
   test('every tuft costs less than it did as boxes', () => {
-    const before = [[ buildGrassTuft, 112 ], [ buildMarram, 140 ], [ buildCordgrass, 196 ], [ buildReeds, 144 ]] as const
+    const before = [[ buildMarram, 140 ], [ buildCordgrass, 196 ], [ buildReeds, 144 ]] as const
 
     for (const [ build, boxed ] of before)
       expect(triangles(build(createSeededRng(7), palette))).toBeLessThan(boxed)

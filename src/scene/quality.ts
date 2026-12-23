@@ -356,6 +356,13 @@ export interface AtmosphereQuality {
   scatterScale: number
 
   /**
+   * Tufts of standing grass in the frame (`landscape/turf.ts`), 20 triangles
+   * each in one draw. A count and not a density, like `rainDrops`: it follows
+   * the camera, so a close frame spends it on a yard and a wide one on a hill.
+   */
+  turfTufts: number
+
+  /**
    * Texels a side of the baked sky-occlusion map (`sky-occlusion.ts`), over
    * the whole world. 1536 is a metre a texel at the default 1 520 m world —
    * fine enough for the dark line at a wall foot; 1024 keeps the shade under a
@@ -713,6 +720,7 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     terrainSegments: 60,
     rigCuts:         0,
     scatterScale:    0.16,
+    turfTufts:       4_000,
     skyTexels:       1024,
     sunMarch:        4,
     contactSlots:    4,
@@ -772,6 +780,7 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     terrainSegments: 84,
     rigCuts:         7,
     scatterScale:    0.32,
+    turfTufts:       16_000,
     skyTexels:       1536,
     sunMarch:        6,
     contactSlots:    4,
@@ -847,6 +856,7 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     terrainSegments: 208,
     rigCuts:         18,
     scatterScale:    1,
+    turfTufts:       40_000,
     skyTexels:       2048,
     sunMarch:        0,
     contactSlots:    6,
@@ -906,6 +916,7 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     terrainSegments: 288,
     rigCuts:         26,
     scatterScale:    1.5,
+    turfTufts:       60_000,
     skyTexels:       2048,
     sunMarch:        0,
     contactSlots:    6,
