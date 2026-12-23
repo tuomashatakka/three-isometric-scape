@@ -118,7 +118,7 @@ export function createGroundContact (
 
 
 const FOLIAGE: ReadonlySet<string> = new Set([
-  'spruce', 'pine', 'birch', 'sapling', 'juniper', 'grass', 'heather', 'wildflower', 'reeds', 'crop', 'lilyPads',
+  'spruce', 'pine', 'birch', 'sapling', 'juniper', 'heather', 'wildflower', 'reeds', 'crop', 'lilyPads',
 ])
 
 

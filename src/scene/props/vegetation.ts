@@ -9,13 +9,13 @@ const TAU = Math.PI * 2
 
 
 /**
- * Vegetation — the grasses, flowers and dead wood of the scattered roster. What
+ * Vegetation — the coarse grasses, flowers and dead wood of the scattered roster. What
  * has a leafy crown is in `woodland.ts`.
  *
  * Every builder here is deliberately kept under ten parts: these geometries are
  * stamped hundreds of times through `scatterInstances`, so a part is paid for
  * once in memory but drawn on every instance. The hero props in `buildings.ts`
- * can afford forty; a grass tuft cannot afford five.
+ * can afford forty; a tussock cannot afford five.
  */
 
 /** A dead spruce — bare, grey, and the cheapest silhouette in the scape. */
@@ -65,32 +65,9 @@ export function buildStump (rng: SeededRng, palette: NordicPalette): BufferGeome
 }
 
 /**
- * A tuft of grass — the densest thing in the scene, and the one that decides
- * whether the ground reads as a lawn or as a field.
- *
- * Five blades (`tussock.ts`), each tapered to a point and carried over: straight
- * spikes read as a hedgehog no matter how many you scatter, because real grass
- * leans and catches light along a curve rather than on one facet.
- */
-export function buildGrassTuft (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  return tussock(rng, {
-    stalks: 5,
-    height: [ 0.28, 0.64 ],
-    radius: 0.02,
-    lean:   [ 0.25, 0.75 ],
-    root:   [ 0.09, 0.09 ],
-    colors: [ palette.grass, palette.grassDry ],
-    mix:    0.42,
-    jitter: 0.18,
-    grime:  [ 0.6, 0.34 ],
-  })
-}
-
-/**
  * A tussock of marram — the one plant that holds a dune together.
  *
- * The grass tuft's opposite number, and built as one deliberately: same
- * stalks, every parameter pushed the other way. Marram
+ * Marram
  * grows *tall* out of loose sand because it has to keep its head above the sand
  * that keeps burying it, and it grows in tight tussocks rather than in a sward
  * because it spreads by rhizome and not by seed. So the blades are twice the

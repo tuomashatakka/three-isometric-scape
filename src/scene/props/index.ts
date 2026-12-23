@@ -41,7 +41,6 @@ import {
   buildCordgrass,
   buildCropRow,
   buildDeadSpruce,
-  buildGrassTuft,
   buildLilyPads,
   buildMarram,
   buildReeds,
@@ -111,7 +110,6 @@ export const PROPS = {
   sapling:    buildSapling,
   stump:      buildStump,
   juniper:    buildJuniper,
-  grass:      buildGrassTuft,
   marram:     buildMarram,
   cordgrass:  buildCordgrass,
   heather:    buildHeather,
@@ -160,7 +158,7 @@ export const HERO_PROPS = [
 /** Stamped in quantity through a single `InstancedMesh` each. */
 export const SCATTER_PROPS = [
   'spruce', 'pine', 'birch', 'deadSpruce', 'sapling', 'stump', 'juniper',
-  'grass', 'marram', 'cordgrass', 'heather', 'wildflower', 'reeds', 'lilyPads', 'crop',
+  'marram', 'cordgrass', 'heather', 'wildflower', 'reeds', 'lilyPads', 'crop',
   'erratic', 'talus', 'fieldStone', 'cobble', 'cairn',
   'bladderwrack', 'rockLichen', 'stockfish', 'linen',
   'hayBale', 'firewood', 'barrel', 'driftwood', 'mooringPost', 'hayPole', 'peatStack',

@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the pasture stands up — grass grows on every green metre in frame, rank along fences and walls, and bends downwind as one field
+
+turf was a shader on a sheet with a few hundred dark tussocks on it, and the home yard was trodden beige out past its own walls.
+
+- **the turf** ([`turf.ts`](src/scene/landscape/turf.ts), [`blades.ts`](src/scene/props/blades.ts), new): one instanced draw of ten-blade tufts that follows the camera, sown off the terrain's own triangles, so each takes the drawn height and colour of its ground. nothing grows where the ground is not green, under the shore or inside a building
+- **rank at the foot of things:** the margin was a colour and now has a silhouette; the contact shade's casters give the distance on the cpu too (`footprintDistance`)
+- **one wind:** the sway was applied in each instance's own frame, so every tree and tuft leant by its own yaw. it is turned back into the world's
+- **greener ground:** meadow, pasture, dry grass and heath are darker and more saturated, the sward's straw is down from 0.75 to 0.45, and a yard is home turf with only its middle worn to earth
+- **removed:** the scattered `grass` family, its builder, its `dressing.grass` budget and the two constants that kept it off dunes and saltings
+- **lesson:** the first deal spent four fifths of its budget outside the frame. cells of 8 m with a 5 m guard cover five times a 12 m frame; 4 m cells with a 2 m guard fixed it
+- **cost, phone:** `near` 0.84 → 0.94 M triangles (88 → 84 draws), `dry` 0.85 → 0.96 M (94 → 93); `default`, `noon`, `night`, `winter` and `far` unchanged. no texture, pass or program
+- **cost, desktop:** `near` 3.45 → 3.59 M (107 → 103 draws), `dry` 6.90 → 6.80 M (246 → 239)
+- **the panel:** unchanged, at its five rows
+
 ## the forest grows needles — every crown is boughs with shade between them, the meter reads real ground, and smoke is smoke
 
 the conifers were stacked paper cones and the shrubs faceted balls; a sunlit yard printed like dusk; and on the phone chimney smoke was a black blot.

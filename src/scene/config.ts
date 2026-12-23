@@ -230,7 +230,6 @@ export interface DressingBudget {
 
   /** Juniper bushes on the open heath, spaced like the other structural shrubs. */
   juniper: number
-  grass:   number
 
   /**
    * Marram on the dune belt — count before the tier scales it.
@@ -1358,7 +1357,6 @@ export const SCAPE_CONFIG = {
     sapling:    300,
     stump:      80,
     juniper:    210,
-    grass:      1_700,
     marram:     620,
     // A third of the marram for a tenth of the ground, which is the density a
     // sward needs and a tussock field does not: the dune belt is meant to read

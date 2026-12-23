@@ -1,5 +1,5 @@
 import { Group } from 'three'
-import type { Object3D } from 'three'
+import type { Mesh, Object3D } from 'three'
 import { defineModule } from 'threejs-scene'
 import { NOTHING_SKIPPED } from '../audit.ts'
 import type { ScapeSkips } from '../audit.ts'
@@ -37,6 +37,7 @@ import { planCreels } from './creel.ts'
 import type { CreelFleet } from './creel.ts'
 import { createCreelMarks } from './creels.ts'
 import type { CreelMarks } from './creels.ts'
+import { driftDirection } from './drift.ts'
 import { createDressing } from './dressing.ts'
 import { createForce } from './force.ts'
 import type { Force } from './force.ts'
@@ -74,6 +75,8 @@ import { advanceSwell } from './swell.ts'
 import { createTarnWater } from './tarn-water.ts'
 import type { TarnWater } from './tarn-water.ts'
 import { createArchipelagoTerrain } from './terrain.ts'
+import { createTurf } from './turf.ts'
+import type { Turf } from './turf.ts'
 import { createWater } from './water.ts'
 import type { Water } from './water.ts'
 
@@ -263,6 +266,7 @@ export function createLandscape (
 
   let materials: ScapeMaterials | null = null
   let dressing: Dressing | null        = null
+  let turf: Turf | null                = null
   let fleet: BoatFleet | null          = null
   let carters: Carters | null          = null
   let sails: MillSails | null          = null
@@ -386,7 +390,7 @@ export function createLandscape (
    */
   function releaseSystems (): void {
     const systems: readonly ({ dispose(): void } | null)[] =
-      [ dressing, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
+      [ dressing, turf, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
         beck, force, tarns ]
 
     for (const system of systems)
@@ -538,7 +542,18 @@ export function createLandscape (
 
       // First, because the frame it changes is the one already on screen.
       // Only what stands still is baked: the fleets below move.
-      occlusion.bake(surfaces, dressing ? [ dressing.object ] : [])
+      const casters = occlusion.bake(surfaces, dressing ? [ dressing.object ] : [])
+
+      turf = createTurf({
+        seed:     config().seed,
+        terrain:  (surfaces[0] as Mesh).geometry,
+        casters,
+        material: materials.foliage,
+        water:    config().terrain.waterLevel,
+        tufts:    quality.turfTufts,
+        wind:     driftDirection(config().wind.bearing),
+      })
+      root.add(turf.mesh)
 
       fleet = createBoatFleet({
         config,
@@ -685,6 +700,7 @@ export function createLandscape (
 
       advancePopulated(frame.delta, year.time, now, front.fall)
       dressing?.update(ctx.camera, ctx.renderer.domElement.clientHeight, config().lod)
+      turf?.update(ctx.camera)
       beck?.update(frame.delta, now)
       force?.update(frame.delta, now)
       tarns?.update(now)
@@ -722,6 +738,7 @@ export function createLandscape (
       surfaces.length = 0
       root      = null
       dressing  = null
+      turf      = null
       fleet     = null
       carters   = null
       sails     = null

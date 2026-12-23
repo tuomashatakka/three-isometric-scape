@@ -45,6 +45,10 @@ export interface TerrainPainter {
 /** Metres out the ground is compared with its surroundings to tell a hollow from a crest. */
 const BOWL_REACH = 4.5
 
+/** Where the yard's home turf and its trodden middle fade out, in yard radii. */
+const YARD_GREEN = [ 0.5, 1.15 ] as const
+const YARD_BARE  = [ 0.12, 0.62 ] as const
+
 /** Metres over the sea where the beach ends and a soil begins. */
 const SOIL_FOOT = 0.45
 
@@ -302,9 +306,12 @@ export function createTerrainPainter (
         target.lerp(pasture, grazed * 0.62)
 
       const fromYard = hypot(x - layout.yard.x, z - layout.yard.z)
-      const onYard   = 1 - smoothstep(layout.yard.radius * 0.5, layout.yard.radius * 1.15, fromYard)
+      // A yard is a green: the home turf runs up to the walls, and only the
+      // middle, where every errand crosses, is trodden through to earth.
+      const onYard   = 1 - smoothstep(layout.yard.radius * YARD_GREEN[0], layout.yard.radius * YARD_GREEN[1], fromYard)
+      const trampled = 1 - smoothstep(layout.yard.radius * YARD_BARE[0], layout.yard.radius * YARD_BARE[1], fromYard)
       if (onYard > 0)
-        target.lerp(yard, onYard * 0.65)
+        target.lerp(pasture, onYard * 0.55).lerp(yard, trampled * 0.65)
 
       const onTrack = 1 - smoothstep(layout.track.width * 0.42, corridor, distanceToTrack(layout, x, z))
       if (onTrack > 0)

@@ -1,0 +1,134 @@
+import { describe, expect, test } from 'bun:test'
+import { BufferAttribute, MeshBasicMaterial, OrthographicCamera, PlaneGeometry } from 'three'
+import type { BufferGeometry } from 'three'
+import { blockCaster, caster } from '../props/casters.ts'
+import { TUFT_BLADES, bladeTuft } from '../props/blades.ts'
+import { createSeededRng } from 'threejs-scene'
+import { RANK_REACH, TURF_FRAME, TURF_SHORE, createTurf, rankness, tuftHeight } from './turf.ts'
+import type { Turf } from './turf.ts'
+
+
+const GREEN = [ 0.11, 0.15, 0.045 ] as const
+const STONE = [ 0.2, 0.2, 0.2 ] as const
+const TUFTS = 4_000
+
+/** A tilted 40 m field: green where x < 0, stone where x > 0, the sea's level at `water`. */
+function field (): BufferGeometry {
+  const geometry = new PlaneGeometry(40, 40, 40, 40).rotateX(-Math.PI / 2)
+  const position = geometry.getAttribute('position')
+  const color    = new Float32Array(position.count * 4)
+
+  for (let index = 0; index < position.count; index += 1) {
+    position.setY(index, position.getZ(index) * 0.1)
+    color.set([ ...position.getX(index) < 0 ? GREEN : STONE, 1 ], index * 4)
+  }
+
+  return geometry.setAttribute('color', new BufferAttribute(color, 4))
+}
+
+function look (height: number, x = 0, z = 0): OrthographicCamera {
+  const camera = new OrthographicCamera(-height * 0.8, height * 0.8, height / 2, -height / 2, 0.1, 200)
+
+  camera.position.set(x + 40, 40, z + 40)
+  camera.lookAt(x, 0, z)
+  return camera
+}
+
+const HOUSE = blockCaster([ -8, 1, 4 ], [ 2, 2, 3 ], 0.4)
+const FENCE = caster([ -14, 1.7, 12 ], [ -4, 1.7, 12 ], 0.5, 0.3)
+
+function sow (): Turf {
+  return createTurf({
+    seed:     7,
+    terrain:  field(),
+    casters:  new Float32Array([ ...HOUSE, ...FENCE ]),
+    material: new MeshBasicMaterial(),
+    water:    -1,
+    tufts:    TUFTS,
+    wind:     { x: 1, z: 0 },
+  })
+}
+
+/** Every tuft drawn as x, height above sea, z, and its own height. */
+function tuftsOf (turf: Turf): number[][] {
+  const m = turf.mesh.instanceMatrix.array
+
+  return Array.from({ length: turf.mesh.count }, (_, k) => [ m[k * 16 + 12], m[k * 16 + 13], m[k * 16 + 14], m[k * 16 + 5] ])
+}
+
+describe('turf', () => {
+  test('grass stands on the ground it was sown from, and only where that is green and dry', () => {
+    const turf = sow()
+
+    turf.update(look(24))
+
+    const tufts = tuftsOf(turf)
+
+    expect(tufts.length).toBeGreaterThan(500)
+    expect(tufts.length).toBeLessThanOrEqual(TUFTS)
+    for (const [ x, y, z ] of tufts) {
+      expect(Math.abs(y - z * 0.1)).toBeLessThan(0.03)
+      expect(x).toBeLessThan(1)
+      expect(y).toBeGreaterThan(-1 + TURF_SHORE - 0.03)
+    }
+  })
+
+  test('nothing grows through a house, and the foot of a fence is ranker than the open field', () => {
+    const turf = sow()
+
+    turf.update(look(24))
+
+    const mean  = (rows: number[][]): number => rows.reduce((sum, row) => sum + row[3], 0) / rows.length
+    const tufts = tuftsOf(turf)
+
+    expect(tufts.filter(([ x, , z ]) => Math.hypot(x + 8, z - 4) < 1.9)).toHaveLength(0)
+
+    const beside = tufts.filter(([ x, , z ]) => x > -13 && x < -5 && Math.abs(z - 12) < RANK_REACH / 3)
+    const open   = tufts.filter(([ x, , z ]) => x < -1 && Math.abs(z - 12) > 2 && Math.hypot(x + 8, z - 4) > 6)
+
+    expect(beside.length).toBeGreaterThan(5)
+    expect(mean(beside)).toBeGreaterThan(mean(open) * 1.2)
+  })
+
+  test('the same frame finds the same blades after the camera has been away', () => {
+    const turf = sow()
+
+    turf.update(look(20))
+
+    const before = tuftsOf(turf)
+
+    turf.update(look(9, -12, 8))
+    turf.update(look(20))
+    expect(tuftsOf(turf)).toEqual(before)
+
+    const other = sow()
+
+    other.update(look(20))
+    expect(tuftsOf(other)).toEqual(before)
+  })
+
+  test('a frame too wide to show a blade draws none', () => {
+    const turf = sow()
+
+    turf.update(look(TURF_FRAME[1]))
+    expect(turf.mesh.visible).toBe(false)
+  })
+
+  test('grass is taller toward a footprint and never negative', () => {
+    expect(rankness(0)).toBe(1)
+    expect(rankness(RANK_REACH)).toBe(0)
+    for (const patch of [ -1, 0, 1 ])
+      expect(tuftHeight(1, 1, patch, 0.5)).toBeGreaterThan(tuftHeight(1, 0, patch, 0.5))
+    expect(tuftHeight(0, 0, -1, 0)).toBeGreaterThan(0)
+  })
+
+  test('a tuft is rooted, unit tall and drawn from both sides', () => {
+    const geometry = bladeTuft(createSeededRng(3))
+    const position = geometry.getAttribute('position')
+    const heights  = Array.from({ length: position.count }, (_, k) => position.getY(k))
+
+    expect(geometry.getIndex()?.count).toBe(TUFT_BLADES * 6)
+    expect(Math.min(...heights)).toBe(0)
+    expect(Math.max(...heights)).toBeLessThanOrEqual(1)
+  })
+})

@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, Matrix4, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three'
 import type { BufferGeometry, Camera, IUniform, InstancedMesh, Material, Mesh, Object3D } from 'three'
 import { createContact } from './contact.ts'
+import type { Occluders } from './contact.ts'
 import { INTERREFLECTION_GLSL } from './interreflection.ts'
 
 /**
@@ -52,8 +53,8 @@ export interface SkyOcclusion {
   /** Take the key light's world position from here, every frame (`Atmosphere.sunPosition`). */
   follow(sun: Vector3): void
 
-  /** Bake from the terrain and from everything standing on it. Replaces any earlier bake. */
-  bake(ground: readonly Object3D[], standing: readonly Object3D[]): void
+  /** Bake from the terrain and from everything standing on it. Replaces any earlier bake; returns what stands, as casters. */
+  bake(ground: readonly Object3D[], standing: readonly Object3D[]): Occluders
 
   /**
    * The strength, `look.ao`: 0 turns the shade, the contact and the march's
@@ -555,10 +556,10 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
 
     bake (groundRoots, standing) {
       if (!options)
-        return
+        return new Float32Array(0)
 
       bakeInto(options, groundRoots, standing)
-      contact.gather(collectSolids(standing, options.solid))
+      return contact.gather(collectSolids(standing, options.solid))
     },
 
     update (strength, camera) {

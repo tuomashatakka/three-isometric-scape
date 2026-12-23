@@ -190,6 +190,29 @@ export function capsuleSun (point: readonly number[], toSun: readonly number[], 
 }
 
 
+/**
+ * Metres on the level from (x, z) to the footprint of the caster at `at`, the
+ * glsl's `scapeNearest` for one caster. Negative inside something solid; a
+ * fence is mostly air, so its footprint is its line and never negative.
+ */
+export function footprintDistance (x: number, z: number, all: ArrayLike<number>, at = 0): number {
+  if (isBlock(all, at)) {
+    const c   = [ 0, 1, 2, 3, 4, 5, 6, 7 ].map(k => all[at + k])
+    const o   = blockLocal([ x, c[1], z ], c)
+    const out = [ Math.abs(o[0]) - c[4], Math.abs(o[2]) - c[5] ]
+
+    return hypot(Math.max(out[0], 0), Math.max(out[1], 0)) + Math.min(Math.max(...out), 0)
+  }
+
+  const n    = nearest([ x, 0, z ], [ all[at], 0, all[at + 2], 0, all[at + 4], 0, all[at + 6], 0 ])
+  const line = hypot(n[0] - x, n[2] - z)
+
+  return all[at + 7] < SOLID_FILL ? line : line - all[at + 3]
+}
+
+/** The density a caster is solid at, for {@link footprintDistance}: a dyke is 1, a rail fence a third. */
+const SOLID_FILL = 0.7
+
 /** The most of the sky a block's foot gives up: half the dome, the floor of a wall. */
 export const BLOCK_DEPTH = 0.5
 
@@ -514,8 +537,8 @@ export interface Contact {
   uniforms: Record<string, IUniform>
   glsl:     string
 
-  /** Take the candidates from these meshes. Replaces any earlier set. */
-  gather(meshes: readonly Mesh[]): void
+  /** Take the candidates from these meshes. Replaces any earlier set, and returns it. */
+  gather(meshes: readonly Mesh[]): Occluders
 
   /** Follow the camera's focus and frame; rebins only when the window moved. */
   aim(camera: Camera | undefined, on: boolean): void
@@ -543,6 +566,8 @@ export function createContact (slots: number, sun: boolean): Contact {
     gather (meshes) {
       occluders = slots > 0 ? gatherOccluders(meshes) : new Float32Array(0)
       binned    = ''
+
+      return occluders
     },
 
     aim (camera, on) {

@@ -130,33 +130,6 @@ const PLINTH_REACH = 1.1
  */
 const CUTTING_CLEARING = 1.5
 
-/**
- * The share of the dune ridge at which the ordinary sward gives up, 0..1.
- *
- * A third of the belt's own crest, which on the authored profile is most of the
- * ridge and none of the landward apron — so the sand thins back into meadow
- * rather than ending at a line. Not tidiness either: turf cannot hold in sand
- * that is moving, and the sand is moving wherever there is enough of it to bury
- * what tries. Under this the grass keeps the ground and shares it with the
- * marram; over it the marram has the belt to itself, which is what makes a dune
- * read as a different surface rather than as a green hill of the usual kind.
- */
-const SWARD_SMOTHERED = 0.34
-
-/**
- * The share of the salt-marsh turf at which the ordinary sward drowns, 0..1.
- *
- * The same rule as {@link SWARD_SMOTHERED} written for the other deposit, and
- * held lower than it because the two grounds refuse turf for opposite reasons.
- * Sand refuses it *mechanically* — the grass can live on a dune and cannot hold
- * in sand that is moving — so the line is drawn where the sand starts moving. A
- * saltings refuses it outright: a meadow tuft standing in ground the sea covers
- * on every spring tide is dead by the second month, whatever share of the flat
- * it is on. So a quarter, which on the fade is the mud's own edge, and the
- * cordgrass has everything above it.
- */
-const SWARD_DROWNED = 0.25
-
 /** Metres between the points of the ground lattice the scatter rules read. */
 const DRESSING_LATTICE = 0.75
 
@@ -176,7 +149,7 @@ type Shaded = Omit<Placed, 'tint' | 'at'> & { at: [number, number, number], shad
  *   spruces in the same square metre read as a mistake.
  * - **Ground cover** (grass, crops, cobbles) uses a plain jittered scatter with
  *   no mutual test at all. Overlap is invisible at this density and the solver's
- *   spacing check is O(claims) per attempt, so routing nine hundred grass tufts
+ *   spacing check is O(claims) per attempt, so routing nine hundred cobbles
  *   through it would cost more than the rest of the build put together.
  */
 export function createDressing (
@@ -247,8 +220,8 @@ export function createDressing (
 
   // ---- feature tests -------------------------------------------------------
 
-  const zones                                                                                            = createZoneTests(archipelago)
-  const { onTrack, onPath, onPlot, onCourse, onPasture, atTarnMargin, onIce, onDune, onSaltings, clear } = zones
+  const zones                                                                                    = createZoneTests(archipelago)
+  const { onTrack, onPath, onCourse, onPasture, atTarnMargin, onIce, onDune, onSaltings, clear } = zones
 
   // ---- hero props ----------------------------------------------------------
 
@@ -811,20 +784,6 @@ export function createDressing (
     )
 
     // ---- ground cover --------------------------------------------------------
-
-    // Grass takes almost everything — the road and the tread are the only ground
-    // it is kept off, and a tuft in a tilled plot is a weed rather than a
-    // mistake. Ice is the exception, and it is not a taste: this rule reads
-    // *height above the water*, and the surface of a cap is the highest, driest,
-    // gentlest ground in the archipelago by that measure. Without the refusal
-    // the dome comes up in grass.
-    scatterCover('grass', config.dressing.grass, (x, z) => {
-      const height = heightAt(x, z)
-      return height > water + 0.2 && !onTrack(x, z) && !onPath(x, z) && !onIce(x, z) &&
-        onDune(x, z) < SWARD_SMOTHERED &&
-        (onPlot(x, z) === 0 || onCourse('ley', x, z) > 0.35 || rng.next() > 0.75) &&
-        onSaltings(x, z) < SWARD_DROWNED
-    }, 0.6, 1.5, 0, 16, true, sampleSpot, TILT.rooted)
 
     // The one plant that grows where the sward cannot. Its own scatter rather
     // than a bias on the grass, because the two are opposite answers to the same

@@ -194,6 +194,9 @@ const UP_PARS_FRAGMENT = /* glsl */`
   varying vec3 vScapeFace;
 `
 
+/** What a blade of turf gives to the wind, over a bough of the same height. */
+const BLADE_SWAY = 9
+
 /**
  * Per-instance foliage sway, on the scape's one wind.
  *
@@ -209,6 +212,11 @@ const UP_PARS_FRAGMENT = /* glsl */`
  * The sway itself is a lean plus a flutter rather than a symmetric wobble. Grass
  * in a wind does not oscillate about vertical — it is pushed over and shivers
  * there, which is what the `0.6 +` is.
+ *
+ * The lean is a world bearing and the vertex is in the instance's own frame, so
+ * it is turned back through the instance's yaw: without that every tree and
+ * tuft leant its own way and no wave ran anywhere. A blade of turf
+ * (`props/blades.ts`) gives {@link BLADE_SWAY} times what a bough does.
  */
 const WIND_PARS_VERTEX = /* glsl */`
   uniform float uWindPhase;
@@ -227,6 +235,13 @@ const WIND_VERTEX = /* glsl */`
   float swayAmount = pow(max(transformed.y, 0.0), 1.4) * uWindStrength * 0.03;
   vec2 swayLean    = uWindDir * (0.6 + 0.4 * sin(swayPhase)) +
     vec2(-uWindDir.y, uWindDir.x) * sin(swayPhase * 0.77 + 1.3) * 0.38;
+  if (uv.y > 1.1 && uv.y < 1.5)
+    swayAmount *= ${BLADE_SWAY.toFixed(1)};
+  #ifdef USE_INSTANCING
+    vec3 swayX = instanceMatrix[0].xyz;
+    vec3 swayZ = instanceMatrix[2].xyz;
+    swayLean = vec2(dot(swayX.xz, swayLean) / dot(swayX, swayX), dot(swayZ.xz, swayLean) / dot(swayZ, swayZ)) * length(instanceMatrix[1].xyz);
+  #endif
   transformed.x += swayLean.x * swayAmount;
   transformed.z += swayLean.y * swayAmount;
 `

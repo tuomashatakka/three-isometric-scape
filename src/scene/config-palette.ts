@@ -274,9 +274,9 @@ export const SCAPE_PALETTE: SCAPE_PALETTEType = {
     silt:        0x565b4a,
     shore:       0xa9977a,
     dune:        0xd8d0b2,
-    meadow:      0x5d6b3c,
-    dryGrass:    0x8f8a51,
-    heath:       0x6b6a52,
+    meadow:      0x4e6530,
+    dryGrass:    0x7b7a3e,
+    heath:       0x61603f,
     farForest:   0x2e3a30,
     scree:       0x7d7a72,
     lichen:      0x9aa088,
@@ -284,7 +284,7 @@ export const SCAPE_PALETTE: SCAPE_PALETTEType = {
     seaRock:     0x4b5150,
     guano:       0xd9d2bc,
     moss:        0x3d5a30,
-    pasture:     0x76803f,
+    pasture:     0x5c7331,
     streambed:   0x585f57,
     // Measured against `silt` rather than chosen: the seabed is 0x565b4a, and
     // tidal mud is the same deposit with the water off it — two and a half
