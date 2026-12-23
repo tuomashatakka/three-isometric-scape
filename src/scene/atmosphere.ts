@@ -25,12 +25,13 @@ import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import { groundAlbedo, groundBounce } from './ground-bounce.ts'
 import { luminance } from './white-balance.ts'
+import { airPolarised, planeLevel } from './polariser.ts'
 import { gradeAmount, installDirectFilm, mesopic, nightAmount, packExposure } from './film.ts'
 import { SKY_FILL, installSkyLight } from './sky-light.ts'
 import { landmassTerrain } from './config.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import { createDaylight } from './daylight.ts'
-import { FRONT_SCATTER, adaptExposure, frontVeil, groundKey, incidentLight, landShare, meteredExposure, overcast } from './exposure.ts'
+import { FRONT_SCATTER, adaptExposure, isCut, frontVeil, groundKey, incidentLight, landShare, meteredExposure, overcast } from './exposure.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
 import type { WeatherState } from './weather.ts'
@@ -97,6 +98,7 @@ const lightX   = new Vector3()
 const lightY   = new Vector3()
 const lightZ   = new Vector3()
 const eyeRay   = new Vector3()
+const eyeUp    = new Vector3()
 const focus    = new Vector3()
 const WORLD_UP = new Vector3(0, 1, 0)
 const FALLBACK = new Vector3(0, 0, 1)
@@ -382,6 +384,7 @@ export function createAtmosphereLayer ({
     // when the sun is high or behind. One colour, so the fog, the sky's lower
     // band and everything hazed in the frame lean together.
     eyeRay.setFromMatrixColumn(camera.matrixWorld, 2).negate()
+    eyeUp.setFromMatrixColumn(camera.matrixWorld, 1)
       .normalize()
 
     // Its amount leans by the same phase (`airLift`): a haze into a low sun
@@ -399,10 +402,17 @@ export function createAtmosphereLayer ({
     else
       horizon.lerp(sky.skyTop, -glow)
 
-    sky.airLift = airLift(cosine, haze, direction.y / reach, beam)
+    // The filter on the lens takes the air's polarised share (`polariser.ts`).
+    sky.airLift = airLift(cosine, haze, direction.y / reach, beam) *
+      airPolarised(cosine, planeLevel(eyeRay, direction, eyeUp), beam * (1 - haze))
     horizon.multiplyScalar(sky.airLift)
 
-    fog.color.copy(horizon)
+    // The air is stated as it prints. On the direct path it goes in past the
+    // iris; a chain mixes it into the scene and exposes both, which opened it up
+    // with the land: at a daylight stop the desktop's islands stood in a veil two
+    // to five times the phone's. So a chain is handed it with the iris divided out.
+    sky.printed = directFilm ? 1 : 1 / Math.max(exposure, 1e-3)
+    fog.color.copy(horizon).multiplyScalar(sky.printed)
 
     // three mixes the fog in *after* the tone-mapping stage, so on the direct
     // path the air never passes through the film's eye: it is seen here
@@ -508,8 +518,16 @@ export function createAtmosphereLayer ({
       fitShadow(rig.sun, camera, target, viewSize, tallest)
   }
 
-  /** The clock at the last frame, to tell a scrub from the drift of the cycle. */
-  let lastClock = 0
+  /** The hour, the week and the frame at the last tick, to tell a cut from a drift. */
+  let last = { clock: 0, year: 0, view: 1 }
+
+  function sceneNow (): typeof last {
+    return {
+      clock: config().daylight.time,
+      year:  config().season.time,
+      view:  camera.userData.viewSize as number ?? config().camera.viewSize,
+    }
+  }
 
   const module = defineModule<ScapeConfig>({
     name: 'atmosphere',
@@ -527,7 +545,7 @@ export function createAtmosphereLayer ({
       ctx.scene.background = skyTexture
 
       reframe(0, 0)
-      lastClock = config().daylight.time
+      last = sceneNow()
       installDirectFilm(ctx.renderer, directFilm)
       expose(ctx.renderer, metered)
     },
@@ -535,11 +553,12 @@ export function createAtmosphereLayer ({
     update (_state, frame, ctx) {
       reframe(frame.elapsed, frame.delta)
 
-      // The iris follows the meter (`exposure.ts`). A scrub of the clock is
-      // a cut, not a drift, so it is metered at once.
-      const clock = config().daylight.time
-      const cut   = Math.abs(clock - lastClock) > 0.02 && Math.abs(clock - lastClock) < 0.98
-      lastClock   = clock
+      // The iris follows the meter (`exposure.ts`), but a scrub of the hour or
+      // the week and a jump of the frame are cuts, not drifts, and are metered at
+      // once. Adapting through them printed each pose of a tour at the last one's stop.
+      const now = sceneNow()
+      const cut = isCut(last, now)
+      last      = now
       expose(ctx.renderer, cut ? metered : adaptExposure(exposure, metered, frame.delta))
     },
 

@@ -61,6 +61,14 @@ export interface DaylightState {
    * haze around them brighten together.
    */
   airLift: number
+
+  /**
+   * What a light stated as it prints is worth in the scene's own units: one
+   * where each material develops itself, one over the iris where a chain
+   * exposes the whole frame after it (the air, the shafts, the aurora). Written
+   * by the atmosphere beside {@link airLift}.
+   */
+  printed: number
 }
 
 export interface Daylight {
@@ -462,6 +470,7 @@ export function createDaylight (config: LiveConfig): Daylight {
     moon:         0,
     dark:         0,
     airLift:      1,
+    printed:      1,
   }
 
   // The three sky places the crossfade walks between. `sample` is called twice a

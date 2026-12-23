@@ -1,3 +1,4 @@
+import { POLARISER_GLSL } from './polariser.ts'
 import { describe, expect, it } from 'bun:test'
 import { ShaderChunk } from 'three'
 import { CLEAR_BAND, installSkyLight, overcastShare, skyLightInstalled, skyRay, skyShare } from './sky-light.ts'
@@ -18,7 +19,7 @@ describe('the sky light', () => {
 
     // Everything outside the one function is three's own.
     const head = before.slice(0, before.indexOf('vec3 getHemisphereLightIrradiance'))
-    expect(once.startsWith(head)).toBe(true)
+    expect(once.startsWith(POLARISER_GLSL + head)).toBe(true)
   })
 
   it('reads the key light only where a directional light exists', () => {

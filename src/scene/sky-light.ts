@@ -1,5 +1,6 @@
 import { ShaderChunk } from 'three'
 import type { Material } from 'three'
+import { POLARISER_GLSL, SOLID_INDEX } from './polariser.ts'
 
 
 /**
@@ -150,7 +151,9 @@ const SKY_LIGHT = `vec3 getHemisphereLightIrradiance( const in HemisphereLight h
  * leans to the normal with roughness the way three's own IBL lookup does, so a
  * rough field takes the sky over its normal and a smooth stone takes the sky
  * behind the viewer; three's `EnvironmentBRDF` then weighs it by fresnel and
- * roughness. A material scales its share with a `SKY_GLOSS` define (water,
+ * roughness, and the filter on the lens takes what of it is glare
+ * (`polariser.ts`: the facet is halfway between the eye and the ray, so a rough
+ * field, whose facets face the eye, loses little and a wet slate most). A material scales its share with a `SKY_GLOSS` define (water,
  * which carries its own mirror, takes a fraction).
  *
  * This replaced the PMREM room environment the desktop tiers baked: a studio
@@ -165,7 +168,9 @@ export const SKY_MIRROR = /* glsl */ `
     vec3 skyRay  = reflect( - geometryViewDir, geometryNormal );
     float rough4 = pow4( material.roughness );
     skyRay       = normalize( mix( skyRay, geometryNormal, rough4 ) );
-    radiance    += float( SKY_GLOSS ) * RECIPROCAL_PI * getHemisphereLightIrradiance( hemisphereLights[ 0 ], skyRay );
+    vec3 facet   = normalize( geometryViewDir + skyRay );
+    radiance    += float( SKY_GLOSS ) * RECIPROCAL_PI * getHemisphereLightIrradiance( hemisphereLights[ 0 ], skyRay )
+                 * scapePolariser( facet, geometryViewDir, ${SOLID_INDEX.toFixed(2)} );
   }
 #endif
 `
@@ -188,7 +193,7 @@ export function skyLightInstalled (): boolean {
  */
 export function installSkyLight (): void {
   if (!ShaderChunk.lights_pars_begin.includes('skyShare'))
-    ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
+    ShaderChunk.lights_pars_begin = POLARISER_GLSL + ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
   if (!ShaderChunk.lights_fragment_maps.includes('skyRay'))
     ShaderChunk.lights_fragment_maps += SKY_MIRROR
 }

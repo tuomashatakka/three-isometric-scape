@@ -3,7 +3,6 @@ import {
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
-  ShaderChunk,
   Vector2,
   Vector3,
   Vector4,
@@ -11,7 +10,6 @@ import {
 import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'three'
 import { AIR_SHADE_DEFINE, CLOUD_SHADOW_GLSL } from '../cloud-shadow.ts'
 import { WEATHER_BANK_GLSL } from '../weather-bank.ts'
-import { skyGloss } from '../sky-light.ts'
 import type { CloudShadow } from '../cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig } from '../config.ts'
 import { createDaylight, keyShare, sunHeight } from '../daylight.ts'
@@ -19,7 +17,7 @@ import type { AtmosphereQuality } from '../quality.ts'
 import type { SeasonState } from '../season.ts'
 import type { TextureCatalogue } from '../textures/catalogue.ts'
 import { UNTILE_GLSL } from '../textures/untile.ts'
-import { RIPPLE_REPEATS, SLICK_GLASS, SLICK_BODY_GLSL, SLICK_RIPPLE_GLSL, SLICK_ROUGHNESS_GLSL, seaChopGlsl, setSlick } from './water-slick.ts'
+import { RIPPLE_REPEATS, SLICK_BODY_GLSL, SLICK_RIPPLE_GLSL, seaChopGlsl, setSlick } from './water-slick.ts'
 import type { WeatherState } from '../weather.ts'
 import type { TideState } from '../tide.ts'
 import type { WindState } from '../wind.ts'
@@ -41,8 +39,8 @@ import {
   WATER_FLOOR_GLSL,
   causticStrength,
 } from './water-floor.ts'
-import { THREE_F0, WATER_BODY_GLSL, WATER_F0 } from './water-body.ts'
-import { EYE_GLSL, eyeLights, repeatKeepGlsl } from '../frame.ts'
+import { WATER_BODY_GLSL } from './water-body.ts'
+import { EYE_GLSL, repeatKeepGlsl } from '../frame.ts'
 import {
   WATER_REFLECTION_FRAGMENT,
   phosphorAmount,
@@ -392,45 +390,19 @@ const WATER_ICE_FRAGMENT = /* glsl */`
 `
 
 /**
- * Ice is matte, and deliberately rougher than the water it replaces.
+ * One sun and one sky on the sea: its own.
  *
- * The tempting move is the opposite one — new ice is glassy, so drop the
- * roughness and let it glare. But the camera's elevation sweeps across the
- * sun's as it zooms, and a near-mirror plane at that crossing reflects the sun
- * into every fragment at once; that is the whole reason even a slick (`SLICK_GLASS`) sits
- * where it does. A frozen bay is the same flat plane with the swell taken out
- * of it, which makes it a *better* candidate for that white-out, not a worse
- * one. Snow-blown ice reads correctly matte and cannot blow out.
+ * The surface carries a measured glint and a mirror along the reflected ray
+ * (`water-gleam.ts`), and three's standard material went on adding its own
+ * version of both: a GGX lobe at the slick's roughness, as wide as the sound,
+ * and a share of the hemisphere. With `water.mirror` and `water.sparkle` at
+ * zero the whole archipelago frame still lay under a grey sheen, and this was
+ * it. The stock lobes are dropped, so what the sea sends back is what the glint
+ * and the mirror say, under the cloud they already know about.
  */
-const WATER_ROUGHNESS_FRAGMENT = /* glsl */`
-  #include <roughnessmap_fragment>
-  roughnessFactor = ${SLICK_ROUGHNESS_GLSL};
-
-  // Broken water is air in water, and air in water is matte. Without this the
-  // surf takes the same specular lobe the open sea does and the white band
-  // gleams — which reads as wet paint laid on the shore rather than as foam.
-  roughnessFactor = mix(roughnessFactor, 0.94, max(max(breakers, caps), roost));
-  roughnessFactor = mix(roughnessFactor, 0.88, iceCover);
-`
-
-/**
- * The cloud over the sea takes the sun's reflection off it as well as its light.
- *
- * The cloud shadow was only ever a multiply on the albedo, which on the ground
- * is the whole of what the sun does. On water the albedo is the small half: the
- * sun's specular lobe is most of what a sunlit sea sends back, and it went on
- * shining at full strength under a squall that had already darkened the water
- * beneath it — the whole sound a flat grey glare on the darkest morning of the
- * week. Only the direct term: the sky's own reflection is the cloud's underside
- * already, and is shaded where the mirror is mixed (water-gleam.ts).
- *
- * And at water's own reflectance. Three's standard material reflects 4 % at
- * normal incidence, which is glass (ior 1.5); water is 1.33, which is 2 %
- * (\`WATER_F0\` over three's). The lobe was twice as bright as the sea can make
- * it, and it was the larger half of the grey.
- */
-const WATER_SUN_SHADE_FRAGMENT = /* glsl */`
-  reflectedLight.directSpecular *= cloudShade * ${(WATER_F0 / THREE_F0).toFixed(3)};
+const WATER_ONE_SUN_FRAGMENT = /* glsl */`
+  reflectedLight.directSpecular   = vec3(0.0);
+  reflectedLight.indirectSpecular = vec3(0.0);
   #include <aomap_fragment>
 `
 
@@ -588,7 +560,9 @@ const WATER_ROOST_NORMAL = /* glsl */`(1.0 + roost * uRoostChop * 2.6)`
 const WATER_NORMAL_FRAGMENT_LITE = /* glsl */`
   #include <normal_fragment_begin>
   vec3 deckNormal = normal;
-  normal = normalize(normal + vec3(
+  // World slopes, turned into the view the normal lives in: added as they were,
+  // a wave running any way at all tipped at the eye, and the mirror went to milk.
+  normal = normalize(normal + mat3(viewMatrix) * vec3(
     -(swellX - swell) * uWaveHeight * ${SWELL_TILT_GLSL},
     0.0,
     -(swellZ - swell) * uWaveHeight * ${SWELL_TILT_GLSL}
@@ -631,9 +605,9 @@ const WATER_NORMAL_FRAGMENT = /* glsl */`
   // wood grain over every frame that resolved the swell. A real sea averages
   // that fold inside every pixel; this one shades the swell through the sky's
   // gradient and its own faces instead, and lets the ripple streak the image.
-  vec3 deckNormal = normalize(normal - vec3(ripple.x, 0.0, ripple.y) * rippleGain * (1.0 - iceCover));
+  vec3 deckNormal = normalize(normal - mat3(viewMatrix) * vec3(ripple.x, 0.0, ripple.y) * rippleGain * (1.0 - iceCover));
 
-  normal = normalize(normal - vec3(
+  normal = normalize(normal - mat3(viewMatrix) * vec3(
     ripple.x * rippleGain + (swellX - swell) * uWaveHeight * ${SWELL_TILT_GLSL},
     0.0,
     ripple.y * rippleGain + (swellZ - swell) * uWaveHeight * ${SWELL_TILT_GLSL}
@@ -855,29 +829,14 @@ export function createWater (
   // fading. At 0.92 the deep water leaks 8% of whatever is behind it, which
   // over open sea means the terrain plane's own square edge shows through as a
   // faint rectangle around the island.
-  // Rough, and barely lit by the environment. Those two settle the same
-  // argument from opposite ends.
-  //
-  // Tilt is bound to zoom now, so the camera's elevation sweeps a range that
-  // crosses the sun's. A near-mirror surface at that crossing reflects the sun
-  // into *every* fragment of a flat plane at once — the lake stops being water
-  // and becomes one white highlight the size of the sea. Roughness spreads that
-  // lobe out until no angle can concentrate it.
-  //
-  // Rough dielectrics then pick up the whole sky instead, which is overcast and
-  // pale, and the depth tint drowns under it. Cutting its share of the sky mirror (`SKY_GLOSS`) is what
-  // gives the water back its own colour; the glitter above supplies the sharp
-  // highlights the roughness gave away.
-  // Its share of the sky mirror (`sky-light.ts`): it carries its own.
-  const material = skyGloss(new MeshStandardMaterial({
+  const material = new MeshStandardMaterial({
     name:        'water-surface',
     color:       0xffffff,
     transparent: true,
     opacity:     1,
-    roughness:   SLICK_GLASS,
-    metalness:   0.02,
+    roughness:   1,
     depthWrite:  false,
-  }), 0.3)
+  })
 
   material.onBeforeCompile = (program: WebGLProgramParametersWithUniforms) => {
     Object.assign(program.uniforms, uniforms)
@@ -890,10 +849,8 @@ export function createWater (
     program.fragmentShader = program.fragmentShader
       .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${AIR_SHADE_DEFINE('cloudShade')}\n${seaChopGlsl(!lite)}`)
       .replace('#include <map_fragment>', waterColorFragment(!lite))
-      .replace('#include <roughnessmap_fragment>', WATER_ROUGHNESS_FRAGMENT)
       .replace('#include <normal_fragment_begin>', lite ? WATER_NORMAL_FRAGMENT_LITE : WATER_NORMAL_FRAGMENT)
-      .replace('#include <lights_fragment_begin>', eyeLights(ShaderChunk.lights_fragment_begin))
-      .replace('#include <aomap_fragment>', WATER_SUN_SHADE_FRAGMENT)
+      .replace('#include <aomap_fragment>', WATER_ONE_SUN_FRAGMENT)
       .replace('#include <opaque_fragment>', `${WATER_REFLECTION_FRAGMENT}\n#include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => `scape-water:${lite ? 'lite' : 'full'}`

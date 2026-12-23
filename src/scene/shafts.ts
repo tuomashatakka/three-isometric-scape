@@ -521,7 +521,7 @@ export function createShaftsLayer ({
       // A beam is lit air: it brightens into a low sun and dims with the sun
       // behind by the same phase the haze around it does (`airLift`, written
       // by the atmosphere), so a shaft never stands brighter than its air allows.
-      uniforms.uStrength.value = amount * daylight.airLift
+      uniforms.uStrength.value = amount * daylight.airLift * daylight.printed
 
       // The key light's own colour, leaned toward white. A beam is the sun seen
       // through the air rather than the sun landing on something, so it carries

@@ -13,10 +13,8 @@
  * One scalar per fragment, `chop`: 0 glass, 1 the wind's full roughness. Three
  * readers take it, all inside the lake's existing chunks:
  *
- * - **the roughness** — `SLICK_GLASS` to `SLICK_CHOP`, where `water.roughness`
- *   used to be one number for the whole sea. The mean sits where the knob did
- * - **the mirror** — a rough facet mirrors a part of the sky further from the
- *   horizon, and at a grazing eye reflects less of it (`SKY_CHOP_GAIN_GLSL` below)
+ * - **the glint and the mirror** — the slope variance of the facets, and with it
+ *   how wide the sun lies and how much sky a grazing eye is sent (`seaFresnel`)
  * - **the ripple** — a slick has had its capillary waves damped flat, so the
  *   ripple normal is scaled down in it
  *
@@ -38,10 +36,6 @@ export const SLICK_ACROSS = 600
 // Tiles of drift per metre of `wind.travel` — the rows move with the air
 // over them, far slower than the ripple because they are far larger.
 export const SLICK_DRIFT = 0.25 / SLICK_ALONG
-
-/** The surface roughness of a slick, and of water the wind has fully up. */
-export const SLICK_GLASS = 0.48
-export const SLICK_CHOP  = 0.8
 
 /**
  * Where the cut through `water.wave` sits, from a calm to a gale.
@@ -101,17 +95,6 @@ export function seaChopGlsl (full: boolean): string {
   }
 `
 }
-
-/** The surface's own roughness for that chop. */
-export const SLICK_ROUGHNESS_GLSL =
-  `mix(${SLICK_GLASS.toFixed(2)}, ${SLICK_CHOP.toFixed(2)}, seaChop)`
-
-/**
- * What a rough facet does to the mirror's share: at a grazing eye it presents
- * steeper faces, so less of what it sees is reflected. Where on the dome it
- * looks is the reflected ray's business now (water-gleam.ts).
- */
-export const SKY_CHOP_GAIN_GLSL = 'mix(1.2, 0.6, seaChop)'
 
 /** The body's gain: a slick reads deep and dark, the chop pale. Mean ~1. */
 export const SLICK_BODY_GLSL = 'mix(0.8, 1.18, seaChop)'

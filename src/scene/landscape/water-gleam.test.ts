@@ -9,6 +9,7 @@ import {
   glintVariance,
   moonGlint,
   phosphorAmount,
+  seaFresnel,
   sunGlint,
   trackAmount,
 } from './water-gleam.ts'
@@ -164,5 +165,31 @@ describe('the glint is a distribution', () => {
   test('the fragment carries the twin\'s constants and no hand-tuned lobe', () => {
     expect(WATER_REFLECTION_FRAGMENT).toContain(GLINT_CHOP.toFixed(3))
     expect(WATER_REFLECTION_FRAGMENT).not.toContain('exponent')
+  })
+
+  test('a sea sends back less sky than a pane at a grazing eye, and rougher seas less still', () => {
+    const pane = (facing: number): number => 0.02 + 0.98 * (1 - facing) ** 5
+
+    expect(seaFresnel(0.3, 0)).toBeCloseTo(pane(0.3), 9)
+    expect(seaFresnel(0.1, GLINT_SLICK)).toBeLessThan(pane(0.1) * 0.7)
+    expect(seaFresnel(0.1, GLINT_CHOP)).toBeLessThan(seaFresnel(0.1, GLINT_SLICK))
+    expect(seaFresnel(1, GLINT_CHOP)).toBeCloseTo(0.02, 9)
+  })
+
+  // The slopes are the world's and the normal is the view's: added unturned,
+  // every wave tipped at the eye whichever way it ran, at every heading.
+  test('no slope is added to the normal without being turned into the view', async () => {
+    const source = await Bun.file(`${import.meta.dir}/water.ts`).text()
+    const adds   = [ ...source.matchAll(/normalize\(normal [+-] ([^\n]*)/g) ].map(match => match[1])
+
+    expect(adds.length).toBe(3)
+    for (const add of adds)
+      expect(add.startsWith('mat3(viewMatrix) * vec3(')).toBe(true)
+  })
+
+  test('the sea has one sun: three’s own lobes are off it', async () => {
+    const source = await Bun.file(`${import.meta.dir}/water.ts`).text()
+
+    expect(source).toContain('reflectedLight.directSpecular   = vec3(0.0)')
   })
 })

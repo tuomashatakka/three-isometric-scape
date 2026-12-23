@@ -2,6 +2,23 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the lens wears a polariser — the sea is blue again, the desktop's islands come out of the fog, and a sunlit yard is lit
+
+every wide frame was milk: a grey sheen over the sound on the phone, and on the desktop a veil that hid the islands.
+
+- **the filter** ([`polariser.ts`](src/scene/polariser.ts), new): fresnel's two polarisations on the sea's mirror and glint and on every material's sky mirror, rayleigh's in the haze. no knob
+- **one sun on the sea:** three's own specular lobes ran beside the measured glint and mirror. removed
+- **a bug:** wave slopes were added to the view-space normal in world space, so every wave tipped at the camera at every heading. fixed on both tiers, with a test
+- **a sea is not a pane** (`seaFresnel`): a rough sea's measured mean reflectance, so an island frame's water stays water at the camera's low pitch
+- **the desktop's air** (`DaylightState.printed`): the post chain exposed the haze, the shafts and the aurora with the land, two to five times over
+- **the iris** was pegged at its ceiling in every daylight yard. it meters now, and a jump of season or zoom is a cut, so a pose no longer prints at the last one's stop
+- **refactor:** gone are the water's roughness chunk, `SLICK_GLASS`/`SLICK_CHOP`, the chop's hand gain on the mirror, `eyeLights`, `WATER_F0`/`THREE_F0` and the sea's gloss share
+- **lesson:** two material systems can both light one surface. zero your own term, and if the look stays, it was never yours
+- **not solved:** a cloudless noon yard still prints darker than one under broken cloud (medians 76 and 104)
+- **phone:** `default` saturation 0.10 → 0.17, `far` 0.10 → 0.18; median of `near` 89 → 113, `dry` 80 → 109. the older close figures were taken with the iris still adapting, so part of that is the capture
+- **cost:** draws and triangles unchanged on every tour pose. no texture, uniform, pass or program
+- **the panel:** unchanged, at its five rows
+
 ## the pasture stands up — grass grows on every green metre in frame, rank along fences and walls, and bends downwind as one field
 
 turf was a shader on a sheet with a few hundred dark tussocks on it, and the home yard was trodden beige out past its own walls.

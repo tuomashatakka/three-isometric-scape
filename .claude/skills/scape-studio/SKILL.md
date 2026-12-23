@@ -82,6 +82,10 @@ bare land and sea: what is still wrong then is material, not atmosphere. Hidden 
 
 ## traps
 
+- **a season, hour or zoom jump cuts the iris; a `--set` of the weather or the
+  cover does not.** For a brightness A/B on those, add `--frames 30` or the
+  frame is caught mid-adaptation.
+
 - **`page not ready within the budget` after a shader edit is usually a program that failed to link** — the overlay card says so (`[FAIL] <program> · Fragment shader is not compiled`) but no page error is thrown, so `err` stays 0. stop the studio (one software browser at a time), open the page with a one-off playwright script and print `document.body.innerText`. GLSL ES 3.0 reserves words GLSL 1 did not (`patch`, `sample`, `centroid`, `smooth`, `flat`, `input`, `output`) — never name a local after one.
 
 - **`--set` takes one leaf a flag.** `--set a=1 b=2` applies `a` and silently
