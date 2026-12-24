@@ -84,6 +84,10 @@ exact — the procedure is in `scape-verify`.
   `boundingSphere` and `frustumCulled = true`, or joins a tiling of its own.
   A family heavy up close gets a **far form** (`FAR_FORMS` in `props/index.ts`):
   drawn under `lod.coarse` pixels, and cut into smaller tiles (`CROWN_TILE`).
+- **`landscape/detail-order.ts`** — a merged hero mesh sorted by part size
+  (`sortByPart`), so a frame draws only the prefix it resolves (`setDrawRange`
+  off `resolvedCount`, on `lod.pixels`). Use it for any big static merge; it
+  wants a triangle soup and costs no second geometry.
 - **census rows are what is *visible*, not what is drawn**: tiles outside the
   frame are listed and then culled. The `tris` on the shot line is the truth.
   On desktop that line sometimes holds a shadow-map frame too (twice the draws);

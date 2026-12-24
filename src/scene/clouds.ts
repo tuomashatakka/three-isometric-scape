@@ -8,7 +8,7 @@ import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { SKY_FILL } from './sky-light.ts'
-import { cloudVolumeGlsl } from './cloud-volume.ts'
+import { cloudOpacity, cloudVolumeGlsl } from './cloud-volume.ts'
 import { deckReveal, deckViewSize } from './sky-deck.ts'
 import { LAYER } from './layers.ts'
 
@@ -98,18 +98,8 @@ export const TOP_RELIEF = 160
 /** The step the top's slope is read over, in metres: a cell of a cumulus field. */
 export const TOP_STEP = 40
 
-/** Where a cloud's edge is cut, on the cut field: thinner than this is clear sky. */
-const EDGE_CUT = 0.04
-
-/**
- * The field's width over which a cloud's edge goes from clear sky to body: a
- * twelfth of the shadow's own soft edge, so the deck has an edge and its shadow
- * on the ground keeps the penumbra a shadow cast from 34 m has.
- */
-export const DECK_EDGE = 0.12
-
-/** The share of the core's opacity a cloud's thin fringe keeps. */
-export const DECK_FRINGE = 0.45
+/** Under this much cover there is nothing to draw. */
+const CLEAR = 0.01
 
 /** How far past the world the deck runs, as a multiple of the world's width. */
 const DECK_REACH = 4.4
@@ -121,23 +111,20 @@ const DECK_REACH = 4.4
 export { DECK_SOLID }
 
 /**
- * How much of a cloud the eye sees through, given its cut field (0..1), the
- * sky's cover and how far back the camera stands: the deck's alpha, the same
- * arithmetic as the glsl. A cloud is dense: the core is opaque well before
- * the field is, and only the last fringe is thin.
+ * The deck's alpha for a raw field, the heap of billows on it (`billow`,
+ * centred on zero), how much of the cloud map the frame resolves (`keep`), the
+ * sky's cover and how far back the camera stands: the glsl's twin. How much is
+ * hidden is the optical depth of the column ({@link cloudOpacity}), so an edge
+ * thins to nothing and has no outline of its own; cover and the climb only fade
+ * the deck in.
  */
-export function deckAlpha (field: number, cover: number, reveal: number): number {
-  return smoothstep(EDGE_CUT, 0.6, field) * smoothstep(0, DECK_SOLID, cover * reveal) * DECK_ALPHA
+export function deckAlpha (raw: number, billow: number, keep: number, cover: number, reveal: number): number {
+  return cloudOpacity(cloudHeap(raw, billow, keep) - CLOUD_CUT) * deckFade(cover, reveal)
 }
 
-/**
- * The deck's body, 0..1, for the raw field, the heap of billows on it
- * (`billow`, centred on zero) and how much of the cloud map the frame resolves
- * (`keep`): the glsl's twin. The heap is the shadow's ({@link cloudHeap}), the
- * edge narrower than the shadow's penumbra.
- */
-export function deckBody (raw: number, billow: number, keep: number): number {
-  return smoothstep(CLOUD_CUT, CLOUD_CUT + DECK_EDGE, cloudHeap(raw, billow, keep))
+/** The alpha of a cloud no eye sees through. */
+export function deckFade (cover: number, reveal: number): number {
+  return smoothstep(0, DECK_SOLID, cover * reveal) * DECK_ALPHA
 }
 
 /**
@@ -203,8 +190,8 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     float heap   = heaped.x;
     float billow = heaped.y;
     float raw    = heap - mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep()) * billow;
-    float body   = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + DECK_EDGE).toFixed(2)}, heap);
-    if (body < ${EDGE_CUT.toFixed(2)}) discard;
+    float body   = scapeCloudOpacity(heap);
+    if (body < ${CLEAR.toFixed(2)}) discard;
 
     // The top's height is the raw field, which keeps rising inside the cut;
     // its slope, two reads a step apart, is the broad facet the sun lights, and
@@ -242,9 +229,7 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     // sun behind the eye).
     colour      += uLining * (1.0 - depth) * smoothstep(0.0, 0.6, wrap);
 
-    // Thin at the fringe, opaque in the core: a cumulus a few hundred metres
-    // deep hides the sea under it; only its last wisps let it through.
-    gl_FragColor = vec4(colour, body * mix(${DECK_FRINGE.toFixed(2)}, 1.0, depth) * uDeckAlpha);
+    gl_FragColor = vec4(colour, body * uDeckAlpha);
 ${DEVELOP_FRAGMENT}  }
 `
 
@@ -310,7 +295,7 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
     update (_state) {
       const reveal = deckReveal(deckViewSize(camera, config), config().camera)
       const cover  = skyCover(config().atmosphere.cloudCover, config().weather.rain)
-      const alpha  = deckAlpha(1, cover, reveal)
+      const alpha  = deckFade(cover, reveal)
 
       mesh.visible = alpha > 0.01
       if (!mesh.visible)

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
-import { CLOUD_ALBEDO, DECK_ALPHA, DECK_EDGE, DECK_SOLID, deckAlpha, deckBody, deckLift, deckLight, topLight } from './clouds.ts'
+import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
+import { CLOUD_ALBEDO, DECK_ALPHA, DECK_SOLID, deckAlpha, deckFade, deckLift, deckLight, topLight } from './clouds.ts'
 import { henyeyGreenstein } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
@@ -22,21 +22,26 @@ describe('the cloud deck', () => {
     expect(source).not.toContain('bakeAlphaField')
   })
 
+  /** A column of the raw field alone, no billow on it. */
+  const seen = (raw: number, cover = 1, reveal = 1): number => deckAlpha(raw, 0, 1, cover, reveal)
+
   test('is clear between clouds, and gone with no cover or with the camera under it', () => {
-    expect(deckAlpha(0, 1, 1)).toBe(0)
-    expect(deckAlpha(1, 0, 1)).toBe(0)
-    expect(deckAlpha(1, 1, 0)).toBe(0)
-    expect(deckAlpha(1, 1, 1)).toBeCloseTo(DECK_ALPHA, 6)
+    expect(seen(CLOUD_CUT)).toBe(0)
+    expect(seen(1, 0)).toBe(0)
+    expect(seen(1, 1, 0)).toBe(0)
+    expect(seen(1)).toBeCloseTo(DECK_ALPHA, 6)
   })
 
-  test('a cloud\'s core hides more than its edge', () => {
-    expect(deckAlpha(0.6, 0.5, 1)).toBeGreaterThan(deckAlpha(0.2, 0.5, 1))
-  })
+  test('is as opaque as it is deep: every step in from the edge hides more, and no step is a ledge', () => {
+    const steps = Array.from({ length: 41 }, (_, step) => seen(CLOUD_CUT + step * 0.005))
 
-  test('a cloud is dense: its core hides most of what is under it, and only the fringe is thin', () => {
-    expect(deckAlpha(0.6, 1, 1)).toBeCloseTo(DECK_ALPHA, 6)
-    expect(DECK_ALPHA).toBeGreaterThan(0.7)
-    expect(deckAlpha(0.1, 1, 1)).toBeLessThan(DECK_ALPHA * 0.1)
+    for (const [ index, alpha ] of steps.entries())
+      if (index > 0) {
+        expect(alpha).toBeGreaterThan(steps[index - 1])
+        expect(alpha - steps[index - 1]).toBeLessThan(0.12)
+      }
+    expect(steps[2]).toBeLessThan(0.05)
+    expect(steps[40]).toBeGreaterThan(DECK_ALPHA * 0.99)
   })
 
   test('a top has relief: lit where it faces the sun, never black in its lee', () => {
@@ -70,36 +75,32 @@ describe('the cloud deck', () => {
     for (const keep of [ 0, 0.5, 1 ])
       for (let raw = 0.3; raw <= 0.9; raw += 0.05)
         for (const billow of [ -0.6, -0.2, 0, 0.3, 0.7 ]) {
-          if (deckBody(raw, billow, keep) === 0)
+          const deck = deckAlpha(raw, billow, keep, 1, 1)
+
+          if (deck === 0)
             expect(cloudField(raw, billow, keep)).toBe(0)
           if (cloudField(raw, billow, keep) === 1)
-            expect(deckBody(raw, billow, keep)).toBe(1)
+            expect(deck).toBeGreaterThan(DECK_ALPHA * 0.99)
         }
-  })
-
-  test('the deck has an edge: clear to body over a sixth of the shadow\'s soft edge', () => {
-    expect(DECK_EDGE).toBeLessThan(CLOUD_EDGE)
-    expect(deckBody(CLOUD_CUT - 0.01, 0, 0)).toBe(0)
-    expect(deckBody(CLOUD_CUT + DECK_EDGE, 0, 0)).toBe(1)
   })
 
   test('the billows move the edge most in the wide frame, where the field under them is the smooth bank alone', () => {
     expect(BILLOW_WIDE).toBeGreaterThan(BILLOW_NEAR)
 
-    const raw = CLOUD_CUT + DECK_EDGE / 2
-    expect(deckBody(raw, -0.3, 0)).toBe(0)
-    expect(deckBody(raw, 0.3, 0)).toBe(1)
-    expect(deckBody(raw, -0.3, 1)).toBeGreaterThan(deckBody(raw, -0.3, 0))
+    const raw = CLOUD_CUT + 0.04
+    expect(deckAlpha(raw, -0.3, 0, 1, 1)).toBe(0)
+    expect(deckAlpha(raw, 0.3, 0, 1, 1)).toBeGreaterThan(DECK_ALPHA * 0.99)
+    expect(deckAlpha(raw, 0.3, 1, 1, 1)).toBeLessThan(deckAlpha(raw, 0.3, 0, 1, 1))
   })
 
   test('billows with no lean leave the cover where the shadow\'s field put it', () => {
     for (const raw of [ 0.2, 0.5, 0.6, 0.9 ])
-      expect(deckBody(raw, 0, 0.5) > 0.5).toBe(raw > CLOUD_CUT + DECK_EDGE / 2)
+      expect(deckAlpha(raw, 0, 0.5, 1, 1) > 0).toBe(raw > CLOUD_CUT)
   })
 
   test('a core is opaque at the archipelago frame: cover and the climb fade the deck in, not the cloud out', () => {
-    expect(deckAlpha(1, 0.5, 0.6)).toBeCloseTo(DECK_ALPHA, 6)
-    expect(deckAlpha(1, DECK_SOLID / 2, 1)).toBeLessThan(DECK_ALPHA)
+    expect(deckFade(0.5, 0.6)).toBeCloseTo(DECK_ALPHA, 6)
+    expect(deckFade(DECK_SOLID / 2, 1)).toBeLessThan(DECK_ALPHA)
   })
 
   describe('its light is the scene\'s, not a tint of the sky', () => {

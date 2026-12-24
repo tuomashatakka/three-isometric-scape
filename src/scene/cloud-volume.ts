@@ -37,8 +37,33 @@ export const MARCH_STEPS = [ 50, 140, 300 ] as const
  */
 export const CLOUD_EXTINCTION = 0.065
 
-/** Metres over which a ray goes from grazing a top to inside it: the turret's soft edge. */
-export const MARCH_SOFT = 20
+/**
+ * Metres in from a cloud's edge its droplets take to reach full density: dry
+ * air is mixed in at the edge of a cumulus, so the outer hundred metres or so
+ * are thin. It was a 20 m step for the march and a cut alpha for the eye, and
+ * both printed as flat grey plates with a hard outline inside the white.
+ */
+export const EDGE_DEPTH = 170
+
+/**
+ * Metres of full-density cloud a column `deep` metres thick is worth, its outer
+ * {@link EDGE_DEPTH} thinning linearly to nothing.
+ */
+export function bodyDepth (deep: number): number {
+  const edge = Math.min(Math.max(0, deep), EDGE_DEPTH)
+
+  return edge * edge / (2 * EDGE_DEPTH) + Math.max(0, deep - EDGE_DEPTH)
+}
+
+/** What a body of optical depth `tau` hides of what is behind it, 0..1. Clouds and smoke both. */
+export function opticalCover (tau: number): number {
+  return 1 - Math.exp(-Math.max(0, tau))
+}
+
+/** How much of a cloud whose heap stands `over` above the cut the eye cannot see through, 0..1. */
+export function cloudOpacity (over: number): number {
+  return opticalCover(CLOUD_EXTINCTION * bodyDepth(VOLUME_RELIEF * over))
+}
 
 /** The flattest the sun's bearing is taken at: a sun on the horizon still marches a finite path. */
 const COS_FLOOR = 0.2
@@ -68,7 +93,7 @@ export function sunwardDepth (top: number, tops: readonly number[], sunSine: num
   let before = 0
   MARCH_STEPS.forEach((d, i) => {
     const ray = top + d * tan
-    const occ = Math.min(1, Math.max(0, (tops[i] - ray) / MARCH_SOFT))
+    const occ = Math.min(1, Math.max(0, (tops[i] - ray) / EDGE_DEPTH))
     tau      += occ * (d - before) / cos
     before    = d
   })
@@ -107,10 +132,16 @@ export function cloudVolumeGlsl (cut: number): string {
       {
         float ray = top + ${f(d)} * tanE;
         float tall = ${f(VOLUME_RELIEF)} * max(scapeCloudHeap(at + bearing * ${f(d)}).x - ${f(cut)}, 0.0);
-        tau += clamp((tall - ray) / ${f(MARCH_SOFT)}, 0.0, 1.0) * ${f(d - (i === 0 ? 0 : MARCH_STEPS[i - 1]))};
+        tau += clamp((tall - ray) / ${f(EDGE_DEPTH)}, 0.0, 1.0) * ${f(d - (i === 0 ? 0 : MARCH_STEPS[i - 1]))};
       }`).join('')
 
   return /* glsl */`
+    float scapeCloudOpacity (float heap) {
+      float deep = ${f(VOLUME_RELIEF)} * max(heap - ${f(cut)}, 0.0);
+      float edge = min(deep, ${f(EDGE_DEPTH)});
+      return 1.0 - exp(-${f(CLOUD_EXTINCTION)} * (edge * edge / ${f(2 * EDGE_DEPTH)} + deep - edge));
+    }
+
     float scapeCloudSunward (vec2 at, float heap, vec3 sun) {
       float cosE   = max(${f(COS_FLOOR)}, length(sun.xz));
       float tanE   = max(sun.y, 0.0) / cosE;

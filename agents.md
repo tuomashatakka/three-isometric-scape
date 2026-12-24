@@ -680,6 +680,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `blades.ts` | one tuft of turf; `landscape/turf.ts` stamps it under the camera |
 | `woodland.ts` | everything with a leafy crown: spruce, pine, birch, sapling, juniper, heather. a new tree is a `Whorled` or `Massed` spec; every builder takes a `Form` (`near`/`far`), and a new one goes in `FAR_FORMS` in `index.ts` |
 | `spray.ts` | the leafy kite every crown is made of, and `SPRAY_FRAGMENT`, which cuts needles, tufts or leaves out of it. `uv.y` past 1.5 marks a spray, so never give a foliage prop's solid parts a uv over 1 |
+| `trunk.ts` | the one bole (`trunk(rng, spec)`): bent, flared, its bark turning from one colour to another over `turn`. use it for anything that stands on a stem |
 | `stone.ts` | erratics, field stones, cobbles, cairns; `stonePart`, the one way any prop makes a stone |
 | `soften.ts` | smoothing groups over a `part()` soup: worn stones shade round, joints past the crease keep their edge |
 | `slab.ts` | `slabOutline` + `slab`: a fractured outline (uneven corners, knocked sides, fitted to 2 × 2) and the prism on it — the one way a prop makes a flat broken plate (the floe) |

@@ -147,10 +147,12 @@ export const SPRAY_VERTEX = /* glsl */`
 `
 
 /** Branchlets a bough of needles carries down each side. */
-const BRANCHLETS = 11
+const BRANCHLETS = 14
 
-/** Needles fanned across a tuft. */
-const FAN = 9
+/** Shoots along a tuft and across it, and the needles standing round each. */
+const SHOOTS_ALONG  = 3.4
+const SHOOTS_ACROSS = 1.5
+const FAN           = 8
 
 /** Leaves along a twig, and across its width. */
 const LEAVES_ALONG  = 6
@@ -163,6 +165,19 @@ export const SPRAY_PARS_FRAGMENT = /* glsl */`
     p = fract(p * vec2(0.1031, 0.1137));
     p += dot(p, p.yx + 33.33);
     return fract((p.x + p.y) * p.x * 7.13);
+  }
+
+  // The clumps a spray is made of, 0..1: coarse, so they still tear its outline
+  // when its needles are under a pixel and the fine cut has closed.
+  float sprayClump (float side, float v, float seed) {
+    vec2 p    = vec2(side * 1.9 + seed * 5.0 + 60.0, v * 5.5 + seed * 3.0);
+    vec2 cell = floor(p);
+    vec2 f    = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(sprayHash(cell), sprayHash(cell + vec2(1.0, 0.0)), f.x),
+      mix(sprayHash(cell + vec2(0.0, 1.0)), sprayHash(cell + vec2(1.0, 1.0)), f.x),
+      f.y);
   }
 
   // x: how far inside a needle or a leaf the fragment is, cut below zero.
@@ -178,13 +193,26 @@ export const SPRAY_PARS_FRAGMENT = /* glsl */`
     return vec2(mix(kept, 1.0, soft), mix(0.62 + 0.62 * ridge, 0.95, soft));
   }
 
-  // Rays out of the root, each its own length: a pine's shoot, a juniper's, a heather's.
-  vec2 sprayTuft (float side, float v, float seed, float soft) {
-    float ray   = side * ${SPRAY_WAIST.toFixed(2)} / max(v, 0.02) * ${(FAN / 2).toFixed(1)} + seed * 0.31;
+  // One layer of shoots: a cell to each, needles standing round it.
+  vec2 sprayShoots (vec2 g, float seed) {
+    g.x += 0.5 * mod(floor(g.y), 2.0);
+    vec2  cell  = floor(g);
+    float roll  = sprayHash(cell + seed * 23.0);
+    vec2  p     = fract(g) - 0.5 - (vec2(roll, fract(roll * 7.7)) - 0.5) * 0.3;
+    float ray   = atan(p.x, p.y + 0.12) * ${(FAN / 6.2832).toFixed(4)} + roll * 5.0;
     float ridge = 1.0 - abs(fract(ray) * 2.0 - 1.0);
-    float roll  = sprayHash(vec2(floor(ray) + seed * 23.0, 5.0));
-    float kept  = min(ridge - 0.15 - 0.45 * v, 0.55 + 0.45 * roll - v);
-    return vec2(mix(kept, 0.8 + 0.2 * roll - v, soft), mix(0.6 + 0.6 * ridge, 0.95, soft));
+    float reach = length(p) / (0.52 + 0.2 * sprayHash(vec2(floor(ray), roll * 61.0)));
+    return vec2(min(ridge - 0.12 - reach * 0.72, 1.0 - reach), (0.55 + 0.6 * reach) * (0.75 + 0.5 * roll));
+  }
+
+  // Shoots of needles in two layers, the upper over the gaps of the lower:
+  // a pine's, a juniper's. It was one fan of nine rays, which is a palm.
+  vec2 sprayTuft (float side, float v, float seed, float soft) {
+    vec2  g     = vec2(side * ${SHOOTS_ACROSS.toFixed(1)}, v * ${SHOOTS_ALONG.toFixed(1)});
+    vec2  over  = sprayShoots(g, seed);
+    vec2  under = sprayShoots(g + 0.5, seed + 7.0);
+    vec2  shoot = over.x > 0.0 ? over : vec2(under.x, under.y * 0.55);
+    return vec2(mix(shoot.x, 1.0, soft), mix(shoot.y, 0.9, soft));
   }
 
   vec2 sprayLeaves (float side, float v, float seed, float soft) {
@@ -214,18 +242,22 @@ export const SPRAY_FRAGMENT = /* glsl */`
     float seed  = floor(vScapeSpray.x / ${SEED_STEP.toFixed(1)} + 0.5);
     float side  = vScapeSpray.x - seed * ${SEED_STEP.toFixed(1)};
     float edge  = min(v / ${SPRAY_WAIST.toFixed(2)}, (1.0 - v) / ${(1 - SPRAY_WAIST).toFixed(2)});
-    float cells = kind < 0.5 ? ${BRANCHLETS.toFixed(1)} : ${LEAVES_ALONG.toFixed(1)};
+    float cells = kind < 0.5 ? ${BRANCHLETS.toFixed(1)} : kind < 1.5 ? ${LEAVES_ALONG.toFixed(1)} : ${(SHOOTS_ALONG * 3).toFixed(1)};
     float soft  = smoothstep(0.45, 0.95, sprayPitch * cells);
     vec2  cut   = kind < 0.5 ? sprayNeedles(side, v, edge, seed, soft)
                 : kind < 1.5 ? sprayLeaves(side, v, seed, soft)
                 : sprayTuft(side, v, seed, soft);
-    if (cut.x < 0.0)
+    // Torn toward the edge, whole along the rib.
+    float clump = sprayClump(side, v, seed);
+    float rim   = max(abs(side) / max(edge, 1e-3), smoothstep(0.55, 1.0, v));
+    if (cut.x < 0.0 || clump < rim * 0.9 - (kind > 1.5 ? 0.22 : 0.5))
       discard;
+    cut.y *= 0.72 + 0.56 * clump;
     diffuseColor.rgb *= cut.y;
   }
 `
 
-// perf: no texture, no uniform, one vec2 varying; ~30 scalar operations on a
+// perf: no texture, no uniform, one vec2 varying; ~60 scalar operations on a
 // spray's fragments and one compare on every other leaf's. The program discards,
 // so a tile renderer resolves its depth late: the crowns are the only thing that
 // pays, and the solid core under them keeps the overdraw to about two.
