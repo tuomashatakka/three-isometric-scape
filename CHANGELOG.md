@@ -14,7 +14,7 @@ on the phone a spruce was one ball at half its height, so an open yard beside a 
 - **refactor:** `contact.ts` 598 → 310 lines. the light of each shape moved to `caster-light.ts`, a caster has one reach where it had two, `quality.contactSlots` is one constant for every tier, and guessed balls are the only casters held to a size
 - **lesson:** look at a crop at 4×. the pepper had passed for film grain in every frame before this
 - **cost, phone:** draws, triangles and programs unchanged on every tour pose; one more texture (the sky map without trees), the caster texture 1.2 → 1.8 mb, and about 10 ms of binning when the window or the sun's sweep moves
-- **cost, desktop:** draws, triangles and programs unchanged; its tree shadows are still the shadow map's, with no flecks
+- **cost, desktop:** no mesh, pass or program was added (a still's count there swings two to one by whether the shadow map redrew in that frame, so no before and after is quoted); its tree shadows are still the shadow map's, with no flecks
 - **the panel:** unchanged, at its five rows. new pose set `grove`
 
 ## the lens wears a polariser — the sea is blue again, the desktop's islands come out of the fog, and a sunlit yard is lit
