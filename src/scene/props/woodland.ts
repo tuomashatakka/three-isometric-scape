@@ -2,6 +2,7 @@ import { OctahedronGeometry, Vector3 } from 'three'
 import type { BufferGeometry, ColorRepresentation } from 'three'
 import type { SeededRng } from 'threejs-scene'
 import { ball, box, cone, cyl, deg, hedron, mergeParts, part } from 'threejs-scene/modules/assets'
+import { caster, crownCaster, withCasters } from './casters.ts'
 import type { NordicPalette } from './palette.ts'
 import { sprays } from './spray.ts'
 import type { Spray, SprayKind } from './spray.ts'
@@ -182,7 +183,7 @@ function massed (rng: SeededRng, spec: Massed, form: Form): BufferGeometry[] {
 
 /** Norway spruce (kuusi) — the tree that makes the ridge line read as Nordic. */
 export function buildSpruce (rng: SeededRng, palette: NordicPalette, form: Form = 'near'): BufferGeometry {
-  return mergeParts([
+  return withCasters(mergeParts([
     part(cyl(0.05, 0.16, 2.2, 6), { at: [ 0, 1.1, 0 ], color: palette.bark, jitter: 0.14, rng }),
     ...whorled(rng, {
       height: 4.6,
@@ -193,7 +194,7 @@ export function buildSpruce (rng: SeededRng, palette: NordicPalette, form: Form 
       colors: [ palette.spruce, palette.spruceLight ],
       core:   palette.spruceCore,
     }, form),
-  ], { grime: 2, grimeFloor: 0.6 })
+  ], { grime: 2, grimeFloor: 0.6 }), crownCaster({ foot: 0.35, top: 4.8, radius: 1.15, leaf: 0.95 }))
 }
 
 /** Scots pine (mänty) — bare red trunk, canopy held high and flat. */
@@ -205,7 +206,7 @@ export function buildPine (rng: SeededRng, palette: NordicPalette, form: Form = 
     { angle: rng.range(4, 5), y: 4.25, reach: 0.52, radius: 0.74 },
   ]
 
-  return mergeParts([
+  return withCasters(mergeParts([
     // Grey plated bark on the butt, the bare orange only where the wind has polished it.
     part(cyl(0.13, 0.19, height * 0.46, 7), {
       at: [ 0, height * 0.23, 0 ], color: palette.bark, jitter: 0.15, rng,
@@ -237,14 +238,17 @@ export function buildPine (rng: SeededRng, palette: NordicPalette, form: Form = 
       colors:  [ palette.pine, palette.spruce ],
       core:    palette.spruceCore,
     }, form),
-  ], { grime: 1.8, grimeFloor: 0.5 })
+  ], { grime: 1.8, grimeFloor: 0.5 }), [
+    ...crownCaster({ foot: height * 0.55, top: height * 1.03, radius: 1.3, round: true, leaf: 0.6 }),
+    ...caster([ 0, 0.1, 0 ], [ 0, height * 0.8, 0 ], 0.16),
+  ])
 }
 
 /** Silver birch (koivu) — pale bark, dark scars, loose hanging canopy. */
 export function buildBirch (rng: SeededRng, palette: NordicPalette, form: Form = 'near'): BufferGeometry {
   const height = 4
 
-  return mergeParts([
+  return withCasters(mergeParts([
     part(cyl(0.05, 0.12, height * 0.85, 6), {
       at: [ 0, height * 0.425, 0 ], color: palette.birchBark, jitter: 0.07, rng,
     }),
@@ -267,12 +271,15 @@ export function buildBirch (rng: SeededRng, palette: NordicPalette, form: Form =
       colors:  [ palette.birchLeaf, palette.grass ],
       core:    palette.leafCore,
     }, form),
-  ], { grime: 1.5, grimeFloor: 0.55 })
+  ], { grime: 1.5, grimeFloor: 0.55 }), [
+    ...crownCaster({ foot: height * 0.45, top: height * 1.02, radius: 1.1, round: true, leaf: 0.55 }),
+    ...caster([ 0, 0.1, 0 ], [ 0, height * 0.6, 0 ], 0.11),
+  ])
 }
 
 /** A knee-high sapling — fills the ground between the big trees. */
 export function buildSapling (rng: SeededRng, palette: NordicPalette, form: Form = 'near'): BufferGeometry {
-  return mergeParts([
+  return withCasters(mergeParts([
     part(cyl(0.02, 0.045, 0.6, 5), { at: [ 0, 0.3, 0 ], color: palette.bark, jitter: 0.14, rng }),
     ...whorled(rng, {
       height: 1.6,
@@ -283,7 +290,7 @@ export function buildSapling (rng: SeededRng, palette: NordicPalette, form: Form
       colors: [ palette.spruce, palette.spruceLight ],
       core:   palette.spruceCore,
     }, form),
-  ], { grime: 0.7, grimeFloor: 0.6 })
+  ], { grime: 0.7, grimeFloor: 0.6 }), crownCaster({ foot: 0.1, top: 1.7, radius: 0.48, leaf: 0.85 }))
 }
 
 /**

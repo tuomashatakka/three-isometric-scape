@@ -262,7 +262,20 @@ export const FILM_GLSL = /* glsl */ `
  * pass (`post.ts`) and the direct path below read the same two numbers.
  */
 export const LENS_VIGNETTE = 0.34
-export const LENS_GRAIN    = 0.0144
+
+/**
+ * The grain, as a share of the light it lies on. It was a step added to linear
+ * light, a tenth of a mid-grey and *several times* the light of a shaded wall,
+ * so every dark board and every tree's shadow was black pepper on brown. Grain
+ * is a wobble in the stock's density, which is a factor on the light: even to
+ * the eye down the scale, and nothing where there is nothing.
+ */
+export const LENS_GRAIN = 0.1
+
+/** The light a pixel keeps under a grain `amount` for a `seed` 0..1; mean one. */
+export function grainGain (seed: number, amount: number): number {
+  return 1 + (seed - 0.5) * amount
+}
 
 /** How much of its light a pixel keeps at `reach` (squared distance from the centre, frame half-width 0.5) under a vignette of `amount`. */
 export function vignette (reach: number, amount: number): number {
@@ -385,9 +398,8 @@ const DIRECT_TONE_MAPPING = /* glsl */ `
       dark = 0.0;
     #endif
     color = scapeFilm( color, ( steps - upper * ${RADIX[0].toFixed(1)} ) / ${STRENGTH_STEPS.toFixed(1)}, dark / ${NIGHT_STEPS.toFixed(1)}, exposure );
-    float tone = clamp( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
     float seed = fract( sin( dot( gl_FragCoord.xy, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
-    color = max( color + ( seed - 0.5 ) * ${LENS_GRAIN.toFixed(4)} * lens * ( 0.35 + 2.6 * tone * ( 1.0 - tone ) ), 0.0 );
+    color *= 1.0 + ( seed - 0.5 ) * ${LENS_GRAIN.toFixed(4)} * lens;
     return AgXToneMapping( color * ( exposure / max( toneMappingExposure, 1e-4 ) ) );
   }
 `

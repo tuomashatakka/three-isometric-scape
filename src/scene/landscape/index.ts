@@ -247,7 +247,6 @@ export function createLandscape (
     grid:  skyGrid(config().archipelago.worldSize, quality.skyTexels),
     solid: material => material === materials?.ground || material === materials?.foliage,
     march: quality.shadows ? 0 : quality.sunMarch,
-    slots: quality.contactSlots,
     floor: config().terrain.waterLevel,
   })
 

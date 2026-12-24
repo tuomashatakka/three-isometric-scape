@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the forest throws its shade — sunlight is dimmed by the leaf it crosses and falls through in flecks, and no dark wall is peppered
+
+on the phone a spruce was one ball at half its height, so an open yard beside a wood had no tree shadows and no crown had a dark side. and every shaded board in every frame was speckled black.
+
+- **crowns** ([`caster-light.ts`](src/scene/props/caster-light.ts), new; `crownCaster`): spruce, pine, birch and sapling carry their crown on their geometry, and pine and birch their trunk. the sun is dimmed by the length of the beam inside it, for the turf, the walls and the tree itself, and broken into flecks that are fixed across the beam
+- **binned down the shadow:** a crown takes the cells its shadow covers and follows the sun, so a stand does not fill the slots with trees that shade nothing there
+- **not shaded twice:** the sky map is kept with the trees and without, and a close frame marches the one without
+- **crisper everything:** the casters' penumbra widened 18 cm a metre of throw and now 6, so rails, walls and houses throw edges
+- **grain is a share of the light** (`grainGain`), on both tiers. it was a fixed step added to linear light, several times a shaded wall's own
+- **refactor:** `contact.ts` 598 → 310 lines. the light of each shape moved to `caster-light.ts`, a caster has one reach where it had two, `quality.contactSlots` is one constant for every tier, and guessed balls are the only casters held to a size
+- **lesson:** look at a crop at 4×. the pepper had passed for film grain in every frame before this
+- **cost, phone:** draws, triangles and programs unchanged on every tour pose; one more texture (the sky map without trees), the caster texture 1.2 → 1.8 mb, and about 10 ms of binning when the window or the sun's sweep moves
+- **cost, desktop:** no mesh, pass or program was added (a still's count there swings two to one by whether the shadow map redrew in that frame, so no before and after is quoted); its tree shadows are still the shadow map's, with no flecks
+- **the panel:** unchanged, at its five rows. new pose set `grove`
+
 ## the lens wears a polariser — the sea is blue again, the desktop's islands come out of the fog, and a sunlit yard is lit
 
 every wide frame was milk: a grey sheen over the sound on the phone, and on the desktop a veil that hid the islands.

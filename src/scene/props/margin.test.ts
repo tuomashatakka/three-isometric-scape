@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { contactGlsl } from '../contact.ts'
+import { contactGlsl } from './caster-light.ts'
 import { MARGIN_FRAGMENT, MARGIN_GRASS, MARGIN_RAG, MARGIN_WIDTH, marginWeight } from './margin.ts'
 import { LEAF_KEY } from './sward.ts'
 import { bareness } from './tread.ts'
@@ -33,7 +33,7 @@ describe('margin', () => {
 
   it('reads the contact slots every scape program already declares', () => {
     expect(MARGIN_FRAGMENT).toContain('scapeNearest(')
-    expect(contactGlsl(8, false)).toContain('float scapeNearest (vec2 xz)')
+    expect(contactGlsl(false)).toContain('float scapeNearest (vec2 xz)')
     expect(MARGIN_FRAGMENT).not.toContain('texture2D')
   })
 })

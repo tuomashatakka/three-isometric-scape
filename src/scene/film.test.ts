@@ -12,6 +12,7 @@ import {
   DYE_DENSITY,
   EXPOSURE_SPAN,
   FRAME_VARYING,
+  LENS_GRAIN,
   LENS_VIGNETTE,
   FILM_GLSL,
   LIGHT_SOURCE,
@@ -30,6 +31,7 @@ import {
   packExposure,
   splitTone,
   unpackExposure,
+  grainGain,
   vignette,
 } from './film.ts'
 import { installAerialPerspective } from './aerial.ts'
@@ -164,6 +166,14 @@ describe('the film on a tier with no post chain', () => {
     expect(vignette(0.5, LENS_VIGNETTE)).toBeGreaterThan(0.75)
     expect(vignette(0.5, LENS_VIGNETTE)).toBeLessThan(0.9)
     expect(vignette(0.5, 0)).toBe(1)
+  })
+
+  it('lays the grain on as a share of the light, so a shaded board is as clean as a lit one', () => {
+    const swing = (light: number): number => light * (grainGain(1, LENS_GRAIN) - grainGain(0, LENS_GRAIN)) / light
+
+    expect(swing(0.004)).toBeCloseTo(swing(0.4), 9)
+    expect(swing(0.18)).toBeLessThan(0.15)
+    expect((grainGain(0, LENS_GRAIN) + grainGain(1, LENS_GRAIN)) / 2).toBeCloseTo(1, 9)
   })
 
   it('keeps an out-of-range exposure from bleeding into the strength', () => {
