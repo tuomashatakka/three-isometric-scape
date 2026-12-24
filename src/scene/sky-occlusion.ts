@@ -2,6 +2,7 @@ import { DataTexture, LinearFilter, Matrix4, RGBAFormat, UnsignedByteType, Vecto
 import type { BufferGeometry, Camera, IUniform, InstancedMesh, Material, Mesh, Object3D } from 'three'
 import { createContact } from './contact.ts'
 import type { Occluders } from './contact.ts'
+import { isCrown } from './props/casters.ts'
 import { INTERREFLECTION_GLSL } from './interreflection.ts'
 
 /**
@@ -515,11 +516,26 @@ export interface SkyOcclusionOptions {
   /** Taps the sun's shadow walks (`quality.sunMarch`); 0 on a tier with a shadow map. */
   march: number
 
-  /** Props the contact shade takes at once (`quality.contactSlots`). */
-  slots: number
-
   /** The floor the ground grid starts at where no terrain covers it — the sea. */
   floor: number
+}
+
+/** Whether a family is trees to the contact shade (`crownCaster`), which shades a close frame's crowns itself. */
+function hasCrown (mesh: Mesh): boolean {
+  const casters = mesh.geometry.userData.casters as ArrayLike<number> | undefined
+
+  return casters !== undefined && isCrown(casters)
+}
+
+function heights (data: Uint8Array, size: number): DataTexture {
+  const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType)
+
+  texture.magFilter       = LinearFilter
+  texture.minFilter       = LinearFilter
+  texture.generateMipmaps = false
+  texture.needsUpdate     = true
+
+  return texture
 }
 
 /** One white texel: everything sees the whole sky until the bake lands. */
@@ -532,7 +548,9 @@ function blank (): DataTexture {
 }
 
 export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion {
-  const map: IUniform<DataTexture> = { value: blank() }
+  let full = blank()
+  let bare = full
+  const map: IUniform<DataTexture> = { value: full }
   const rect                       = new Vector4(0, 0, 0, 0)
   const uniforms                   = {
     uSkyMap:      map,
@@ -543,7 +561,7 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
     uSkySun:      { value: new Vector3(0, 1e4, 0) },
   }
   const march   = options?.march ?? 0
-  const contact = createContact(options?.slots ?? 0, march > 0)
+  const contact = createContact(march > 0)
 
   return {
     uniforms: { ...uniforms, ...contact.uniforms },
@@ -558,26 +576,32 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
       if (!options)
         return new Float32Array(0)
 
-      bakeInto(options, groundRoots, standing)
-      return contact.gather(collectSolids(standing, options.solid))
+      const solids = collectSolids(standing, options.solid)
+
+      bakeInto(options, groundRoots, standing, solids)
+      return contact.gather(solids)
     },
 
     update (strength, camera) {
       uniforms.uSkyStrength.value = Math.max(0, strength)
 
-      contact.aim(camera, strength > 0)
+      const near = contact.aim(camera, uniforms.uSkySun.value, strength > 0)
+
+      // The casters are in the frame, so the march asks a map without the crowns: a tree is not shaded twice.
+      map.value = near ? bare : full
     },
 
     // Back to the blank texel rather than freed and left: the landscape keeps
     // this across a rebuild, and the next build draws before its bake lands.
     dispose () {
       contact.dispose()
-      map.value.dispose()
-      map.value = blank()
+      full.dispose()
+      bare.dispose()
+      full = bare = map.value = blank()
     },
   }
 
-  function bakeInto ({ grid, solid, floor }: SkyOcclusionOptions, groundRoots: readonly Object3D[], standing: readonly Object3D[]): void {
+  function bakeInto ({ grid, solid, floor }: SkyOcclusionOptions, groundRoots: readonly Object3D[], standing: readonly Object3D[], solids: readonly Mesh[]): void {
     const ground = new Float32Array(grid.size * grid.size).fill(-Infinity)
     const matrix = new Matrix4()
 
@@ -590,25 +614,31 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
       if (ground[cell] === -Infinity)
         ground[cell] = floor
 
+    // The crowns go in last, over a copy: the map is kept with them and without.
     const into = {
       top:   ground.slice(),
       cover: { area: new Float32Array(ground.length), volume: new Float32Array(ground.length) },
     }
 
-    rasteriseAll(grid, collectSolids(standing, solid), into, matrix)
+    rasteriseAll(grid, solids.filter(mesh => !hasCrown(mesh)), into, matrix)
+
+    const low = into.top.slice()
+
+    settle(ground, { top: low, cover: into.cover })
+    rasteriseAll(grid, solids.filter(hasCrown), into, matrix)
     settle(ground, into)
 
-    const top = into.top
+    const { data, lo, hi } = bakeSky(grid, ground, into.top)
+    const without          = data.slice()
 
-    const { data, lo, hi } = bakeSky(grid, ground, top)
-    const texture          = new DataTexture(data, grid.size, grid.size, RGBAFormat, UnsignedByteType)
+    for (let cell = 0; cell < low.length; cell += 1)
+      without[cell * 4 + 3] = Math.round((low[cell] - lo) / Math.max(1e-3, hi - lo) * 255)
 
-    texture.magFilter       = LinearFilter
-    texture.minFilter       = LinearFilter
-    texture.generateMipmaps = false
-    texture.needsUpdate     = true
-    map.value.dispose()
-    map.value = texture
+    full.dispose()
+    bare.dispose()
+    full      = heights(data, grid.size)
+    bare      = march > 0 ? heights(without, grid.size) : full
+    map.value = full
     rect.set(grid.minX, grid.minZ, 1 / grid.span, 1 / grid.span)
     uniforms.uSkyRange.value.set(lo, hi - lo)
   }

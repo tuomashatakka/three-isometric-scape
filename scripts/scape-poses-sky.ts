@@ -144,6 +144,15 @@ export const SKY_TOURS: Record<string, Pose[]> = {
     set:  [ 'weather.time=0.62', 'weather.rain=0' ],
   })),
 
+  /** The crowns' light (`caster-light.ts`): spruces throwing their height over open turf, morning and afternoon, with no cloud in the way. */
+  grove: [ 0.33, 0.62 ].map(time => ({
+    name: `grove-${time < 0.5 ? 'morning' : 'afternoon'}`,
+    rot:  225,
+    zoom: 13,
+    time,
+    set:  [ 'weather.time=0.62', 'weather.rain=0', 'atmosphere.cloudCover=0', 'camera.focusX=4', 'camera.focusZ=-4' ],
+  })),
+
   shade: [
     { name: 'shade', zoom: 520 },
     { name: 'shade-clear', zoom: 520, set: [ 'atmosphere.cloudCover=0' ]},

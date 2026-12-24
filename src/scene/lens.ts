@@ -34,7 +34,7 @@ import { FILM_GLSL, VEILING_GLARE } from './film.ts'
  *   and bounced off its backing: only what is brighter than the paper white of
  *   the frame (sun glints, lit windows, the sun's own disc) spills, in a ring
  *   wider than the bloom's, tinted warm, never a haze over the whole frame.
- * - **film grain**, strongest in the mid-tones where film shows it.
+ * - **film grain**, a share of the light it lies on, so a shadow stays clean.
  *
  * It runs in linear hdr, before `OutputPass` tone-maps, exactly as the passes
  * it replaces did.
@@ -195,11 +195,7 @@ function fragment (halation: boolean, grain: boolean): string {
 
     col = scapeFilm(max(col, vec3(0.0)), uGrade, uNight, uExposure);
 
-    ${grain
-      ? `
-    float body = clamp(luma(col), 0.0, 1.0);
-    col += (hash(vUv * 1024.0 + uTime) - 0.5) * uGrain * (0.35 + 2.6 * body * (1.0 - body));`
-      : ''}
+    ${grain ? 'col *= 1.0 + (hash(vUv * 1024.0 + uTime) - 0.5) * uGrain;' : ''}
 
     gl_FragColor = vec4(col, source.a);
   }

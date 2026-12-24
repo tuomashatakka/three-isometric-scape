@@ -160,6 +160,34 @@ export function isBlock (casters: ArrayLike<number>, at = 0): boolean {
   return casters[at + 7] < 0
 }
 
+/**
+ * A crown: a tree's leaf, as the segment from the foot of its boughs to its
+ * tip, its widest radius, and how much of that volume is leaf. The flag is a
+ * density past one: 1 + leaf for a spire (a spruce, widest at the foot), 2 +
+ * leaf for a round head. Its light is `crownPath` in `caster-light.ts`.
+ */
+export const ROUND_CROWN = 2
+
+export interface CrownSpec {
+  at?:    readonly [x: number, z: number]
+  foot:   number
+  top:    number
+  radius: number
+  round?: boolean
+
+  /** 0..1, exclusive: how much of the light a beam through the middle loses. */
+  leaf: number
+}
+
+export function crownCaster ({ at: [ x, z ] = [ 0, 0 ], foot, top, radius, round = false, leaf }: CrownSpec): number[] {
+  return caster([ x, foot, z ], [ x, top, z ], radius, (round ? ROUND_CROWN : 1) + Math.min(0.95, Math.max(0.05, leaf)))
+}
+
+/** Whether the caster at `at` is a crown. */
+export function isCrown (casters: ArrayLike<number>, at = 0): boolean {
+  return casters[at + 7] > 1.001
+}
+
 /** The yaw a matrix turns its geometry about y by. */
 function yawOf (matrix: Matrix4): number {
   const e = matrix.elements
@@ -168,9 +196,9 @@ function yawOf (matrix: Matrix4): number {
 }
 
 /**
- * One caster moved by `matrix` (a turn about y and a move — what a placed prop
- * or a plopped building is given): a capsule's two ends, or a block's centre
- * and yaw.
+ * One caster moved by `matrix`: a capsule's or a crown's two ends and its
+ * radius by the matrix's scale, or a block's centre and yaw (a building is
+ * turned about y and moved, never scaled).
  */
 export function moveCaster (casters: ArrayLike<number>, at: number, matrix: Matrix4): number[] {
   const a = end.set(casters[at], casters[at + 1], casters[at + 2]).applyMatrix4(matrix)
@@ -182,7 +210,9 @@ export function moveCaster (casters: ArrayLike<number>, at: number, matrix: Matr
   const b = end.set(casters[at + 4], casters[at + 5], casters[at + 6]).applyMatrix4(matrix)
     .toArray()
 
-  return caster(a, b, casters[at + 3], casters[at + 7])
+  const scale = Math.cbrt(Math.abs(matrix.determinant()))
+
+  return caster(a, b, casters[at + 3] * scale, casters[at + 7])
 }
 
 /**
