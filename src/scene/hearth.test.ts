@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { opticalCover } from './cloud-volume.ts'
 import type { BufferAttribute } from 'three'
 import { SCAPE_CONFIG } from './config.ts'
-import { PLUME_PUFFS, hearthDensity, hearthGeometry, plumeLean, puffOpacity } from './hearth.ts'
+import { PLUME_PUFFS, hearthDensity, hearthGeometry, plumeLean, puffDepth } from './hearth.ts'
 import type { HearthStack } from './hearth.ts'
 import { surveyHearths } from './landscape/hearths.ts'
 import { PLOP_SINK, mergedFloor } from './landscape/fixtures.ts'
@@ -267,9 +268,9 @@ describe('the tiers', () => {
 
 describe('the plume, on every tier', () => {
   test('is as thick from twenty puffs as from eight', () => {
-    const column = (puffs: number): number => 1 - (1 - puffOpacity(0.4, puffs)) ** (puffs / PLUME_PUFFS)
+    const column = (puffs: number): number => opticalCover(puffDepth(0.4, puffs) * puffs / PLUME_PUFFS)
 
-    expect(puffOpacity(0.4, PLUME_PUFFS)).toBeCloseTo(0.4, 9)
+    expect(opticalCover(puffDepth(0.4, PLUME_PUFFS))).toBeCloseTo(0.4, 9)
     expect(column(20)).toBeCloseTo(column(8), 9)
   })
 })

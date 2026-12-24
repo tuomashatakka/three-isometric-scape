@@ -35,7 +35,9 @@ import { yawAlong } from './layout.ts'
 import type { Plot, Vec2 } from './layout.ts'
 import { createSkerrySampler, createTreadSampler } from './samplers.ts'
 import { raiseWashLine } from './wash.ts'
-import { createScatterLod } from './scatter-lod.ts'
+import { createScatterLod, viewHeight } from './scatter-lod.ts'
+import { resolvedCount, sortByPart } from './detail-order.ts'
+import type { DetailOrder } from './detail-order.ts'
 import { familyChroma, instanceTone } from './instance-tone.ts'
 import type { ScatterLodConfig } from './scatter-lod.ts'
 import { hypot } from '../hypot.ts'
@@ -171,6 +173,7 @@ export function createDressing (
   const owned            = {
     geometries: [] as BufferGeometry[],
     instances:  [] as InstancedMesh[],
+    steadings:  [] as { geometry: BufferGeometry; order: DetailOrder }[],
   }
   const farForms             = new Map<string, BufferGeometry>()
   const plopped: Ploppable[] = []
@@ -225,7 +228,7 @@ export function createDressing (
 
   // ---- hero props ----------------------------------------------------------
 
-  const heroes: BufferGeometry[] = []
+  const heroes: BufferGeometry[]                                      = []
 
   /** Where the harbours ended up, so their shallows can be dressed as their own. */
   const harbourAnchors: Vec2[] = []
@@ -580,6 +583,7 @@ export function createDressing (
       geometry.dispose()
 
     merged.computeBoundingSphere()
+    owned.steadings.push({ geometry: merged, order: sortByPart(merged) })
 
     const steading            = new Mesh(merged, materials.ground)
     steading.name             = 'farmstead'
@@ -1148,7 +1152,16 @@ export function createDressing (
 
   return {
     object: root,
-    update: scatter.update,
+
+    update (camera, canvasHeight, lod) {
+      scatter.update(camera, canvasHeight, lod)
+
+      // The scatter's own rule for what is too small to see, part by part.
+      const metres = lod.pixels * viewHeight(camera) / canvasHeight
+
+      for (const { geometry, order } of owned.steadings)
+        geometry.setDrawRange(0, resolvedCount(order, metres))
+    },
 
     dispose () {
       scatter.dispose()

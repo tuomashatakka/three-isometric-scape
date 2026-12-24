@@ -2,6 +2,22 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## cloud and smoke are as thick as what you look through, and the trees get boughs
+
+every wide frame had flat grey plates with cut edges inside its clouds, the chimney beside the yard blew a solid white jet, and the pines were palms on two-tone pipes.
+
+- **one law** (`opticalCover`, `EDGE_DEPTH` in [`cloud-volume.ts`](src/scene/cloud-volume.ts)): what a body hides is its optical depth. a cloud thins over its outer 170 m, for the eye and for the light marched toward the sun. gone are `DECK_EDGE`, `DECK_FRINGE`, `EDGE_CUT`, `deckBody` and the march's 20 m step
+- **smoke** ([`hearth.ts`](src/scene/hearth.ts)): soft balls that thin as they open, torn by noise, lit on the sun's side and veiled by the front like the yard under them
+- **trees** ([`spray.ts`](src/scene/props/spray.ts), [`woodland.ts`](src/scene/props/woodland.ts), [`trunk.ts`](src/scene/props/trunk.ts), new): shoots with needles round them, uneven boughs, sprays that keep a torn outline when the needles are under a pixel, a thinner core, olive for teal, and boles that bend, flare and change bark over a stretch
+- **cost cut** ([`detail-order.ts`](src/scene/landscape/detail-order.ts), new): a merged steading is sorted by part size, and a frame draws the prefix it resolves
+- **instructions:** the backlog had grown to fifty struck-out paragraphs. it is what is open, by surface, and the lessons
+- **lesson:** a hard outline inside something soft is a clamp over too short a distance, not a colour
+- **not solved:** the foot of a conifer's trunk still prints orange; the desktop's wide frames are still hazier than the phone's
+- **cost, phone:** `default`, `noon`, `night` and `winter` 0.62 → 0.30 M triangles, `far` 1.12 → 0.96 M; `near` 0.94 → 0.98 M and `dry` 0.97 → 1.01 M, for the boughs and boles. draws unchanged on every tour pose. no texture, pass or program; a clump noise in the foliage program, two noise reads in the smoke's, and 16 puffs a plume where there were 8
+- **cost, desktop:** `default` 2.21 → 1.60 M triangles, `far` 2.46 → 2.27 M, `near` 3.63 → 3.92 M, draws unchanged. plumes on the middle tier are 20 puffs, from 14
+- **first load:** about 0.25 s more dressing on the bench (2.4 → 2.65 s), the sort and the boles; the same 34 468 instances in the same places
+- **the panel:** unchanged, at its five rows
+
 ## the forest throws its shade — sunlight is dimmed by the leaf it crosses and falls through in flecks, and no dark wall is peppered
 
 on the phone a spruce was one ball at half its height, so an open yard beside a wood had no tree shadows and no crown had a dark side. and every shaded board in every frame was speckled black.

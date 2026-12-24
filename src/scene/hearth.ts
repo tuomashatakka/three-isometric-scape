@@ -6,16 +6,20 @@ import {
   Mesh,
   ShaderMaterial,
   Vector2,
+  Vector3,
 } from 'three'
 import { createSeededRng, defineModule } from 'threejs-scene'
+import { FRONT_SCATTER, frontVeil } from './exposure.ts'
 import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
 import type { SeasonState } from './season.ts'
+import type { WeatherState } from './weather.ts'
 import type { WindState } from './wind.ts'
 import { kilnBurn } from './landscape/kiln.ts'
 import { LAYER } from './layers.ts'
+import { SKY_FILL } from './sky-light.ts'
 
 
 /**
@@ -54,6 +58,9 @@ export interface HearthOptions {
   /** Every stack in the archipelago. Empty is a scape with nothing to smoke. */
   stacks: readonly HearthStack[]
 
+  /** The front, whose veil takes the key off a plume as it does off the yard. */
+  weather: WeatherState
+
   /** Live sky. Unlit geometry, so the light has to be handed to it. */
   daylight: DaylightState
 
@@ -74,24 +81,19 @@ export interface HearthOptions {
 const TAU = Math.PI * 2
 
 /**
- * Radius of a puff where it leaves the flue, in metres.
- *
- * **Metres, and they stay metres.** A chimney is the same chimney over a wider
- * archipelago and at any zoom, so this is neither world-sized nor frame-sized —
- * the audit the scale rule asks for. A little under a metre is the brick stack
- * plus the first breath of air that has got into the smoke; the shader opens it
- * out from there.
- *
- * It was half a metre when this landed, and half a metre is what the flue
- * actually measures — which turned out to be the wrong thing to measure. At the
- * yard pose the whole column came to a wisp thin enough that `scape:diff` scored
- * it as no change at all, and a plume the instruments cannot see is a plume
- * nobody looking at the scape finds either.
+ * Radius of a puff where it leaves the flue, in metres: the bore of the stack,
+ * with the first air already in it. World metres at every zoom.
  */
-const MOUTH_RADIUS = 0.85
+const MOUTH_RADIUS = 0.6
 
 /** How much wider a puff is at the top of its climb than at the mouth. */
-const SPREAD = 5
+const SPREAD = 6
+
+/**
+ * How much deeper a puff is at its middle, at the flue, than `puffDepth`'s: the
+ * column thins as it opens and tears, and is as dense as it was a third of the way up.
+ */
+const PUFF_CORE = 3
 
 /** Metres a plume wanders either side of the wind, at the top of its climb. */
 const WANDER = 1.6
@@ -153,12 +155,13 @@ export function hearthDensity (config: ScapeConfig, growth: number): number {
 export const PLUME_PUFFS = 8
 
 /**
- * One puff's opacity in a plume of `puffs`, so the column is as thick on every
- * tier. A denser tier overlaps more of them at each height, and at one opacity
- * the desktop's plume was a solid white jet where the phone's was smoke.
+ * One puff's optical depth through its middle, at the flue, in a plume of
+ * `puffs`: `density` is what eight of them hide each, and depths add, so the
+ * column is as thick on every tier. What it hides is `opticalCover`'s law, the
+ * clouds' own.
  */
-export function puffOpacity (density: number, puffs: number): number {
-  return 1 - (1 - Math.min(0.98, density)) ** (PLUME_PUFFS / Math.max(1, puffs))
+export function puffDepth (density: number, puffs: number): number {
+  return -Math.log(1 - Math.min(0.98, Math.max(0, density))) * PLUME_PUFFS / Math.max(1, puffs)
 }
 
 /**
@@ -202,6 +205,7 @@ const HEARTH_VERTEX = /* glsl */`
   varying vec2  vOffset;
   varying float vAge;
   varying float vKiln;
+  varying float vSeed;
 
   void main () {
     // Evenly spaced along one shared climb, so a count is continuity rather
@@ -241,46 +245,75 @@ const HEARTH_VERTEX = /* glsl */`
     vOffset = position.xy;
     vAge    = age;
     vKiln   = aKiln;
+    vSeed   = aPuff.y;
 
     gl_Position = projectionMatrix * view;
   }
 `
 
 /**
- * One colour, thinned two ways.
+ * Smoke as a body: how much of it the eye looks through, and which side the sun is on.
  *
- * A round falloff across the puff and a life along the column: dense where it
- * leaves the brick, gone by the top of the climb. One palette entry rather than
- * two, for the reason the gulls carry one — the pale end of a plume is the same
- * smoke seen through less of it, and two colours would be two things to keep in
- * one family by hand.
+ * Each puff is a ball. Its optical depth is the ball's chord, thinner as the
+ * puff opens (the same smoke spread over a wider column, so depth goes as one
+ * over the radius) and torn by two octaves of noise that bite deeper with age:
+ * a column at the flue, rags at the top. It was a round falloff at one opacity
+ * all the way up, which printed as a white jet with a rounded foot.
  */
 const HEARTH_FRAGMENT = /* glsl */`
-  uniform vec3  uColor;
-  uniform float uOpacity;
+  uniform vec3  uLit;
+  uniform vec3  uShade;
+  uniform vec3  uSunView;
+  uniform float uDepth;
   uniform float uBurn;
 
   varying vec2  vOffset;
   varying float vAge;
   varying float vKiln;
+  varying float vSeed;
+
+  float smokeHash (vec2 p) {
+    p = fract(p * vec2(0.1031, 0.1137));
+    p += dot(p, p.yx + 33.33);
+    return fract((p.x + p.y) * p.x * 7.13);
+  }
+
+  float smokeNoise (vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f    = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(smokeHash(cell), smokeHash(cell + vec2(1.0, 0.0)), f.x),
+      mix(smokeHash(cell + vec2(0.0, 1.0)), smokeHash(cell + vec2(1.0, 1.0)), f.x),
+      f.y);
+  }
 
   void main () {
-    float puff = 1.0 - smoothstep(0.15, 1.0, length(vOffset));
+    float r2 = dot(vOffset, vOffset);
+    if (r2 >= 1.0)
+      discard;
 
-    // Out of the flue quickly and away slowly, which is the asymmetry that reads
-    // as rising rather than as pulsing. The column holds most of its density
-    // through the first half of the climb: fading from a third of the way up
-    // left the top two thirds too thin for the diff to see at all.
-    float life = smoothstep(0.0, 0.08, vAge) * (1.0 - smoothstep(0.45, 1.0, vAge));
+    // The puff turns over as it climbs, and its rags are the puff's own.
+    vec2 at    = vOffset * 1.7 + vec2(vSeed * 7.0 + 40.0, vSeed * 3.0 + 40.0 - vAge * 2.0);
+    float torn = smokeNoise(at) * 0.65 + smokeNoise(at * 2.3 + 11.0) * 0.35;
+    float bite = mix(0.15, 0.62, vAge);
+    float body = smoothstep(bite - 0.22, bite + 0.3, torn);
 
-    // The two lanes. A house fire answers to the cold and never goes out; a
-    // kiln answers to the burn window and is out for most of the year.
-    float alpha = mix(uOpacity, uBurn, vKiln) * puff * life;
+    // The chord of a soft ball: squared, so its rim has no outline.
+    float chord = 1.0 - r2;
+    float tau   = mix(uDepth, uBurn, vKiln) * ${PUFF_CORE.toFixed(2)} * chord * chord * body
+                / (1.0 + ${SPREAD.toFixed(3)} * vAge)
+                * smoothstep(0.0, 0.04, vAge) * (1.0 - smoothstep(0.55, 1.0, vAge));
+    float alpha = 1.0 - exp(-tau);
 
     if (alpha < 0.004)
       discard;
 
-    gl_FragColor = vec4(uColor, alpha);
+    // Lit on the sun's side and through the thin of it; the lee keeps the sky.
+    vec3 n     = vec3(vOffset, sqrt(chord));
+    float lit  = clamp((dot(n, uSunView) + 0.5) / 1.5, 0.0, 1.0) * mix(0.55, 1.0, torn);
+
+    gl_FragColor = vec4(mix(uShade, uLit, lit), alpha);
 ${MATTER_FRAGMENT}  }
 `
 
@@ -372,6 +405,7 @@ export function createHearthSmoke ({
   stacks,
   daylight,
   season,
+  weather,
   wind,
 }: HearthOptions): ScapeModule | null {
   if (quality.hearthPuffs < 1 || stacks.length === 0)
@@ -390,8 +424,7 @@ export function createHearthSmoke ({
     // double-sided material into. A puff is flat: the two cover the same pixels.
     forceSinglePass: true,
 
-    // Unlit and unfogged, the way the gulls are — a plume takes its colour from
-    // `uColor`, which is the palette entry already carried to the hour's light.
+    // Unfogged, the way the gulls are; its light is worked out in `update`.
     fog:      false,
     uniforms: {
       uCycle:   { value: 0 },
@@ -399,8 +432,10 @@ export function createHearthSmoke ({
       uLean:    { value: 0 },
       uHeading: { value: new Vector2(1, 0) },
       uSway:    { value: 0 },
-      uColor:   { value: new Color() },
-      uOpacity: { value: 0 },
+      uLit:     { value: new Color() },
+      uShade:   { value: new Color() },
+      uSunView: { value: new Vector3() },
+      uDepth:   { value: 0 },
       uBurn:    { value: 0 },
     },
   })
@@ -414,7 +449,9 @@ export function createHearthSmoke ({
   // bounding volume three would cull against describes a box no puff is in.
   mesh.frustumCulled = false
 
-  const tint    = material.uniforms.uColor.value as Color
+  const lit     = material.uniforms.uLit.value as Color
+  const shade   = material.uniforms.uShade.value as Color
+  const sunView = material.uniforms.uSunView.value as Vector3
   const heading = material.uniforms.uHeading.value as Vector2
   const smoke   = new Color()
 
@@ -430,14 +467,14 @@ export function createHearthSmoke ({
       ctx.scene.add(mesh)
     },
 
-    update (_state, frame) {
+    update (_state, frame, ctx) {
       const live    = config()
       const density = hearthDensity(live, season.growth)
       const burn    = kilnDensity(live, season.phase)
 
-      material.uniforms.uOpacity.value = puffOpacity(density, quality.hearthPuffs)
-      material.uniforms.uBurn.value    = puffOpacity(burn, quality.hearthPuffs)
-      mesh.visible                     = Math.max(density, burn) > 0.004
+      material.uniforms.uDepth.value = puffDepth(density, quality.hearthPuffs)
+      material.uniforms.uBurn.value  = puffDepth(burn, quality.hearthPuffs)
+      mesh.visible                   = Math.max(density, burn) > 0.004
 
       if (!mesh.visible)
         return
@@ -456,12 +493,18 @@ export function createHearthSmoke ({
       heading.set(wind.dirX, wind.dirZ)
       smoke.set(live.palette.smoke)
 
-      // Ambient rather than keyed: a plume is lit from all round by the sky it
-      // is standing in, with a little of the sun in it, and dimmed with the day
-      // so night smoke is a shape against the stars rather than white paper.
-      tint.copy(daylight.hemiSky).lerp(daylight.sun, 0.35)
+      // The key and the dome in the scene's own linear units, on an albedo over
+      // pi, the way the deck and every lit material take them.
+      const { sun, sunStrength, hemiSky, hemiStrength } = daylight
+      const veil                                        = frontVeil(weather.fall)
+      const dome                                        = hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil) / Math.PI
+
+      shade.copy(hemiSky).multiplyScalar(dome)
+      lit.copy(sun).multiplyScalar(sunStrength * (1 - veil) / Math.PI)
+        .add(shade)
         .multiply(smoke)
-        .multiplyScalar(0.35 + 0.65 * daylight.day)
+      shade.multiply(smoke)
+      sunView.copy(daylight.direction).transformDirection(ctx.camera.matrixWorldInverse)
     },
 
     dispose () {

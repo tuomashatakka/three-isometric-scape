@@ -388,9 +388,10 @@ function hangOverTheGround (
     unless(skip, 'hearth', () => createHearthSmoke({
       config,
       quality,
-      stacks: landscape.hearths,
+      stacks:  landscape.hearths,
       daylight,
-      season: landscape.season,
+      season:  landscape.season,
+      weather: landscape.weather,
       wind,
     })),
     unless(skip, 'windows', () => createWindowLamps({

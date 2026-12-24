@@ -6,6 +6,7 @@ import { caster, crownCaster, withCasters } from './casters.ts'
 import type { NordicPalette } from './palette.ts'
 import { sprays } from './spray.ts'
 import type { Spray, SprayKind } from './spray.ts'
+import { trunk } from './trunk.ts'
 
 
 /**
@@ -62,16 +63,16 @@ function whorled (rng: SeededRng, spec: Whorled, form: Form): BufferGeometry[] {
 
     for (let bough = 0; bough < count; bough += 1) {
       const angle = turn + (bough + rng.range(-0.28, 0.28)) / count * TAU
-      const run   = length * rng.range(0.78, 1.14)
+      const run   = length * rng.range(0.62, 1.2)
       const lift  = -0.42 + rise * 0.42 + rng.range(-0.08, 0.08)
 
       list.push({
-        root:   new Vector3(0, spec.foot + span * (rise + rng.range(-0.3, 0.3) / whorls) * 0.95 + 0.12, 0),
+        root:   new Vector3(0, spec.foot + span * (rise + rng.range(-0.38, 0.38) / whorls) * 0.95 + 0.12, 0),
         grow:   new Vector3(Math.cos(angle), lift, Math.sin(angle)),
         face:   UP,
         length: run,
-        width:  Math.min(run * 0.95, TAU * run / count * 0.8) * (far ? 1.5 : 1),
-        droop:  0.2 * (1 - rise),
+        width:  Math.min(run * 0.9, TAU * run / count * 0.85) * (far ? 1.6 : 1),
+        droop:  rng.range(0.1, 0.34) * (1 - rise),
         color:  spec.colors[rng.next() < 0.4 ? 0 : 1],
         depth:  0.3,
       })
@@ -95,7 +96,7 @@ function whorled (rng: SeededRng, spec: Whorled, form: Form): BufferGeometry[] {
   }
 
   return [
-    part(cone(spec.reach * 0.36, span * 0.94, far ? 5 : 7), {
+    part(cone(spec.reach * (far ? 0.3 : 0.17), span * 0.94, far ? 5 : 7), {
       at: [ 0, spec.foot + span * 0.47, 0 ], color: spec.core, jitter: 0.1, rng,
     }),
     sprays(rng, 'needle', list, at => new Vector3(at.x, spec.reach * 0.45, at.z)),
@@ -184,12 +185,21 @@ function massed (rng: SeededRng, spec: Massed, form: Form): BufferGeometry[] {
 /** Norway spruce (kuusi) — the tree that makes the ridge line read as Nordic. */
 export function buildSpruce (rng: SeededRng, palette: NordicPalette, form: Form = 'near'): BufferGeometry {
   return withCasters(mergeParts([
-    part(cyl(0.05, 0.16, 2.2, 6), { at: [ 0, 1.1, 0 ], color: palette.bark, jitter: 0.14, rng }),
+    trunk(rng, {
+      height: 2.2,
+      foot:   0.15,
+      tip:    0.05,
+      bend:   0.03,
+      sides:  form === 'far' ? 3 : 6,
+      rings:  form === 'far' ? 1 : 3,
+      colors: [ palette.bark, palette.barkDark ],
+      turn:   [ 0.2, 1 ],
+    }),
     ...whorled(rng, {
       height: 4.6,
       foot:   0.55,
       reach:  1.02,
-      whorls: 13,
+      whorls: 14,
       boughs: 8,
       colors: [ palette.spruce, palette.spruceLight ],
       core:   palette.spruceCore,
@@ -207,12 +217,16 @@ export function buildPine (rng: SeededRng, palette: NordicPalette, form: Form = 
   ]
 
   return withCasters(mergeParts([
-    // Grey plated bark on the butt, the bare orange only where the wind has polished it.
-    part(cyl(0.13, 0.19, height * 0.46, 7), {
-      at: [ 0, height * 0.23, 0 ], color: palette.bark, jitter: 0.15, rng,
-    }),
-    part(cyl(0.07, 0.13, height * 0.42, 7), {
-      at: [ 0, height * 0.67, 0 ], color: palette.pineBark, jitter: 0.12, rng,
+    // Grey plates on the butt, shed toward the crown to the bare orange.
+    trunk(rng, {
+      height: height * 0.88,
+      foot:   0.17,
+      tip:    0.06,
+      bend:   0.13,
+      sides:  form === 'far' ? 4 : 8,
+      rings:  form === 'far' ? 3 : 9,
+      colors: [ palette.bark, palette.pineBark ],
+      turn:   [ 0.42, 0.95 ],
     }),
     ...form === 'far'
       ? []
@@ -231,8 +245,8 @@ export function buildPine (rng: SeededRng, palette: NordicPalette, form: Form = 
         })),
         { at: [ 0, height * 0.9, 0 ], radius: 0.82, squash: 0.62 },
       ],
-      density: 5,
-      spray:   0.7,
+      density: 8,
+      spray:   0.54,
       climb:   0.7,
       flare:   0.55,
       colors:  [ palette.pine, palette.spruce ],
@@ -249,8 +263,16 @@ export function buildBirch (rng: SeededRng, palette: NordicPalette, form: Form =
   const height = 4
 
   return withCasters(mergeParts([
-    part(cyl(0.05, 0.12, height * 0.85, 6), {
-      at: [ 0, height * 0.425, 0 ], color: palette.birchBark, jitter: 0.07, rng,
+    // Black and fissured at the foot, white above it.
+    trunk(rng, {
+      height: height * 0.85,
+      foot:   0.115,
+      tip:    0.04,
+      bend:   0.1,
+      sides:  form === 'far' ? 3 : 7,
+      rings:  form === 'far' ? 2 : 7,
+      colors: [ palette.birchScar, palette.birchBark ],
+      turn:   [ -0.08, 0.12 ],
     }),
     ...form === 'far'
       ? []
