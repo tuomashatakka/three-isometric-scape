@@ -289,7 +289,7 @@ export function diffuseLighting (foliage: boolean): string {
 export const TRANSMIT_FRAGMENT = /* glsl */`
   #include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
-    reflectedLight.directDiffuse += directionalLights[0].color * material.diffuseColor
+    reflectedLight.directDiffuse += directionalLights[0].color * scapeKeyPass * material.diffuseColor
       * vec3(${TRANSMIT_FILTER.map(v => v.toFixed(2)).join(', ')})
       * (RECIPROCAL_PI * ${FOLIAGE_TRANSMIT.toFixed(2)} * max(0.0, -dot(geometryNormal, directionalLights[0].direction)));
   #endif

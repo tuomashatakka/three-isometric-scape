@@ -315,7 +315,7 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
     // meets the water near its Brewster angle (\`polariser.ts\`).
     float mirror = fresnel * uMirror *
       scapePolariser(seaNormal, viewDir, ${WATER_INDEX.toFixed(2)}) *
-      smoothstep(0.0, 0.35, waterDepth);
+      smoothstep(0.0, 0.35, waterDepth) * (1.0 - iceCover);
 
     outgoingLight = mix(outgoingLight, sky, clamp(mirror, 0.0, 0.82));
 
@@ -351,7 +351,7 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
 
       // Light arriving at the eye, so added after the mirror; never on ice or
       // dry land, and never through a cloud's shadow.
-      outgoingLight += uTrackColor * glint * broken * uTrack * openWater * (1.0 - iceCover) * cloudShade;
+      outgoingLight += uTrackColor * glint * broken * uTrack * openWater * (1.0 - iceCover) * scapeKeyPass;
     }
 
 ${WATER_PHOSPHOR_FRAGMENT}

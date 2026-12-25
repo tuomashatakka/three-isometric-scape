@@ -106,7 +106,7 @@ export const INTERREFLECTION_FRAGMENT = /* glsl */`
   vec3 scapeEchoes   = scapeSkySeen / (1.0 - scapeKin * scapeHidden);
 
   #if NUM_DIR_LIGHTS > 0
-    reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseContribution) * directionalLights[0].color
+    reflectedLight.indirectDiffuse += BRDF_Lambert(material.diffuseContribution) * directionalLights[0].color * scapeKeyPass
       * scapeKin * (scapeHidden * scapeOpposite(scapeSkyFace, scapeToSun, scapeSunSeen));
   #endif
   reflectedLight.indirectDiffuse  *= scapeEchoes;

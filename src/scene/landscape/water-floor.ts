@@ -189,7 +189,7 @@ export const WATER_FLOOR_FRAGMENT = /* glsl */`
   vec2 floorBend  = floorLens(vWaterGround, uCausticPhase);
   vec2 floorSeen  = vWaterGround + floorBend * waterDepth * ${MAX_DEPTH.toFixed(2)};
   vec3 floorTone  = scapeSeabed(floorSeen, shore.gb * 2.0 - 1.0, waterDepth)
-    * scapeCausticGain(floorSeen, floorBend, waterDepth, iceCover);
+    * mix(1.0, scapeCausticGain(floorSeen, floorBend, waterDepth, iceCover), scapeKeyPass);
   diffuseColor.rgb = scapeWaterBody(waterDepth, floorTone);
 `
 

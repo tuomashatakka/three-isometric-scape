@@ -457,7 +457,7 @@ const FRAGMENT = (waterLevel: number, haar: HaarBand) => /* glsl */`
     if ( haarAmount > 0.004 ) {
       float haarColumn = clamp( ${glsl(haar.ceiling)} - vAerial.z, 0.0, ${glsl(Math.max(0, haar.depth))} );
       float haarTau    = haarAmount * ${glsl(HAAR_DENSITY)} * ( ${glsl(HAAR_LANE)} + ${glsl(1 - HAAR_LANE)} * vAerial.w ) * haarColumn;
-      gl_FragColor.rgb = aerialVeil( gl_FragColor.rgb, mix( fogColor, vec3( 1.0 ), clamp( 0.14 + 0.6 * fogLuma, 0.0, 1.0 ) ), haarTau );
+      gl_FragColor.rgb = aerialVeil( gl_FragColor.rgb, mix( fogColor, vec3( 1.0 ), min( 1.0, 0.6 * fogLuma ) ), haarTau );
     }
     if ( fogGround > 0.0 ) {
       float fogTau   = fogGround * ${glsl(1 / FOG_NEAR_STEPS)} * vAerial.w * ( 1.0 - exp( - fogAbove / ${glsl(GROUND_FOG_FOOT)} ) ) * exp( - fogAbove / ${glsl(GROUND_FOG_HEIGHT)} );

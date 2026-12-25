@@ -464,7 +464,7 @@ export function createAtmosphereLayer ({
     const bank = wind && weather ? haarAmount(config().haar, sky.day, wind.strength, weather.wet, mist) : 0
     // The front veils the key and scatters part of it into the sky
     // (`exposure.ts`): a squall falls through grey light, not through sun.
-    // The deck's shade blocks only the sun the front has left (`shadeAmount`).
+    // The deck's shade blocks only the sun the front has left .
     const shade = deckMeanShade(skyCover(config().atmosphere.cloudCover, config().weather.rain)) * (1 - veil)
     // The sun lifts the night's fog by what of its beam reaches the ground
     // (`burnOff`): a clear noon has none, a front keeps a mist all day.
@@ -506,7 +506,6 @@ export function createAtmosphereLayer ({
       incidentLight(rig.sun.color, rig.sun.intensity, direction.y, rig.hemi.color, rig.hemi.intensity, shade),
       sky.day,
       groundKey(luminance(groundAlbedo(ground, turf, snow, snowAmount(config().season.time) * config().season.snow)), landShare(viewSize)),
-      landShare(viewSize),
     )
 
     rig.sun.position.copy(target).addScaledVector(direction, SUN_DISTANCE)

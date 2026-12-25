@@ -169,3 +169,77 @@ export const WATER_ICE_GLSL = /* glsl */`
     return smoothstep(0.45, 0.85, local);
   }
 `
+
+/** Metres across a wide frame's floe and the brash between them. */
+export const FLOE_CELLS = [ 58, 17 ] as const
+
+/** The most of the open sound drift ice covers: wind and tide keep leads open where the water is deep. */
+export const DRIFT_COVER = 0.62
+
+/** The share of a place the floes cover, 0..1, for the front's cover and the depth unit there: shut fast at the bank, drift ice off it. */
+export function floeShare (cover: number, depth: number): number {
+  return cover * (1 + (DRIFT_COVER - 1) * smoothstep(0.35, 0.9, depth))
+}
+
+/**
+ * The sheet, broken into floes. Fragment only.
+ *
+ * The front above is a smooth field, and painted as one it was a blurred grey
+ * veil in diamonds: three sines, from the archipelago. Ice breaks. The field
+ * is read here as a *concentration*, and a floe of a voronoi stands where its
+ * own number is under it, so an edge is plates with black water between them
+ * and shore-fast ice is one sheet with hairline leads. The survey still reads
+ * the smooth front, which is where the pack may stand.
+ *
+ * x the ice, 0..1; y the snow lying on this floe, 0..1; z its ridged rim.
+ */
+export const WATER_FLOES_GLSL = /* glsl */`
+  vec3 scapeFloeHash (vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yxz + 33.33);
+    return fract((q.xxy + q.yzz) * q.zyx);
+  }
+
+  // x metres to the nearest lead, y the floe's own number.
+  vec2 scapeFloeCell (vec2 ground, float cell) {
+    vec2 p     = ground / cell;
+    vec2 base  = floor(p);
+    float near = 8.0;
+    float next = 8.0;
+    float own  = 0.0;
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 at   = base + vec2(float(i), float(j));
+        vec3 rand = scapeFloeHash(at);
+        float d   = distance(p, at + 0.1 + 0.8 * rand.xy);
+        if (d < near) {
+          next = near;
+          near = d;
+          own  = rand.z;
+        }
+        else
+          next = min(next, d);
+      }
+    return vec2((next - near) * 0.5 * cell, own);
+  }
+
+  vec3 scapeFloes (vec2 ground, float depth, float cover) {
+    if (cover <= 0.004)
+      return vec3(0.0);
+
+    float share = cover * mix(1.0, ${DRIFT_COVER.toFixed(2)}, smoothstep(0.35, 0.9, depth));
+    float soft  = 0.35 + scapeFrameMetres() * 0.0016;
+
+    // A floe's outline is chewed, not cut with a ruler.
+    vec2 chew   = 3.0 * vec2(sin(ground.y * 0.31) + sin(ground.y * 0.13 + ground.x * 0.07), sin(ground.x * 0.27) + sin(ground.x * 0.11 - ground.y * 0.09));
+    vec2 sheet  = scapeFloeCell(ground + chew, ${FLOE_CELLS[0].toFixed(1)});
+    vec2 brash  = scapeFloeCell(ground + chew * 0.4, ${FLOE_CELLS[1].toFixed(1)});
+    float lead  = mix(3.2, 0.12, smoothstep(0.55, 1.0, share));
+
+    float big   = smoothstep(lead, lead + soft, sheet.x) * smoothstep(sheet.y - 0.02, sheet.y + 0.02, share);
+    float small = smoothstep(lead * 0.4, lead * 0.4 + soft, brash.x) * smoothstep(brash.y - 0.02, brash.y + 0.02, share * 0.8);
+    float rim   = big * (1.0 - smoothstep(lead + soft, lead + soft + 2.6, sheet.x));
+
+    return vec3(max(big, small), big > small ? 0.6 + 0.4 * fract(sheet.y * 7.3) : 0.3 * brash.y, rim);
+  }
+`

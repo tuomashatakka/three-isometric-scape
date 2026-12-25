@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
 import { MAX_DEPTH } from './shore-mask.ts'
-import { depthUnit, floeField, floeScale, freezeToClose, iceCover, WATER_ICE_GLSL } from './water-ice.ts'
+import { DRIFT_COVER, WATER_FLOES_GLSL, depthUnit, floeField, floeScale, floeShare, freezeToClose, iceCover, WATER_ICE_GLSL } from './water-ice.ts'
 
 
 const { iceReach, iceBreak } = SCAPE_CONFIG.water
@@ -110,5 +110,17 @@ describe('the week the sheet closes', () => {
     const deep    = freezeToClose(40, 40, depthUnit(8), 0.55, iceReach, iceBreak, scale)
 
     expect(shallow).toBeLessThanOrEqual(deep)
+  })
+})
+
+describe('the sheet is floes', () => {
+  test('a shut bay is shut at the bank and has leads off it', () => {
+    expect(floeShare(1, depthUnit(0.5))).toBe(1)
+    expect(floeShare(1, 1)).toBeCloseTo(DRIFT_COVER, 9)
+  })
+
+  test('no front, no ice, whatever the floes say', () => {
+    expect(floeShare(0, 0.3)).toBe(0)
+    expect(WATER_FLOES_GLSL).toContain('return vec3(0.0);')
   })
 })
