@@ -14,6 +14,15 @@ describe('the lens', () => {
     }
   })
 
+  test('is turned by one number: every strength of the glass is a constant share of it', () => {
+    const pass = createLensPass({ halation: true, grain: true })
+
+    pass.look({ lens: 0.5, night: 0, exposure: 1 })
+    expect(pass.uniforms.uLens.value).toBe(0.5)
+    expect(Object.keys(pass.uniforms).sort()).toEqual([ 'tDiffuse', 'uAspect', 'uExposure', 'uLens', 'uNight', 'uTexel', 'uTime' ])
+    pass.dispose()
+  })
+
   test('sharpens flat ground fully and a hard edge hardly at all', () => {
     expect(sharpenHeadroom(0.3, 0.32)).toBeGreaterThan(0.9)
     expect(sharpenHeadroom(0.02, 0.9)).toBeLessThan(0.2)

@@ -196,7 +196,7 @@ export function createDressing (
   // Where anything standing on the ground meets it, and which way that ground
   // faces. All three live next door in `dressing-helpers.ts`, because none of
   // them is about dressing — they are facts about the terrain as drawn.
-  const { heightAt, surfaceAt, standing } = createGroundContact(
+  const { heightAt, surfaceAt, standing, adrift } = createGroundContact(
     config,
     archipelago,
     quality.terrainSegments,
@@ -1025,7 +1025,7 @@ export function createDressing (
       place: () => {
         const spot = place()
 
-        if (!spot)
+        if (!spot || adrift(spot.at))
           return null
 
         const { shade, ...placed } = spot

@@ -372,8 +372,9 @@ export function createCameraControls (
     // never updated — at `maxViewSize` the frame extends ~2000 m along the view
     // axis but the far plane sits at 500 m, clipping the top of the frame.
     // Scale both with the camera distance and the view so the whole archipelago
-    // stays inside the frustum at every zoom. `near` stays positive and `far`
-    // stretches to cover the ground footprint plus the height the camera sits at.
+    // stays inside the frustum at every zoom. `near` may fall behind the eye: a
+    // parallel projection sees there too, and held at zero it cut the sheets of
+    // lit air off along a ruled line across the foot of the frame.
     const radius  = liftedRadius(tilt)
     const sinTilt = Math.max(Math.sin(MathUtils.degToRad(tilt)), 1e-3)
 
@@ -389,7 +390,7 @@ export function createCameraControls (
     const halfWorld = landscape.archipelago.size * 0.5
     const halfDepth = (pose.viewSize + halfWorld) / sinTilt + 20
 
-    camera.near = Math.max(0.1, radius - halfDepth)
+    camera.near = radius - halfDepth
     camera.far  = radius + halfDepth
     camera.updateProjectionMatrix()
 

@@ -55,7 +55,17 @@ export interface GroundContact {
    * ground's lean. See `align.ts`.
    */
   standing(x: number, z: number, yaw: number, tilt: TiltWeight): [number, number, number]
+
+  /**
+   * Whether a placement has lost the dry ground its rule was read on: the drawn
+   * chord off the lip of a stack or a holm falls metres under the field, and a
+   * birch the rule saw on the turf stood on the sea bed with its crown afloat.
+   */
+  adrift(at: readonly [number, number, number]): boolean
 }
+
+/** Metres the drawn ground may lie under the field before what stands there is on a cliff, not on the ground. */
+const FOOTING = 0.9
 
 /**
  * One answer about where the ground is, for everything that stands on it.
@@ -92,6 +102,12 @@ export function createGroundContact (
 
   return {
     heightAt: field.heightAt,
+
+    adrift (at) {
+      const height = field.heightAt(at[0], at[2])
+
+      return height > config.terrain.waterLevel && at[1] < height - FOOTING
+    },
 
     surfaceAt (x, z) {
       const landmass = field.landmassAt(x, z)

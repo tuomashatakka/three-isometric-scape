@@ -45,7 +45,7 @@ more with halation. No focal pass, no depth read.
 
 - The taps are compiled into the program as a constant array: a different count
   is a different program, and 0 compiles the defocus out.
-- `look.lens` scales defocus, fringe, vignette, halation and grain together, live; `look.lens=0`
+- `look.lens` (the pass's one uniform, `uLens`; the strengths are constants in `lens.ts`) scales fringe, vignette, halation and grain together, live; `look.lens=0`
   is the lens with no blur (the branch skips the disc) — the A/B for its picture.
 - To see or price the chain on the mobile build:
   `studio shot --set runtime.effects=all --rebuild` (expect several times the draws).

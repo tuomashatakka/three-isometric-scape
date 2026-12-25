@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { Vector3 } from 'three'
 import { createSeededRng } from 'threejs-scene'
-import { trunk } from './trunk.ts'
+import { TRANSMIT_FRAGMENT, diffuseLighting } from './diffuse.ts'
+import { SPRAY_FRAGMENT, SPRAY_PARS_FRAGMENT } from './spray.ts'
+import { BARK_BASE, trunk } from './trunk.ts'
 
 
 const SPEC = {
@@ -32,6 +34,20 @@ describe('a trunk', () => {
     expect(mean(shades(0, 0.1))).toBeLessThan(0.05)
     expect(mean(shades(3.9, 4))).toBeGreaterThan(0.8)
     expect(mean(shades(1.8, 2.6))).toBeWithin(0.1, 0.9)
+  })
+
+  test('is marked as bark, in metres up the bole, where no leaf or solid part is', () => {
+    const uv = geometry.getAttribute('uv')
+
+    for (let index = 0; index < uv.count; index += 1)
+      expect(uv.getY(index)).toBeCloseTo(BARK_BASE - at.getY(index), 5)
+  })
+
+  test('is lit as wood: no light comes through it, and it is no canopy', () => {
+    expect(SPRAY_PARS_FRAGMENT).toContain('float scapeWood = 0.0;')
+    expect(SPRAY_FRAGMENT).toContain('scapeWood = 1.0;')
+    expect(TRANSMIT_FRAGMENT).toContain('(1.0 - scapeWood)')
+    expect(diffuseLighting(true)).toContain('return 1.0 - scapeWood;')
   })
 
   test('is byte for byte the same for one seed', () => {

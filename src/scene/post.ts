@@ -9,7 +9,7 @@ import type { EffectContext, GodRaysPass } from 'threejs-scene/modules/post'
 import { createAnamorphic, createSsr, createTraa } from 'threejs-scene/modules/post/webgl'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import { dayAmount, sunHeight } from './daylight.ts'
-import { LENS_GRAIN, LENS_VIGNETTE, glareAmount, gradeAmount, nightAmount } from './film.ts'
+import { glareAmount, nightAmount } from './film.ts'
 import { createLensPass } from './lens.ts'
 import type { LensPass } from './lens.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -26,22 +26,6 @@ export interface PostOptions {
   /** The lake surface, so screen-space reflections know what to reflect in. */
   water(): Mesh | null
 }
-
-/**
- * What one unit of `look.lens` is, per effect of the glass.
- *
- * There is no blur. The lens had a depth of field — a tilt-shift disc that
- * opened with the distance off a focal plane — and every run that tuned it
- * found the same thing: a camera that frames twelve metres of yard from the
- * distance this one stands at has a hyperfocal distance shorter than its
- * subject, and *any* visible defocus across a frame that size is the trick
- * that makes a real town photograph as a model of one. The disc, the focal
- * map and its depth read are gone; the sharpen is contrast-adaptive and runs
- * over the whole frame instead of a focused band.
- */
-const LENS_ABERRATION = 3.5
-const LENS_SHARPEN    = 0.3
-const LENS_HALATION   = 0.35
 
 /**
  * What one unit of `look.lens`'s glare is: the bloom's strength and the anamorphic
@@ -253,17 +237,7 @@ export function createAtmospherePost ({
     const { look, daylight, season } = config()
     const day                        = dayAmount(sunHeight(daylight.time - Math.floor(daylight.time), season.time, daylight.latitude, daylight.axialTilt))
 
-    lens?.look({
-      aberration: LENS_ABERRATION * look.lens,
-      vignette:   LENS_VIGNETTE * look.lens,
-      sharpen:    LENS_SHARPEN * Math.min(1, look.lens),
-      halation:   quality.halation ? LENS_HALATION * Math.min(1, look.lens) : 0,
-      grain:      quality.grain ? LENS_GRAIN * Math.min(1, look.lens) : 0,
-      intensity:  gradeAmount(look),
-      night:      nightAmount(day),
-      exposure,
-      veil:       Math.min(1, look.lens),
-    })
+    lens?.look({ lens: look.lens, night: nightAmount(day), exposure })
 
     // The bloom pass belongs to the composer rather than to `effects`, so it is
     // found once by the one property no other pass in the chain carries.
