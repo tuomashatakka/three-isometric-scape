@@ -131,7 +131,15 @@ export function deckFade (cover: number, reveal: number): number {
  * The share of the key a top's facet catches, 0..1: a wrapped lambert,
  * because a cloud scatters light round its own curve and a lee is never black.
  */
-export const TOP_WRAP = 0.45
+export const TOP_WRAP = 0.2
+
+/**
+ * The light a hollow between two turrets keeps, of a crown's: its sky is mostly
+ * cloud. It is a share of all of it, dome and lee included, because a sunlit
+ * deck stands three stops over the land the iris is set for: taken off the key
+ * alone, both sides of every turret printed the same paper white.
+ */
+export const HOLLOW_LIGHT = 0.4
 
 export function topLight (facing: number): number {
   return Math.min(1, Math.max(0, (facing + TOP_WRAP) / (1 + TOP_WRAP)))
@@ -218,11 +226,11 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     // A thick core is brighter from above than a thin edge — more of the light
     // that went in comes back out of the top — and the edge shows the grey of
     // the cloud's own underside through it. The hollows between turrets hold
-    // shade: light that went into them came out of a neighbour's side.
+    // shade, from the sky as much as from the sun.
     float depth  = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + 0.3).toFixed(2)}, heap);
-    float hollow = smoothstep(-0.7, 0.5, billow);
-    float lit    = wrap * mix(0.6, 1.0, depth) * mix(0.55, 1.0, hollow);
-    vec3 colour  = mix(uShade, uLit, lit);
+    float hollow = smoothstep(-0.6, 0.6, billow);
+    float lit    = wrap * mix(0.6, 1.0, depth);
+    vec3 colour  = mix(uShade, uLit, lit) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow);
 
     // The fringe is thin enough to see the sun through: an eye looking into
     // it gets the light the droplets scattered forward (uLining, zero with the

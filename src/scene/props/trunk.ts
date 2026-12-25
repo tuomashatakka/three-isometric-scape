@@ -37,6 +37,13 @@ const TAU = Math.PI * 2
 const FLARE      = 0.55
 const FLARE_RISE = 0.07
 
+/**
+ * `uv.y` a bole starts at, falling a unit a metre up it. Under a solid part's
+ * 0..1, so the foliage program knows bark from leaf (`spray.ts`) and draws its
+ * plates in metres.
+ */
+export const BARK_BASE = -1
+
 /** How far a patch of bark strays from the ring's own colour, and either side of one brightness. */
 const PATCH  = 0.5
 const JITTER = 0.16
@@ -92,7 +99,7 @@ export function trunk (rng: SeededRng, spec: Trunk): BufferGeometry {
         at[ring + up][around].toArray(position, slot * 3)
         out[ring + up][around].toArray(normal, slot * 3)
         tone[ring + up][around].toArray(color, slot * 3)
-        uv.set([ (side + over) / sides, (ring + up) / rings ], slot * 2)
+        uv.set([ (side + over) / sides, BARK_BASE - at[ring + up][around].y ], slot * 2)
         slot += 1
       }
 

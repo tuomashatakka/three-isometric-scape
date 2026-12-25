@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the print gets a white and a black, the clouds get volume, and no tree glows
+
+no daylight frame had a paper white, a real black or more than half its colour, clouds were flat white cut-outs, and every pine stood on a glowing orange pipe.
+
+- **the print** ([`film.ts`](src/scene/film.ts)): AgX is a log image, and it went out nearly unprinted. contrast 0.24 → 0.6, chroma 0.16 → 0.4, dye 0.2 → 0.32, a gentler corner falloff. one function, so the phone and the desktop both have it
+- **cloud tops** ([`clouds.ts`](src/scene/clouds.ts)): steeper turrets, and hollows that lose the sky's light as well as the sun's (`HOLLOW_LIGHT`)
+- **bark** ([`trunk.ts`](src/scene/props/trunk.ts), [`spray.ts`](src/scene/props/spray.ts)): a bole was lit as a leaf, with the sun shining through it. it is a rough solid now, in fissured plates, or dark bands on birch
+- **two defects:** trees stood on the sea bed off the lip of a holm with their crowns afloat (`adrift`), and the sun shafts were cut along a ruled line across the water by a near plane that stopped at the eye
+- **refactor:** the lens pass takes one number where it took seven products of it
+- **lesson:** measure the print before the scene. the 1st and 99th percentile of a frame said in one line what months of work on the light did not
+- **not solved:** the desktop's wide frames are still hazier than the phone's, and it is not the bloom; a low sun rules fine streaks on the cloud tops
+- **cost, phone:** no texture, uniform, pass or program added, draws within one on every tour pose; triangles unchanged but for `near` 0.98 → 1.02 M and `dry` 1.01 → 1.04 M, the tiles the near plane used to cut. about 25 scalar operations on a bole's fragments. `near` spans 21 to 197 of 255 (1st to 99th percentile) from 24 to 187, mean chroma 0.32 from 0.23; `dry` 10 to 208 from 14 to 197; `default` chroma 0.19 from 0.15
+- **the panel:** unchanged, at its five rows
+
 ## a cloud takes the sun and leaves the sky, and the winter sound is broken ice
 
 a cloud's shade was multiplied into the albedo of everything under it, so it dimmed the skylight and the lamps too and printed as grey smoke on the sea. and the `winter` frame was one violet sheet: snow, sea and air at one value.

@@ -1,6 +1,6 @@
 import { Vector2 } from 'three'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
-import { FILM_GLSL, VEILING_GLARE } from './film.ts'
+import { FILM_GLSL, FILM_GRADE, LENS_GRAIN, LENS_VIGNETTE, VEILING_GLARE } from './film.ts'
 
 
 /**
@@ -47,26 +47,17 @@ export interface LensOptions {
   grain:    boolean
 }
 
+/** What the camera hands the pass each frame. The glass's own strengths are constants below, all shares of `lens`. */
 export interface LensLook {
 
-  /** Red/blue split at the corners, in buffer pixels. */
-  aberration: number
-  vignette:   number
-  sharpen:    number
-
-  /** How much of a highlight's excess spills back as a warm ring. */
-  halation:  number
-  grain:     number
-  intensity: number
+  /** `look.lens`: how much glass stands in the way. Over one it adds fringe and falloff, never sharpness or grain. */
+  lens: number
 
   /** How far into the night the eye is (`nightAmount` in film.ts): the rods' share. */
   night: number
 
   /** The iris (the renderer's exposure): the grade reads the print, so it pivots on the card through it. */
   exposure: number
-
-  /** The veil's share, 0..1 (`look.lens`). */
-  veil: number
 }
 
 export interface LensPass extends ShaderPass {
@@ -74,6 +65,13 @@ export interface LensPass extends ShaderPass {
   tick(time: number): void
   size(width: number, height: number): void
 }
+
+/** Red/blue split at the corners, in buffer pixels, and the sharpen, at one unit of `look.lens`. */
+const LENS_ABERRATION = 3.5
+const LENS_SHARPEN    = 0.3
+
+/** How much of a highlight's excess spills back as a warm ring. */
+const LENS_HALATION = 0.35
 
 /** The colour of halation: the red layer lets most light through and returns it, the blue none. */
 export const HALATION_TINT = [ 1, 0.34, 0.12 ] as const
@@ -110,9 +108,8 @@ export const CLARITY_RATIO = 0.5
 function fragment (halation: boolean, grain: boolean): string {
   return /* glsl */ `
   uniform sampler2D tDiffuse;
-  uniform float uGrade, uNight, uExposure, uVeil;
+  uniform float uLens, uNight, uExposure, uTime;
   uniform vec2  uTexel, uAspect;
-  uniform float uAberration, uVignette, uSharpen, uGrain, uTime, uHalation;
 
   varying vec2 vUv;
 
@@ -129,12 +126,14 @@ function fragment (halation: boolean, grain: boolean): string {
   void main () {
     vec4 source = texture2D(tDiffuse, vUv);
     vec3 col    = source.rgb;
+    float glass   = min(uLens, 1.0);
+    float sharpen = ${LENS_SHARPEN.toFixed(2)} * glass;
 
     // Contrast-adaptive sharpening (the shape of AMD's CAS): the cross's
     // headroom between its darkest and brightest tone sets how much a pixel
     // may be pushed, so flat turf and haze crisp up and a hard edge — a roof
     // against the sky — does not ring into a pale halo.
-    if (uSharpen > 0.0) {
+    if (glass > 0.0) {
       vec3 e = textureLod(tDiffuse, vUv + vec2(uTexel.x, 0.0), 0.0).rgb;
       vec3 w = textureLod(tDiffuse, vUv - vec2(uTexel.x, 0.0), 0.0).rgb;
       vec3 n = textureLod(tDiffuse, vUv + vec2(0.0, uTexel.y), 0.0).rgb;
@@ -143,7 +142,7 @@ function fragment (halation: boolean, grain: boolean): string {
       float lo = min(t, min(min(tone(e), tone(w)), min(tone(n), tone(s))));
       float hi = max(t, max(max(tone(e), tone(w)), max(tone(n), tone(s))));
       float headroom = sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 1e-4), 0.0, 1.0));
-      col += (source.rgb - (e + w + n + s) * 0.25) * uSharpen * headroom;
+      col += (source.rgb - (e + w + n + s) * 0.25) * sharpen * headroom;
 
       // Clarity: the same cross five pixels out lifts the mid-scale relief
       // (hulls, ridges, tree crowns) a haze-grey frame flattens.
@@ -152,14 +151,14 @@ function fragment (halation: boolean, grain: boolean): string {
                  + textureLod(tDiffuse, vUv - vec2(wide.x, 0.0), 0.0).rgb
                  + textureLod(tDiffuse, vUv + vec2(0.0, wide.y), 0.0).rgb
                  + textureLod(tDiffuse, vUv - vec2(0.0, wide.y), 0.0).rgb;
-      col += (source.rgb - broad * 0.25) * uSharpen * headroom * ${CLARITY_RATIO.toFixed(2)};
+      col += (source.rgb - broad * 0.25) * sharpen * headroom * ${CLARITY_RATIO.toFixed(2)};
     }
 
     ${halation
       ? `
     // Halation: a ring of taps on the highlight excess, turned per pixel by
     // interleaved gradient noise, tinted by the red layer of the film.
-    if (uHalation > 0.0) {
+    if (glass > 0.0) {
       float spin = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
       vec3  halo = vec3(0.0);
       for (int i = 0; i < ${HALATION_TAPS}; i++) {
@@ -167,35 +166,35 @@ function fragment (halation: boolean, grain: boolean): string {
         vec3  tap = textureLod(tDiffuse, vUv + vec2(cos(a), sin(a)) * ${HALATION_REACH.toFixed(1)} * uTexel, 0.0).rgb;
         halo += min(max(luma(tap) - ${HALATION_THRESHOLD.toFixed(2)}, 0.0), 4.0);
       }
-      col += halo / ${HALATION_TAPS}.0 * uHalation * vec3(${HALATION_TINT.map(v => v.toFixed(2)).join(', ')});
+      col += halo / ${HALATION_TAPS}.0 * glass * ${LENS_HALATION.toFixed(2)} * vec3(${HALATION_TINT.map(v => v.toFixed(2)).join(', ')});
     }`
       : ''}
 
     // Veiling glare: the frame's mean light, spread by the glass over every pixel.
-    if (uVeil > 0.0) {
+    if (glass > 0.0) {
       vec3 mean = vec3(0.0);
       for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
           mean += textureLod(tDiffuse, (vec2(float(i), float(j)) + 0.5) * 0.25, 0.0).rgb;
-      col += min(mean / 16.0, vec3(4.0)) * ${VEILING_GLARE.toFixed(4)} * uVeil;
+      col += min(mean / 16.0, vec3(4.0)) * ${VEILING_GLARE.toFixed(4)} * glass;
     }
     // Lateral chromatic aberration, added as the difference it makes rather
     // than re-sampling the frame per channel.
     vec2  centre = (vUv - 0.5) * uAspect;
     float reach  = dot(centre, centre);
-    if (uAberration > 0.0) {
-      vec2 split = normalize(centre + 1e-6) * reach * uAberration * uTexel;
+    if (glass > 0.0) {
+      vec2 split = normalize(centre + 1e-6) * reach * ${LENS_ABERRATION.toFixed(2)} * uLens * uTexel;
       col.r += textureLod(tDiffuse, vUv + split, 0.0).r - source.r;
       col.b += textureLod(tDiffuse, vUv - split, 0.0).b - source.b;
     }
 
     // cos⁴ falloff of a lens whose half-diagonal sees ~40°.
     float slant = 1.0 / (1.0 + reach * 1.4);
-    col *= mix(1.0, slant * slant, uVignette);
+    col *= mix(1.0, slant * slant, ${LENS_VIGNETTE.toFixed(2)} * uLens);
 
-    col = scapeFilm(max(col, vec3(0.0)), uGrade, uNight, uExposure);
+    col = scapeFilm(max(col, vec3(0.0)), ${FILM_GRADE.toFixed(2)} * glass, uNight, uExposure);
 
-    ${grain ? 'col *= 1.0 + (hash(vUv * 1024.0 + uTime) - 0.5) * uGrain;' : ''}
+    ${grain ? `col *= 1.0 + (hash(vUv * 1024.0 + uTime) - 0.5) * ${LENS_GRAIN.toFixed(4)} * glass;` : ''}
 
     gl_FragColor = vec4(col, source.a);
   }
@@ -213,19 +212,13 @@ const VERTEX = /* glsl */ `
 export function createLensPass ({ halation, grain }: LensOptions): LensPass {
   const pass = new ShaderPass({
     uniforms: {
-      tDiffuse:    { value: null },
-      uGrade:      { value: 1 },
-      uNight:      { value: 0 },
-      uExposure:   { value: 1 },
-      uVeil:       { value: 0 },
-      uTexel:      { value: new Vector2(1, 1) },
-      uAspect:     { value: new Vector2(1, 1) },
-      uAberration: { value: 0 },
-      uVignette:   { value: 0 },
-      uSharpen:    { value: 0 },
-      uHalation:   { value: 0 },
-      uGrain:      { value: 0 },
-      uTime:       { value: 0 },
+      tDiffuse:  { value: null },
+      uLens:     { value: 0 },
+      uNight:    { value: 0 },
+      uExposure: { value: 1 },
+      uTexel:    { value: new Vector2(1, 1) },
+      uAspect:   { value: new Vector2(1, 1) },
+      uTime:     { value: 0 },
     },
     vertexShader:   VERTEX,
     fragmentShader: fragment(halation, grain),
@@ -234,15 +227,9 @@ export function createLensPass ({ halation, grain }: LensOptions): LensPass {
   const uniforms = pass.uniforms
 
   pass.look = look => {
-    uniforms.uAberration.value = look.aberration
-    uniforms.uVignette.value   = look.vignette
-    uniforms.uSharpen.value    = look.sharpen
-    uniforms.uHalation.value   = look.halation
-    uniforms.uGrain.value      = look.grain
-    uniforms.uGrade.value      = look.intensity
-    uniforms.uNight.value      = look.night
-    uniforms.uExposure.value   = look.exposure
-    uniforms.uVeil.value       = look.veil
+    uniforms.uLens.value     = Math.max(0, look.lens)
+    uniforms.uNight.value    = look.night
+    uniforms.uExposure.value = look.exposure
   }
 
   pass.tick = time => {

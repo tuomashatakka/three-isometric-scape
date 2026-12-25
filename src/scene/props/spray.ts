@@ -158,8 +158,16 @@ const FAN           = 8
 const LEAVES_ALONG  = 6
 const LEAVES_ACROSS = 2.4
 
+/** Plates of bark round a bole, and the metres one stands tall. */
+const PLATES     = 7
+const PLATE_RISE = 0.34
+
 export const SPRAY_PARS_FRAGMENT = /* glsl */`
   varying vec2 vScapeSpray;
+
+  // 1 on bark, 0 on leaf: wood is a rough solid to the light and passes none
+  // of it (diffuse.ts). Lit as a leaf, every pine glowed orange.
+  float scapeWood = 0.0;
 
   float sprayHash (vec2 p) {
     p = fract(p * vec2(0.1031, 0.1137));
@@ -215,6 +223,21 @@ export const SPRAY_PARS_FRAGMENT = /* glsl */`
     return vec2(mix(shoot.x, 1.0, soft), mix(shoot.y, 0.9, soft));
   }
 
+  // The light a bole's bark keeps, mean one: plates in broken columns with
+  // fissures between them, or a pale bark's dark bands lying across it.
+  float sprayBark (float around, float rise, float pale, float metres) {
+    float keep   = 1.0 - smoothstep(0.012, 0.06, metres);
+    float column = around * ${PLATES.toFixed(1)} + 0.22 * sin(rise * 9.0) + 0.13 * sin(rise * 23.0 + 1.7);
+    float index  = mod(floor(column), ${PLATES.toFixed(1)});
+    float row    = rise * ${(1 / PLATE_RISE).toFixed(3)} + sprayHash(vec2(index + 3.0, 11.0));
+    vec2  cell   = abs(fract(vec2(column, row)) - 0.5) * 2.0;
+    float tone   = sprayHash(vec2(index + 5.0, floor(row) + 17.0));
+    float crack  = max(smoothstep(0.5, 0.95, cell.x), 0.7 * smoothstep(0.82, 1.0, cell.y));
+    float plate  = (0.86 + 0.5 * tone) * (1.0 - 0.72 * crack);
+    float band   = sprayHash(vec2(floor(rise * 26.0) + 5.0, floor(around * 3.0 + rise * 0.7) + 2.0));
+    return mix(1.0, mix(plate, 1.0 - 0.62 * step(0.8, band), pale), keep);
+  }
+
   vec2 sprayLeaves (float side, float v, float seed, float soft) {
     vec2  g    = vec2(side * ${LEAVES_ACROSS.toFixed(1)} + 0.5, v * ${LEAVES_ALONG.toFixed(1)});
     g.x       += 0.5 * mod(floor(g.y), 2.0);
@@ -254,6 +277,9 @@ export const SPRAY_FRAGMENT = /* glsl */`
       discard;
     cut.y *= 0.72 + 0.56 * clump;
     diffuseColor.rgb *= cut.y;
+  } else if (vScapeSpray.y < -0.5) {
+    scapeWood = 1.0;
+    diffuseColor.rgb *= sprayBark(vScapeSpray.x, -1.0 - vScapeSpray.y, smoothstep(0.25, 0.5, diffuseColor.b), sprayPitch);
   }
 `
 

@@ -58,7 +58,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *air and cloud*
 
-- the desktop `default` and `far` frames are much hazier than the phone's: zero the desktop-only stages one at a time
+- the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
+- the `far` sea is a patchwork of grey cloud images: the deck's mirror covers most of the water in that frame
+- a low sun rules the cloud tops in fine streaks: their slope comes off one map at two scales
 - the `winter` frame's cloud and the snow under it are still near one value, and the mid zoom's sky is a flat mauve
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
 - the sun shafts read the raw field, not the heap: their beams stand in the old gaps
@@ -67,7 +69,6 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *ground and what grows*
 
-- the foot of a conifer's trunk prints orange in the foliage program whatever bark it is given
 - the phone's corn is sparse stalks on bare tilth, and cobbles and wildflowers are scattered over six islands: deal them the way `turf.ts` does
 - snow whitens the turf and does not bury it, and does not lie on the wide frame's crowns
 - hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
@@ -85,6 +86,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - what only a close frame can show belongs to the camera, not to the map
 - check a measured model's *domain* and its input's range before its constants
 - light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
+- measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
+- a guess about which stage paints a haze costs one shot to test. test it before writing it down
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour
 - a raw `ShaderMaterial` is not tone-mapped or encoded: end it on `MATTER_FRAGMENT` or `DEVELOP_FRAGMENT`
 

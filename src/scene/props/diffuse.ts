@@ -221,7 +221,7 @@ const hot = (amp: number, width: number): string =>
 const DIFFUSE_PARS = /* glsl */`
 float scapeLeafShare (vec3 c) {
 #ifdef SCAPE_CANOPY_FOLIAGE
-  return 1.0;
+  return 1.0 - scapeWood;
 #else
   float leaf = smoothstep(${f(LEAF_KEY[0])}, ${f(LEAF_KEY[1])}, (c.g * 2.0 - c.r - c.b) / (c.g + 0.05));
   #ifdef USE_COLOR_ALPHA
@@ -289,7 +289,7 @@ export function diffuseLighting (foliage: boolean): string {
 export const TRANSMIT_FRAGMENT = /* glsl */`
   #include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
-    reflectedLight.directDiffuse += directionalLights[0].color * scapeKeyPass * material.diffuseColor
+    reflectedLight.directDiffuse += (1.0 - scapeWood) * directionalLights[0].color * scapeKeyPass * material.diffuseColor
       * vec3(${TRANSMIT_FILTER.map(v => v.toFixed(2)).join(', ')})
       * (RECIPROCAL_PI * ${FOLIAGE_TRANSMIT.toFixed(2)} * max(0.0, -dot(geometryNormal, directionalLights[0].direction)));
   #endif

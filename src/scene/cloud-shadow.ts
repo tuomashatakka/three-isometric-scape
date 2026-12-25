@@ -220,7 +220,7 @@ export const BILLOW_WIDE = 0.34
 export const BILLOW_NEAR = 0.16
 
 /** How much one unit of billow slope tilts a cloud top's facet: the turrets' relief (the deck's light). */
-export const BILLOW_RELIEF = [ 4.5, 3.0 ] as const
+export const BILLOW_RELIEF = [ 6, 6 ] as const
 
 /**
  * The heaped field, for the raw field, the heap of billows on it (`billow`,

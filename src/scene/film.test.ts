@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test'
 import { AgXToneMapping, CustomToneMapping, MeshBasicMaterial, NoToneMapping, ShaderChunk } from 'three'
 import type { WebGLRenderer } from 'three'
 import {
-  FILM_GRADE,
   VEILING_GLARE,
   glareAmount,
   gradeAmount,
@@ -15,6 +14,7 @@ import {
   LENS_GRAIN,
   LENS_VIGNETTE,
   FILM_GLSL,
+  FILM_GRADE,
   LIGHT_SOURCE,
   LIGHT_TINT,
   MESOPIC_REACH,
@@ -101,7 +101,7 @@ describe('the grade as a whole', () => {
 
     // Under the toe the grade is one gain, so a stop of shade stays a stop.
     expect(gain(CONTRAST_TOE / 4)).toBeCloseTo(gain(CONTRAST_TOE / 32), 6)
-    expect(gain(CONTRAST_TOE / 4)).toBeGreaterThan(0.75)
+    expect(gain(CONTRAST_TOE / 4)).toBeGreaterThan(0.6)
   })
 
   it('is the raw render for a grey at strength zero', () => {
@@ -161,9 +161,9 @@ describe('the film on a tier with no post chain', () => {
     expect(ShaderChunk.fog_pars_vertex).toContain(`varying vec3 ${FRAME_VARYING}`)
     expect(ShaderChunk.fog_vertex).toContain(`${FRAME_VARYING} = gl_Position.xyw`)
 
-    // The centre keeps all its light; a corner of a square frame gives up about a fifth at full lens.
+    // The centre keeps all its light; a corner of a square frame gives up about a sixth at full lens.
     expect(vignette(0, LENS_VIGNETTE)).toBe(1)
-    expect(vignette(0.5, LENS_VIGNETTE)).toBeGreaterThan(0.75)
+    expect(vignette(0.5, LENS_VIGNETTE)).toBeGreaterThan(0.8)
     expect(vignette(0.5, LENS_VIGNETTE)).toBeLessThan(0.9)
     expect(vignette(0.5, 0)).toBe(1)
   })
@@ -245,6 +245,14 @@ describe('the print', () => {
     }
   })
 
+  it('has a white in it: paint under the metered light prints over three stops above the card', () => {
+    const white = film([ 0.9, 0.9, 0.9 ], FILM_GRADE)[1]
+    const card  = film([ MID_GREY, MID_GREY, MID_GREY ], FILM_GRADE)[1]
+
+    // The scene itself holds them 2.3 stops apart, and AgX's log image prints that as two greys.
+    expect(Math.log2(white / card)).toBeGreaterThan(3)
+  })
+
   it('lifts a black shadow with the glass, and leaves a grey card nearly where it was', () => {
     const mean   = [ MID_GREY, MID_GREY, MID_GREY ] as const
     const shadow = veilingGlare([ 0, 0, 0 ], mean, 1)
@@ -302,7 +310,7 @@ describe('the eye on both paths', () => {
   it('declares the night the lens grades with', () => {
     const pass = createLensPass({ halation: false, grain: false })
     expect(pass.material.fragmentShader).toMatch(/uniform float [^;]*uNight/)
-    expect(pass.material.fragmentShader).toContain('scapeFilm(max(col, vec3(0.0)), uGrade, uNight, uExposure)')
+    expect(pass.material.fragmentShader).toContain(`scapeFilm(max(col, vec3(0.0)), ${FILM_GRADE.toFixed(2)} * glass, uNight, uExposure)`)
   })
 
   it('spares a light source on the direct path', () => {

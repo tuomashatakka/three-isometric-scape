@@ -46,8 +46,16 @@ export const LIGHT_TINT = [ 1.05, 1, 0.93 ] as const
 /** The most of the tint the split tone applies, at full grade strength. */
 export const SPLIT_REACH = 0.7
 
-/** Contrast about mid-grey at full grade strength: the exponent's reach over 1. */
-export const CONTRAST_REACH = 0.24
+/**
+ * Contrast about mid-grey at full grade strength: the exponent's reach over 1.
+ *
+ * AgX alone is a *log image*: sixteen stops laid on the screen with room to
+ * spare, meant to be printed. A coast at noon spans six or seven of them, so
+ * at the 0.24 this was, the near yard ran from 24 to 187 of 255 and a white
+ * gable was grey: every frame looked photographed through a dirty window. 0.6
+ * is a print on medium-hard paper, a diffuse white about where paper is.
+ */
+export const CONTRAST_REACH = 0.6
 
 /** Mid-grey in linear light: the pivot the contrast turns about. */
 export const MID_GREY = 0.18
@@ -66,9 +74,10 @@ export const CONTRAST_TOE = 0.09
  * Saturation the film gives back at full strength. AgX walks every colour
  * toward the white point as it brightens — which is what keeps a sunlit gable
  * from going to a flat saturated block — and takes a little chroma from the
- * mid-tones on the way; the print gives that back.
+ * mid-tones on the way; the print gives that back. It was 0.16, and the
+ * daylight frames averaged a chroma of 0.15 to 0.23, about half a slide's.
  */
-export const FILM_SATURATION = 0.16
+export const FILM_SATURATION = 0.4
 
 /**
  * Dye density: how much of its light a fully saturated colour gives up.
@@ -79,7 +88,7 @@ export const FILM_SATURATION = 0.16
  * it prints. It is what separates a moss green from a neon one. A grey has no
  * dye to lay down and is untouched, so the exposure and the white balance hold.
  */
-export const DYE_DENSITY = 0.2
+export const DYE_DENSITY = 0.32
 
 type Rgb = readonly [number, number, number]
 
@@ -261,7 +270,7 @@ export const FILM_GLSL = /* glsl */ `
  * is in the frame and of nothing beside it, so they are the film's — the lens
  * pass (`post.ts`) and the direct path below read the same two numbers.
  */
-export const LENS_VIGNETTE = 0.34
+export const LENS_VIGNETTE = 0.22
 
 /**
  * The grain, as a share of the light it lies on. It was a step added to linear

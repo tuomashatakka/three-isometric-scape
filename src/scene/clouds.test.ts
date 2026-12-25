@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
-import { CLOUD_ALBEDO, DECK_ALPHA, DECK_SOLID, deckAlpha, deckFade, deckLift, deckLight, topLight } from './clouds.ts'
+import { CLOUD_ALBEDO, DECK_ALPHA, DECK_SOLID, HOLLOW_LIGHT, deckAlpha, deckFade, deckLift, deckLight, topLight } from './clouds.ts'
 import { henyeyGreenstein } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
@@ -46,9 +46,14 @@ describe('the cloud deck', () => {
 
   test('a top has relief: lit where it faces the sun, never black in its lee', () => {
     expect(topLight(1)).toBe(1)
-    expect(topLight(0)).toBeGreaterThan(0.25)
+    expect(topLight(0)).toBeGreaterThan(0.1)
     expect(topLight(-1)).toBe(0)
     expect(topLight(0.5)).toBeGreaterThan(topLight(0))
+  })
+
+  test('a hollow between turrets loses its light, sun and sky, by over a stop: relief the film\'s shoulder cannot flatten', () => {
+    expect(HOLLOW_LIGHT).toBeWithin(0.2, 0.5)
+    expect(source).toContain('mix(uShade, uLit, lit) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow)')
   })
 
   test('the relief is read off the raw field, two reads a step apart, and no screen derivative', () => {
