@@ -13,7 +13,7 @@ no daylight frame had a paper white, a real black or more than half its colour, 
 - **refactor:** the lens pass takes one number where it took seven products of it
 - **lesson:** measure the print before the scene. the 1st and 99th percentile of a frame said in one line what months of work on the light did not
 - **not solved:** the desktop's wide frames are still hazier than the phone's, and it is not the bloom; a low sun rules fine streaks on the cloud tops
-- **cost, phone:** no texture, uniform, pass or program added, draws within one on every tour pose; about 25 scalar operations on a bole's fragments. `near` spans 22 to 201 of 255 from 24 to 187, mean chroma 0.31 from 0.23; `default` 0.19 from 0.15
+- **cost, phone:** no texture, uniform, pass or program added, draws within one on every tour pose; triangles unchanged but for `near` 0.98 → 1.02 M and `dry` 1.01 → 1.04 M, the tiles the near plane used to cut. about 25 scalar operations on a bole's fragments. `near` spans 21 to 197 of 255 (1st to 99th percentile) from 24 to 187, mean chroma 0.32 from 0.23; `dry` 10 to 208 from 14 to 197; `default` chroma 0.19 from 0.15
 - **the panel:** unchanged, at its five rows
 
 ## a cloud takes the sun and leaves the sky, and the winter sound is broken ice
