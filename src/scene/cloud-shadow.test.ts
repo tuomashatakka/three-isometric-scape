@@ -166,7 +166,7 @@ describe('cover is how much of the sky is cloud', () => {
   test('the deck\'s mean shade at the opening cover is a share of the field', () => {
     expect(deckMeanShade(0)).toBe(0)
     expect(deckMeanShade(cloudCover)).toBeGreaterThan(0.2)
-    expect(deckMeanShade(cloudCover)).toBeLessThan(0.42)
+    expect(deckMeanShade(cloudCover)).toBeLessThanOrEqual(cloudCover)
   })
 })
 
@@ -224,10 +224,18 @@ describe('and which lakes take it', () => {
   // is written outside either of its tier branches — so one occurrence, and the
   // generator called for whichever lake is built, is both lakes reading it.
   test('both water programs read the shadow, and read the same one', () => {
-    const applied = lake.match(/diffuseColor\.rgb \*= cloudShade;/g)
-
-    expect(applied).toHaveLength(1)
+    expect(lake.match(/scapeKeyPass = scapeCloudShade\(vWaterGround\);/g)).toHaveLength(1)
     expect(lake).toContain('waterColorFragment(!lite)')
+  })
+
+  // Multiplied into the albedo, a cloud dimmed the sky, the lamps and every
+  // wall that never saw the sun.
+  test('no program lays the shade on an albedo', () => {
+    const kit = readFileSync(new URL('props/material.ts', import.meta.url).pathname, 'utf8')
+
+    expect(kit).toContain('scapeKeyPass = scapeCloudShade(vScapeGround);')
+    for (const source of [ kit, lake ])
+      expect(source).not.toMatch(/diffuseColor\.rgb \*=[^;]*scape(KeyPass|CloudShade)/)
   })
 
   /**
@@ -252,14 +260,13 @@ describe('and which lakes take it', () => {
    * colour fragments declare. A program that shaded the albedo and not the sky
    * it reflects is the first cut of this run, and it was very nearly invisible.
    */
-  test('both programs hold the shade for the reflection to read', () => {
-    const held  = lake.match(/float cloudShade = scapeCloudShade\(vWaterGround\);/g)
+  test('the glint and the mirror read the deck too', () => {
     const gleam = readFileSync(
       new URL('landscape/water-gleam.ts', import.meta.url).pathname,
       'utf8',
     )
 
-    expect(held).toHaveLength(1)
+    expect(gleam).toContain('* scapeKeyPass;')
     expect(gleam).toContain('scapeCloudMirror(vWaterGround, deckRay, slopes)')
   })
 })

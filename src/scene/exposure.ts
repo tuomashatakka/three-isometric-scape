@@ -29,10 +29,10 @@ import { luminance } from './white-balance.ts'
 /**
  * The meter's reading at the reference light (clear midsummer noon), in the
  * rig's units: a level card's irradiance. Read under the deck's mean shade
- * (`deckMeanShade`: half the ground under cloud, each column taking the beam's
- * share), so it rose from 2.2 when the shade stopped being a flat 0.42.
+ * (`deckMeanShade`: half the ground under cloud, each column taking the
+ * whole key), so it was 2.48 while the shade was a share of the sky's light too.
  */
-export const METER_REF = 2.48
+export const METER_REF = 2.06
 
 /** The reflectance a meter is calibrated to: the photographer's grey card. */
 export const CARD_GREY = 0.18
@@ -50,20 +50,21 @@ export const CARD_GREY = 0.18
  */
 export const EXPOSURE_NOON = Math.PI / METER_REF
 
-/** The widest the iris opens in the dark of night, in stops over noon: about a third. */
-export const NIGHT_STOPS = 1 / 3
-
-/** The widest it opens in full daylight, under an overcast or a low winter sun, in stops over noon. */
-export const OPEN_STOPS = 0.7
+/** The widest the iris opens in the dark of night, in stops over noon: an eighth. */
+export const NIGHT_STOPS = 1 / 8
 
 /**
- * Stops past {@link OPEN_STOPS} the day's iris opens when the frame is all
- * land. The wide frames' ceiling is sized for sea and cloud; a yard of turf and
- * wet earth under walls in shade is a stop and more darker than either. It was
- * 0.8, and every daylight yard called for more and stood pegged at it: one stop
- * for every sky, and no meter at all.
+ * The widest it opens while there is any daylight, in stops over noon.
+ *
+ * It was 0.7 over the sea and 1.4 more over a yard, by the metres of view, so
+ * a polar noon was a stop and three quarters short in every wide frame: the
+ * meter asked for 5.7 and got 1.7, and lying snow printed as slate. How far the
+ * iris goes is the light's business, and the meter already reads that.
  */
-export const LAND_STOPS = 1.4
+export const OPEN_STOPS = 1.9
+
+/** The day amount by which the iris has its whole daylight range: civil twilight, when a coast is still photographed by the sky. */
+export const OPEN_DAY = 0.25
 
 /**
  * The share of a flat field's light a frame of real ground sends back. The meter
@@ -145,14 +146,11 @@ export function incidentLight (
   return keyLit + luminance(sky) * skyIntensity
 }
 
-/**
- * The widest the iris may open for a day amount 0..1: the night's limit in the
- * dark, the overcast's in the day, and wider by day over a frame of `land` 0..1.
- */
-export function exposureCeiling (day: number, land = 0): number {
-  const open = EXPOSURE_OPEN * 2 ** (LAND_STOPS * land)
+/** The widest the iris may open for a day amount 0..1: the night's limit in the dark, the daylight's from civil twilight up. */
+export function exposureCeiling (day: number): number {
+  const t = Math.min(1, Math.max(0, day / OPEN_DAY))
 
-  return EXPOSURE_NIGHT + (open - EXPOSURE_NIGHT) * Math.min(1, Math.max(0, day))
+  return EXPOSURE_NIGHT + (EXPOSURE_OPEN - EXPOSURE_NIGHT) * t * t * (3 - 2 * t)
 }
 
 /**
@@ -178,10 +176,10 @@ export function groundKey (albedo: number, land = 0): number {
 }
 
 /** The exposure a reading calls for, before the iris adapts to it: the incident light, then the ground's key. */
-export function meteredExposure (incident: number, day: number, key = 1, land = 0): number {
+export function meteredExposure (incident: number, day: number, key = 1): number {
   const ratio = METER_REF / Math.max(1e-4, incident)
 
-  return Math.min(exposureCeiling(day, land), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN * Math.max(1, key)))
+  return Math.min(exposureCeiling(day), Math.max(EXPOSURE_NOON * 0.9, EXPOSURE_NOON * ratio ** METER_GAIN * Math.max(1, key)))
 }
 
 /** One step of the iris toward `target`, for `delta` seconds. Frame-rate independent. */

@@ -123,10 +123,10 @@ const SKY_LIGHT = `vec3 getHemisphereLightIrradiance( const in HemisphereLight h
       vec3 keyDir   = directionalLights[ 0 ].direction;
       vec3 keyFlat  = keyDir - up * dot( keyDir, up );
       float keyLen  = length( keyFlat );
-      float keyLuma = dot( directionalLights[ 0 ].color, ${LUMA} );
+      float keyLuma = dot( directionalLights[ 0 ].color, ${LUMA} ) * scapeKeyPass;
       share         = keyLuma / ( keyLuma + 3.14159 * skyLuma + 1e-4 );
       lean          = share * ( keyLen > 1e-3 ? dot( normal - up * dotNL, keyFlat / keyLen ) : 0.0 );
-      vec3 keyHue   = directionalLights[ 0 ].color / max( keyLuma, 1e-4 );
+      vec3 keyHue   = directionalLights[ 0 ].color / max( dot( directionalLights[ 0 ].color, ${LUMA} ), 1e-4 );
     #else
       vec3 keyHue   = vec3( 1.0 );
     #endif
@@ -181,9 +181,25 @@ export function skyGloss<M extends Material> (material: M, share: number): M {
   return material
 }
 
-/** Whether three's light chunks carry the sky light and mirror yet. */
+/**
+ * How much of the key reaches this fragment through the deck, 0..1: one global
+ * in every lit program, 1 until a program that stands under the clouds writes
+ * it (`scapeCloudPass`'s callers, the kit's materials and the lake).
+ *
+ * Everything the key does reads it (the direct light, the bounce off lit
+ * neighbours, the light through a crown, the sky's lean toward the sun) and
+ * nothing the sky does. The shade used to be multiplied into the *albedo*, so a
+ * cloud dimmed the skylight, the lamps and the walls that never saw the sun.
+ */
+const KEY_PASS_PARS = 'float scapeKeyPass = 1.0;\n'
+
+const KEY_LIGHT = 'getDirectionalLightInfo( directionalLight, directLight );'
+
+/** Whether three's light chunks carry the sky light, the key's pass and the mirror yet. */
 export function skyLightInstalled (): boolean {
-  return ShaderChunk.lights_pars_begin.includes('skyShare') && ShaderChunk.lights_fragment_maps.includes('skyRay')
+  return ShaderChunk.lights_pars_begin.includes('skyShare') &&
+    ShaderChunk.lights_fragment_begin.includes('scapeKeyPass') &&
+    ShaderChunk.lights_fragment_maps.includes('skyRay')
 }
 
 /**
@@ -193,7 +209,9 @@ export function skyLightInstalled (): boolean {
  */
 export function installSkyLight (): void {
   if (!ShaderChunk.lights_pars_begin.includes('skyShare'))
-    ShaderChunk.lights_pars_begin = POLARISER_GLSL + ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
+    ShaderChunk.lights_pars_begin = KEY_PASS_PARS + POLARISER_GLSL + ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
+  if (!ShaderChunk.lights_fragment_begin.includes('scapeKeyPass'))
+    ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(KEY_LIGHT, `${KEY_LIGHT}\n    directLight.color *= scapeKeyPass;`)
   if (!ShaderChunk.lights_fragment_maps.includes('skyRay'))
     ShaderChunk.lights_fragment_maps += SKY_MIRROR
 }

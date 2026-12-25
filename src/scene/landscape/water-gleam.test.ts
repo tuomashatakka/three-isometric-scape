@@ -119,7 +119,7 @@ describe('the sky in the water', () => {
     // The deck is read along a ray the ripple alone bent: the swell's tilt,
     // dragged up to the deck, folded the cloud image into caustic rings.
     expect(WATER_REFLECTION_FRAGMENT).toContain('reflect(-viewDir, deckNormal)')
-    expect(WATER_REFLECTION_FRAGMENT).not.toContain('* cloudShade * swellShade')
+    expect(WATER_REFLECTION_FRAGMENT).not.toContain('* scapeKeyPass * swellShade')
   })
 
   test('one mirror row turns the sun glitter and the moon track with the sky', () => {

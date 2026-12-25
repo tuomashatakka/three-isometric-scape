@@ -29,7 +29,7 @@ import { MAX_DEPTH, bakeShoreMask } from './shore-mask.ts'
 import { COASTLINE_GLSL, coastUniforms } from './coastline.ts'
 import type { FarShore } from './farshore.ts'
 import { WATER_CAPS_GLSL, setCaps } from './water-caps.ts'
-import { WATER_ICE_GLSL } from './water-ice.ts'
+import { WATER_FLOES_GLSL, WATER_ICE_GLSL } from './water-ice.ts'
 import { WATER_SHELTER_GLSL, bakeShelterMask } from './shelter.ts'
 import { SWELL_TILT_GLSL, WATER_SWELL_FACES_GLSL, WATER_SWELL_GLSL, breakerDepth, setSwell, swellRate, swellWavenumber } from './swell.ts'
 import { BOAT_WAKE_GLSL } from './water-wake.ts'
@@ -332,6 +332,7 @@ ${UNTILE_GLSL}
   uniform vec2 uRippleOffset;
   uniform vec3 uFoam;
   uniform vec3 uIce;
+  uniform vec3 uFloeSnow;
   uniform float uRippleScale;
   uniform float uRippleStrength;
   uniform float uSparkleScale;
@@ -363,6 +364,7 @@ ${EYE_GLSL}
 ${SHORE_GLSL}
 ${WATER_SHELTER_GLSL}
 ${WATER_ICE_GLSL}
+${WATER_FLOES_GLSL}
 ${WATER_SURF_GLSL}
 ${WATER_CAPS_GLSL}
 ${WATER_ROOST_GLSL}
@@ -378,14 +380,11 @@ ${BOAT_WAKE_GLSL}
  * depth tint showing through frozen water is the one thing that reads as blue
  * plastic sheeting rather than as a winter.
  *
- * The rim is where the cover is passing through a half — the front between the
- * sheet and the open water. That is the only part of a frozen bay that is
- * actually white, because that is where the floes grind against each other and
- * pile; the rest of it is the sea seen through a lid.
+ * Each floe carries its own snow and a white rim, where the plates grind
+ * against each other and pile (`scapeFloes`, water-ice.ts).
  */
 const WATER_ICE_FRAGMENT = /* glsl */`
-  float iceRim = 4.0 * iceCover * (1.0 - iceCover);
-  vec3 iceTone = mix(uIce, uFoam, iceRim * 0.65) * (0.9 + 0.2 * sheen);
+  vec3 iceTone = mix(uIce, uFloeSnow, max(floes.y, 0.85 * floes.z)) * (0.9 + 0.2 * sheen);
   diffuseColor.rgb = mix(diffuseColor.rgb, iceTone, iceCover);
 `
 
@@ -426,7 +425,8 @@ function waterColorFragment (full: boolean): string {
   #include <map_fragment>
   vec4 shore       = scapeShore(vWaterGround);
   float waterDepth = shore.r;
-  float iceCover   = scapeIce(vWaterGround, waterDepth);
+  vec3 floes       = scapeFloes(vWaterGround, waterDepth, scapeIce(vWaterGround, waterDepth));
+  float iceCover   = floes.x;
   float openWater  = smoothstep(0.04, 0.3, waterDepth);
 
   // The lee the archipelago throws, in one read. One fetch, three readers: the
@@ -460,6 +460,11 @@ function waterColorFragment (full: boolean): string {
   float breakers = scapeSurf(vWaterGround, shore, waterDepth) * (1.0 - iceCover);
   float caps     = scapeCaps(vWaterGround, shelter, openWater) * (1.0 - iceCover);
   float roost    = scapeRoost(vWaterGround, shore, waterDepth) * (1.0 - iceCover);
+
+  // The weather between the sun and the sea, at the lake's own world position:
+  // the key alone, for the lights, the net on the floor and the glint
+  // (water-gleam.ts). The water and the ice keep their colour and their sky.
+  scapeKeyPass = scapeCloudShade(vWaterGround);
 
   // The body: the floor — bent, toned and laced with light — seen through the
   // water, against what deep water sends back. See water-floor.ts.
@@ -497,14 +502,6 @@ ${full ? WATER_TRIM_FRAGMENT : ''}
 ${full ? WATER_GLINT_FRAGMENT : ''}
 ${WATER_ICE_FRAGMENT}
 
-  // The weather between the sun and the sea: the same fetch, cut, drift and
-  // throw the ground takes, at the lake's own world position. Laid over the ice
-  // as well, because a shadow crossing a frozen bay is the one place it has
-  // something white to cross. Held in a local because the reflection reads it
-  // again — see water-gleam.ts, where the larger half of this happens.
-  float cloudShade = scapeCloudShade(vWaterGround);
-  diffuseColor.rgb *= cloudShade;
-
   // The plane spans the whole map, so it has to vanish wherever there is no
   // water under it — otherwise dry land gets painted lake.
   diffuseColor.a *= smoothstep(0.0, 0.03, waterDepth) * clamp(0.5 + waterDepth * 1.7, 0.0, 1.0);
@@ -540,7 +537,7 @@ const WATER_GLINT_FRAGMENT = /* glsl */`
   float glintA = texture2D(uRippleMap, sparkUv + uRippleOffset * 2.1).r;
   float glintB = texture2D(uRippleMap, sparkUv * 1.37 - uRippleOffset * 1.63).r;
   float glint  = pow(clamp(glintA * glintB * 1.42, 0.0, 1.0), 5.0);
-  diffuseColor.rgb += uFoam * glint * uSparkle * openWater * (1.0 - iceCover);
+  diffuseColor.rgb += uFoam * glint * uSparkle * openWater * scapeKeyPass * (1.0 - iceCover);
 `
 
 /**
@@ -751,6 +748,7 @@ export function createWater (
     uShoreScale:       { value: 1 / maskSpan },
     ...coastUniforms(config(), farShore),
     uFreeze:           { value: 0 },
+    uFloeSnow:         { value: new Color(config().palette.snow) },
     uIceReach:         { value: config().water.iceReach },
     uIceBreak:         { value: config().water.iceBreak },
     uFloeScale:        { value: config().terrain.size / config().archipelago.worldSize },
@@ -847,7 +845,7 @@ export function createWater (
       .replace('#include <project_vertex>', WATER_WORLD_VERTEX)
 
     program.fragmentShader = program.fragmentShader
-      .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${AIR_SHADE_DEFINE('cloudShade')}\n${seaChopGlsl(!lite)}`)
+      .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${AIR_SHADE_DEFINE}\n${seaChopGlsl(!lite)}`)
       .replace('#include <map_fragment>', waterColorFragment(!lite))
       .replace('#include <normal_fragment_begin>', lite ? WATER_NORMAL_FRAGMENT_LITE : WATER_NORMAL_FRAGMENT)
       .replace('#include <aomap_fragment>', WATER_ONE_SUN_FRAGMENT)

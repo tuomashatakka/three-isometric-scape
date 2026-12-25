@@ -129,13 +129,12 @@ const SKY_FRAGMENT = INTERREFLECTION_FRAGMENT.replace(
   'vec3(vScapeGround.x, cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz), vScapeGround.y)',
 )
 
-// The shade is kept in a local the fog chunk reads again: the air standing in
-// the cloud's shadow is shaded with the ground under it (`SCAPE_AIR_SHADE`, see
-// \`scapeAirShade\` in cloud-shadow.ts and the haze's last mix in aerial.ts).
+// What the deck lets through of the key (`scapeKeyPass`, sky-light.ts). The
+// albedo is left alone: a cloud takes the sun off a wall, not the paint. The fog
+// chunk reads it again for the air standing in the shadow (`AIR_SHADE_DEFINE`).
 const CLOUD_FRAGMENT = /* glsl */`
   #include <color_fragment>
-  float scapeShade = scapeCloudShade(vScapeGround);
-  diffuseColor.rgb *= scapeShade;
+  scapeKeyPass = scapeCloudShade(vScapeGround);
 `
 
 /**
@@ -923,7 +922,7 @@ export function createScapeMaterials (
           .replace('#include <common>', [
             '#include <common>',
             CLOUD_PARS_FRAGMENT,
-            AIR_SHADE_DEFINE('scapeShade'),
+            AIR_SHADE_DEFINE,
             occlusion.glsl,
             up ? UP_PARS_FRAGMENT : '',
             extra.wind ? SPRAY_PARS_FRAGMENT : '',

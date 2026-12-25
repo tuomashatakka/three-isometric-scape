@@ -261,18 +261,14 @@ export function cloudField (raw: number, billow: number, keep: number, lift = 0)
  */
 export const AIR_SHADE = 0.6
 
-/** The air's shade for a ground shade (\`scapeCloudShade\`'s 0..1): the glsl's twin. */
-export function airShade (groundShade: number): number {
-  return 1 - AIR_SHADE * (1 - Math.min(1, Math.max(0, groundShade)))
-}
-
 /**
- * The line a program that takes the shadow adds after its pars, naming the
- * local its main holds the ground's shade in: the fog chunk (aerial.ts) shades
- * the haze's colour by it. A program without it fogs as before.
+ * The line a program that takes the shadow adds after its pars: the fog chunk
+ * (aerial.ts) shades the haze's colour by what the deck took of the key over the
+ * fragment (`scapeKeyPass`), at the beam's share of the air's light
+ * (`uCloudStrength`, {@link shadeAmount}). A program without it fogs as before.
  */
-export const AIR_SHADE_DEFINE = (local: string): string =>
-  `#define SCAPE_AIR_SHADE ( 1.0 - ${AIR_SHADE.toFixed(2)} * ( 1.0 - ${local} ) )`
+export const AIR_SHADE_DEFINE =
+  `#define SCAPE_AIR_SHADE ( 1.0 - ${AIR_SHADE.toFixed(2)} * uCloudStrength * ( 1.0 - scapeKeyPass ) )`
 
 /**
  * The height the cloud deck is *drawn* at, in metres over the waterline — not
@@ -370,7 +366,7 @@ export function shadeAmount (
  * field they cannot sample on the cpu.
  */
 export function deckMeanShade (cover: number): number {
-  return Math.min(1, Math.max(0, cover)) * shadeAmount(cover, 1, 0)
+  return Math.min(1, Math.max(0, cover)) * coverFade(cover)
 }
 
 /**
@@ -484,12 +480,12 @@ ${CLOUD_PASS_GLSL}
 
   // The light left under the column over \`ground\`: the cut field's soft
   // edge times the beam the column takes (Beer–Lambert, scattered; the depth
-  // over the sun's sine is in \`uCloudDepth\`), weighed by the beam's share.
+  // over the sun's sine is in \`uCloudDepth\`), the key's alone.
   float scapeCloudShade (vec2 ground) {
     float heap  = scapeCloudHeap(ground).x;
     float field = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
     float taken = 1.0 - scapeCloudPass(uCloudDepth * max(heap - ${CLOUD_CUT.toFixed(2)}, 0.0));
-    return 1.0 - uCloudStrength * field * taken;
+    return 1.0 - uCloudCover * field * taken;
   }
 
   // How much cloud the eye sees over \`ground\`: the field at the sky's own

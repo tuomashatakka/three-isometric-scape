@@ -9,6 +9,7 @@ import {
 import type { OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
 import { bakeAlphaField } from 'threejs-scene/modules/assets'
+import { fallTone } from './fall-column.ts'
 import { MATTER_FRAGMENT } from './film.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
@@ -414,6 +415,7 @@ export function createSquallCurtains ({
   })
 
   const tone = new Color()
+  const tint = new Color()
 
   return defineModule<ScapeConfig>({
     name: 'squall',
@@ -442,8 +444,10 @@ export function createSquallCurtains ({
       // Lit by the hour so the shower is never a colour the sky has not been, and taken to the year's own white by whatever share of the
       // fall is frozen — the same three sources the column of drops mixes, so a
       // run that retunes one retunes both.
-      tone.copy(daylight.horizon).lerp(rainTone, RAIN_MIX)
-      tone.lerp(season.snowColor, weather.sleet * 0.7)
+      // Lit through `fallTone`, as the column's drops are: the snow's own white
+      // was laid on unlit, so a polar noon's shower was a sheet of paper.
+      fallTone(tint, tint.copy(rainTone).lerp(season.snowColor, weather.sleet), daylight.horizon, daylight.skyTop)
+      tone.copy(daylight.horizon).lerp(tint, RAIN_MIX + (0.7 - RAIN_MIX) * weather.sleet)
       tone.multiplyScalar(SHADE_RAIN + (SHADE_SNOW - SHADE_RAIN) * weather.sleet)
 
       // How far upwind the band still is, in bands. Positive is weather on its

@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## a cloud takes the sun and leaves the sky, and the winter sound is broken ice
+
+a cloud's shade was multiplied into the albedo of everything under it, so it dimmed the skylight and the lamps too and printed as grey smoke on the sea. and the `winter` frame was one violet sheet: snow, sea and air at one value.
+
+- **the shade is on the light** (`scapeKeyPass`, [`sky-light.ts`](src/scene/sky-light.ts)): one global in every lit program, read by whatever the key does and by nothing the sky does. a shadow on the sound is dark blue with an edge. the beam's share, the hour, the moon and the front no longer weigh the ground's shade; they were there to undo the albedo
+- **floes** (`scapeFloes`, [`water-ice.ts`](src/scene/landscape/water-ice.ts)): the freeze is read as a concentration, so the pack is plates of snow with ridged rims and black leads, fast at the bank and drifting off it. ice no longer mirrors the sky
+- **the iris** has one daylight ceiling (`OPEN_STOPS`). a polar noon was a stop and three quarters short in every wide frame. `LAND_STOPS` is gone
+- **lit fog and snow:** the night bank had a fixed white in it, and a snow squall was unlit paper, a blank sheet over the desktop's winter. both take the sky's light now
+- **lesson:** light goes on the light. a shade on an albedo needs a second constant to undo it at every other hour
+- **not solved:** floes are flat, and their cracks read as drawn lines at mid zoom; the winter's cloud and snow are still close in value
+- **cost, phone:** draws and triangles unchanged on every tour pose; no texture, uniform upload, pass or program added but one colour uniform on the sea. the floes are eighteen hashes a fragment where there is ice, and nothing where there is none
+- **the panel:** unchanged, at its five rows
+
 ## cloud and smoke are as thick as what you look through, and the trees get boughs
 
 every wide frame had flat grey plates with cut edges inside its clouds, the chimney beside the yard blew a solid white jet, and the pines were palms on two-tone pipes.

@@ -27,7 +27,7 @@ the world already has more sites than most frames show — six islands, a hundre
 - **scale and detail** — what close zoom shows (richer geometry, texture detail), what wide zoom shows (silhouettes, coastline, the sea), and an lod that makes the first cost nothing at the second
 - **cost** — fewer draws, fewer triangles, cheaper passes, a faster first load (`scape:bench`); every tier, mobile first
 - **the optical pipeline** — the post chain is a camera, not a stack of filters: one pass per physical stage (scene light, then the glass in [`lens.ts`](src/scene/lens.ts) and the film in [`film.ts`](src/scene/film.ts)), merged rather than appended. a new screen-space effect folds into an existing pass when it reads the same pixels. anything that is a function of one pixel alone (a curve, a tint, a toe) belongs in `film.ts`, where it reaches the phone too: the film runs inside every material's tone mapping on a tier with no chain
-- **the free channels first** — every fogged program already includes the aerial chunk and already carries three's fog uniforms, and tone mapping already runs in every material. a term that rides one of those (`groundFog` on `fogNear`, the film on the exposure) reaches every material on every tier with no new program, no `onBeforeCompile` and no draw. look there before adding a mesh or a pass
+- **the free channels first** — every fogged program already includes the aerial chunk and already carries three's fog uniforms, and tone mapping already runs in every material. a term that rides one of those (`groundFog` on `fogNear`, the film on the exposure, the deck's shade on `scapeKeyPass`) reaches every material on every tier with no new program, no `onBeforeCompile` and no draw. look there before adding a mesh or a pass
 - **the shared kit over the single prop** — a look that belongs to a *kind* of thing (every stone, every board, every roof) lands once, in the helper every prop of that kind is built through (`stonePart`, `soften`, the three scape materials), so one change reaches every island. a term keyed on what the albedo already is (`heathFragment` on greens, `weatheringFragment` on neutral greys) reaches every prop of a kind with no per-prop flag and no new program
 - **a measured model over a hand-tuned envelope** — where a term is an exponent, a stretch and a fade someone picked by eye, the physical distribution behind it is usually fewer lines and holds at every zoom (the sea's glint is cox–munk facets now, not a blinn-phong lobe). a look that falls apart at one zoom is usually missing the variance the pixel no longer resolves
 - **fewer, broader knobs** — one parameter per physical decision (`look.lens` is the grade, glare, fringe, vignette, halation and grain at once; `water.state` is the wind, swell, ripple, surf, whitecaps and the roost; `atmosphere.starlight` is the stars and the aurora). a run that adds a knob should look for two it can merge or retire; the panel only shrinks. a row earns its place by being a *look* someone would turn; the rate a creel bobs at is physics, and lives on as a config leaf for `--set` and the url
@@ -44,21 +44,22 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 - the falu walls and the shingle roofs print near black under overcast: the light on them, not their colour, is the lever
 - a wall's bounce is the island's average floor and half the grey card: weight it by what lies within a few metres, and let the sea be dark
-- the cloud's shade multiplies the *albedo*, so it dims the sky's light too; it belongs on the direct light alone
 - the meter reads the deck's *mean* shade: a cpu read of the field at the focus would open the iris as a shadow crosses the yard. a cloudless noon yard still prints darker than one under broken cloud
 - a crown's shadow on the desktop is the shadow map's, with no flecks; the turf casts none
-- marks of rain and snow are one colour at noon and at dusk, and the bow, halo, stars and lamps are not developed by the film
+- the bow, halo, stars and lamps are not developed by the film
+- a lit window's glow is a hard hexagon on the wall at winter dusk
 
 *sea*
 
 - the mirror's cloud colour is its own constant, not `deckLight` (a units job first); with the deck hidden the desktop sea shows a sawtooth in the mirror
+- ice floes are flat: no freeboard, no pressure ridge that throws a shade, and their cracks read as drawn lines at mid zoom
 - the bed is sand everywhere: rock and kelp shelves read darker from the air. a hull or a skerry darkens no water
 - the far coast's waterline is a polygon at mid zoom; the skerries still wear a dark outline
 
 *air and cloud*
 
 - the desktop `default` and `far` frames are much hazier than the phone's: zero the desktop-only stages one at a time
-- the `winter` frame is a grey-violet sheet: snow, sea and air are one value
+- the `winter` frame's cloud and the snow under it are still near one value, and the mid zoom's sky is a flat mauve
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
 - the sun shafts read the raw field, not the heap: their beams stand in the old gaps
 - the bow at `far` hangs as an arch over the central island
@@ -83,6 +84,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a term that reads only its own noise draws a print. key it on a field the place already has
 - what only a close frame can show belongs to the camera, not to the map
 - check a measured model's *domain* and its input's range before its constants
+- light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
+- a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour
 - a raw `ShaderMaterial` is not tone-mapped or encoded: end it on `MATTER_FRAGMENT` or `DEVELOP_FRAGMENT`
 
 what a run may **not** do is ship something that does not pass the gate, adds cost on the mobile tier without an answer for it, breaks determinism, or leaves the repository harder to read.
