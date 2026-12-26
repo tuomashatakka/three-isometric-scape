@@ -111,8 +111,8 @@ export interface LightsConfig {
     /**
      * How hard a plume answers the wind, 0..1.
      *
-     * A response, not a speed, the way `atmosphere.cloudDrag` and
-     * `atmosphere.mistDrag` are: the bearing and the strength are the scape's
+     * A response, not a speed, the way `atmosphere.cloudDrag`
+     * is: the bearing and the strength are the scape's
      * one wind, and this only decides how far downwind the column has been laid
      * over by the time it has climbed its full {@link ScapeConfig.hearth.rise}.
      */

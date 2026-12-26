@@ -64,8 +64,79 @@ export function shelfDepth (distance: number, width: number, maxDepth: number): 
   return SHELF_FOOT + (maxDepth - SHELF_FOOT) * t ** SHELF_PROFILE
 }
 
-const ORTHOGONAL = 1
-const DIAGONAL   = Math.SQRT2
+/**
+ * One line of the squared distance transform (Felzenszwalb and Huttenlocher,
+ * 2012): the lower envelope of the parabolas standing on `line`, in place.
+ */
+function envelope (line: Float64Array, length: number, foot: Int32Array, from: Float64Array, source: Float64Array): void {
+  source.set(line)
+
+  let last = -1
+
+  for (let q = 0; q < length; q += 1) {
+    if (!Number.isFinite(source[q]))
+      continue
+
+    let start = Number.NEGATIVE_INFINITY
+
+    while (last >= 0) {
+      const p = foot[last]
+      start   = (source[q] + q * q - source[p] - p * p) / (2 * (q - p))
+
+      if (start > from[last])
+        break
+      last -= 1
+      start = Number.NEGATIVE_INFINITY
+    }
+    last      += 1
+    foot[last] = q
+    from[last] = start
+  }
+
+  if (last < 0)
+    return
+
+  for (let q = 0, k = 0; q < length; q += 1) {
+    while (k < last && from[k + 1] < q)
+      k += 1
+    line[q] = (q - foot[k]) ** 2 + source[foot[k]]
+  }
+}
+
+/**
+ * Texels from every texel of a `size`² grid to the nearest one `inside`,
+ * exactly; infinite where there is none.
+ *
+ * It was a two-pass chamfer, "within a few percent of euclidean". The distance
+ * was, and its *gradient* was not: a chamfer's level sets are octagons, so the
+ * seaward bearing baked off it (`shore-mask.ts`) took eight values, and the
+ * surf, the sand ripples and the race were combed along the creases.
+ */
+export function distanceField (inside: (slot: number) => boolean, size: number): Float32Array {
+  const field  = new Float32Array(size * size)
+  const line   = new Float64Array(size)
+  const source = new Float64Array(size)
+  const from   = new Float64Array(size)
+  const foot   = new Int32Array(size)
+
+  for (let i = 0; i < field.length; i += 1)
+    field[i] = inside(i) ? 0 : Number.POSITIVE_INFINITY
+
+  const sweep = (first: number, stride: number): void => {
+    for (let i = 0; i < size; i += 1)
+      line[i] = field[first + i * stride]
+    envelope(line, size, foot, from, source)
+    for (let i = 0; i < size; i += 1)
+      field[first + i * stride] = line[i]
+  }
+
+  for (let column = 0; column < size; column += 1)
+    sweep(column, size)
+  for (let row = 0; row < size; row += 1)
+    sweep(row * size, 1)
+
+  return field.map(Math.sqrt)
+}
 
 /**
  * Lay the shelf over a depth grid (fractions of `maxDepth`, row-major, `size`²
@@ -74,45 +145,9 @@ const DIAGONAL   = Math.SQRT2
  * the nearest texel at or under {@link SHELF_FOOT}.
  */
 export function shelveDepth (depth: Float32Array, size: number, span: number, maxDepth: number, seed: number): Float32Array {
-  const step  = span / (size - 1)
-  const foot  = SHELF_FOOT / maxDepth
-  const reach = new Float32Array(size * size)
-
-  for (let i = 0; i < reach.length; i += 1)
-    reach[i] = depth[i] <= foot ? 0 : Number.POSITIVE_INFINITY
-
-  // Two-pass chamfer: forward over the top-left neighbours, back over the
-  // bottom-right ones. Within a few percent of euclidean, which is far under
-  // what the width field varies by.
-  const relax = (slot: number, column: number, row: number, cost: number): void => {
-    if (column < 0 || column >= size || row < 0 || row >= size)
-      return
-
-    const through = reach[row * size + column] + cost
-
-    if (through < reach[slot])
-      reach[slot] = through
-  }
-
-  for (let row = 0; row < size; row += 1)
-    for (let column = 0; column < size; column += 1) {
-      const slot = row * size + column
-
-      relax(slot, column - 1, row, ORTHOGONAL)
-      relax(slot, column, row - 1, ORTHOGONAL)
-      relax(slot, column - 1, row - 1, DIAGONAL)
-      relax(slot, column + 1, row - 1, DIAGONAL)
-    }
-  for (let row = size - 1; row >= 0; row -= 1)
-    for (let column = size - 1; column >= 0; column -= 1) {
-      const slot = row * size + column
-
-      relax(slot, column + 1, row, ORTHOGONAL)
-      relax(slot, column, row + 1, ORTHOGONAL)
-      relax(slot, column + 1, row + 1, DIAGONAL)
-      relax(slot, column - 1, row + 1, DIAGONAL)
-    }
-
+  const step    = span / (size - 1)
+  const foot    = SHELF_FOOT / maxDepth
+  const reach   = distanceField(slot => depth[slot] <= foot, size)
   const shelved = new Float32Array(depth.length)
 
   for (let row = 0; row < size; row += 1)

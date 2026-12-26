@@ -81,7 +81,16 @@ suspect. For a wide frame that reads grey, strip the air first —
 `--set atmosphere.fogDensity=0 --hide cloud,squall,mist` — and look at the
 bare land and sea: what is still wrong then is material, not atmosphere. Hidden meshes come back on the next look.
 
+When every knob leaves the look standing, paint the *terms* instead: before the
+chunk's last line add `if (uMirror > 90.0) outgoingLight = vec3(termA, termB, termC);`
+and shoot with `--set water.mirror=95 --set look.lens=0`. One shot shows where each
+term acts; it found a surf collar the backlog had down as mirrored cloud.
+Pick a live uniform as the switch (a baked one never fires), and take the line out after.
+
 ## traps
+
+- **`--hide` matches inside words.** `rain` hides `terrain` too, and the land
+  goes with the shower. Read the census names first; `squall-1`, `sun-shafts` are safe.
 
 - **a season, hour or zoom jump cuts the iris; a `--set` of the weather or the
   cover does not.** For a brightness A/B on those, add `--frames 30` or the

@@ -100,7 +100,7 @@ describe('the texture catalogue', () => {
   test('refuses to hand out a map it does not build, rather than answering nothing', () => {
     const catalogue = createTextureCatalogue(1)
 
-    expect(() => catalogue.get('mist.field')).toThrow(/baked/u)
+    expect(() => catalogue.get('sky.aurora')).toThrow(/baked/u)
     catalogue.dispose()
   })
 

@@ -643,7 +643,7 @@ function shadeLine (shade: MapStats['shade']): string {
   return `shade ${shade.shade}  beam ${shade.beam}  cover ${shade.cover}  ` +
     `light ${shade.light}  throw ${shade.reach}m @ ${shade.bearing}°  ` +
     `bank ${shade.bank} over ${shade.bankTile}m  ` +
-    `repeats ${shade.mistRepeats}x mist / ${shade.repeats}x cloud / ${shade.bankRepeats}x bank` +
+    `repeats ${shade.repeats}x cloud / ${shade.bankRepeats}x bank` +
     (shade.bank <= 0
       ? '  <- unbanked: the cloud tile is the only period, and it is the lattice'
       : '') +

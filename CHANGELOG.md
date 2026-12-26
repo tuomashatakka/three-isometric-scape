@@ -2,6 +2,22 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the surf is lines of breaking water, the sun glitters on the sound, and the milk is gone
+
+every wide frame's sea was a patchwork of grey smears. the brief blamed mirrored cloud; false colour showed a surf term laying a white share over a hundred metres of shelf round every rock, a sun sheen with no texture in it, and a mirror full of white cloud.
+
+- **breakers** ([`water-surf.ts`](src/scene/landscape/water-surf.ts), new): crests lie along the depth contours, a white roller and the lace it leaves, in short lengths outside and joined up inshore. the race's foam goes through the same lace, so its hard-edged shards are gone
+- **glitter** ([`water-gleam.ts`](src/scene/landscape/water-gleam.ts)): the wide sheen is flashes a pixel or two across, with the same mean light
+- **the mirror:** a cloud base is half the horizon's brightness, not 0.92 of it, and a frame that resolves no facet takes the clouds' mean and not an image of each
+- **a bug:** the shelf's distance was a chamfer, so the seaward bearing under the surf, the sand ripples and the race snapped to eight directions. it is an exact euclidean transform now, with a test
+- **removed:** `mist.ts`, its texture, its knob and its tier count. the upright mist cards added no fog a frame could show, and drew ruled lines over the desktop's sea and yard
+- **refactor:** `water.ts` 1061 → 558 lines, its stages in `water-shader.ts`; the desktop's separate foam trim folded into the surf
+- **lesson:** test the suspect before fixing it. the backlog's was wrong
+- **not solved:** the breakers have no relief, and the desktop's wide frames are still hazier than the phone's (the mist cards are ruled out)
+- **cost, phone:** one draw fewer on every tour pose, triangles unchanged. a wide sea fragment skips the mirror's three cloud taps; one inside the surf takes two more reads. no pass or program added
+- **cost, desktop:** two transparent cards fewer, three on ultra. draw counts there swing with the shadow map's redraw, so none is quoted
+- **the panel:** unchanged, at its five rows
+
 ## the print gets a white and a black, the clouds get volume, and no tree glows
 
 no daylight frame had a paper white, a real black or more than half its colour, clouds were flat white cut-outs, and every pine stood on a glowing orange pipe.

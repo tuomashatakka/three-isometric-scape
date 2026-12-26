@@ -791,7 +791,7 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
    * The wind, and the only one in the scape.
    *
    * Every system that answers to it keeps a dimensionless *response* rather than
-   * a rate of its own — `atmosphere.cloudDrag`, `atmosphere.mistDrag`,
+   * a rate of its own — `atmosphere.cloudDrag`,
    * `mill.spin`, the gulls' wingbeat — so one gust is one wave crossing the
    * grass, the mist, the sea and the sky together. See `scene/wind.ts`.
    */
@@ -866,16 +866,7 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
     hazeHeight: number
     mistAmount: number
 
-    /**
-     * How hard the ground mist answers the wind, 0..1.
-     *
-     * A response, not a speed. The rate is `wind.speed` and the direction is
-     * `wind.bearing`; this only decides how much of that the sheets take, which
-     * is what keeps a bank of fog moving slower than the cloud above it without
-     * either of them having a wind of its own.
-     */
-    mistDrag: number
-    skyTop:   number
+    skyTop: number
 
     /**
      * The day's light: the sun's beam at noon. The sky's is a share of it —
@@ -1465,7 +1456,6 @@ export const SCAPE_CONFIG = {
     fogBreath:   0.08,
     hazeHeight:  120,
     mistAmount:  0.34,
-    mistDrag:    0.36,
     skyTop:      0x55728a,
     sunStrength: 2.85,
     hemiSky:     0xc2cfd2,

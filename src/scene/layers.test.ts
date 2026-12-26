@@ -7,7 +7,6 @@ import { LADDER, atmosphereQuality, unlockEffects } from './quality.ts'
 const ORDER = [
   'water',
   'beacon',
-  'mist',
   'birds',
   'rain',
   'clouds',
@@ -49,9 +48,8 @@ describe('the transparent layer ladder', () => {
         expect(LAYER[name]).toBeGreaterThan(LAYER.water)
   })
 
-  test('the beams are over the water and under the fog', () => {
+  test('the beams are over the water', () => {
     expect(LAYER.beacon).toBeGreaterThan(LAYER.water)
-    expect(LAYER.beacon).toBeLessThan(LAYER.mist)
   })
 
   /**
@@ -60,11 +58,6 @@ describe('the transparent layer ladder', () => {
    * richest tier *and* `unlockEffects`, which lifts several counts to a floor.
    */
   test('no multi-sheet band can index into the one above it', () => {
-    // The mist band is the tightest: sheets index from its base, then the
-    // upright slices start again above those.
-    const mist = widest(quality => quality.mistLayers)
-
-    expect(LAYER.mist + mist * 2).toBeLessThan(LAYER.rain)
     expect(LAYER.clouds + 8).toBeLessThan(LAYER.aurora)
     expect(LAYER.aurora + widest(quality => quality.auroraLayers)).toBeLessThan(LAYER.stars)
   })

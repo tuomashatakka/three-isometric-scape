@@ -33,7 +33,6 @@ import type { SwellStats } from '../src/scene/landscape/swell.ts'
 import { moonGlint, phosphorAmount, trackAmount } from '../src/scene/landscape/water-gleam.ts'
 import { haarAmount } from '../src/scene/haar.ts'
 import { dampAir } from '../src/scene/aerial.ts'
-import { TILE_UNITS } from '../src/scene/mist.ts'
 import { shaftAmount, shaftSheetHeights } from '../src/scene/shafts.ts'
 import {
   HAIL_CENTRE,
@@ -247,7 +246,6 @@ export interface WeatherStats {
      * wallpaper, and a bank that does not complete one period across the whole
      * archipelago is weather.
      */
-    mistRepeats: number
     repeats:     number
     bankRepeats: number
   }
@@ -615,7 +613,6 @@ export function shadeStats (config: ScapeConfig): WeatherStats['shade'] {
     // times the tile fits across the world the camera can be pointed at.
     bank:        round(weatherBank, 2),
     bankTile:    round(bankTile),
-    mistRepeats: round(skyRepeats(world, TILE_UNITS), 1),
     repeats:     round(skyRepeats(world, cloudScale), 1),
     bankRepeats: round(skyRepeats(world, bankTile), 2),
   }

@@ -9,9 +9,9 @@ describe('readSkips', () => {
   })
 
   test('reads a comma-separated list, spaces and all', () => {
-    const skipped = readSkips('water, mist', () => undefined)
+    const skipped = readSkips('water, clouds', () => undefined)
 
-    expect([ ...skipped ].sort()).toEqual([ 'mist', 'water' ])
+    expect([ ...skipped ].sort()).toEqual([ 'clouds', 'water' ])
   })
 
   test('reports a name it does not know rather than dropping it quietly', () => {

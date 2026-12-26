@@ -4,6 +4,7 @@ import {
   GLINT_CHOP,
   GLINT_NEAR_SHARE,
   GLINT_SLICK,
+  GLITTER_GAIN,
   WATER_REFLECTION_FRAGMENT,
   beckmann,
   glintVariance,
@@ -179,7 +180,7 @@ describe('the glint is a distribution', () => {
   // The slopes are the world's and the normal is the view's: added unturned,
   // every wave tipped at the eye whichever way it ran, at every heading.
   test('no slope is added to the normal without being turned into the view', async () => {
-    const source = await Bun.file(`${import.meta.dir}/water.ts`).text()
+    const source = await Bun.file(`${import.meta.dir}/water-shader.ts`).text()
     const adds   = [ ...source.matchAll(/normalize\(normal [+-] ([^\n]*)/g) ].map(match => match[1])
 
     expect(adds.length).toBe(3)
@@ -188,8 +189,34 @@ describe('the glint is a distribution', () => {
   })
 
   test('the sea has one sun: three’s own lobes are off it', async () => {
-    const source = await Bun.file(`${import.meta.dir}/water.ts`).text()
+    const source = await Bun.file(`${import.meta.dir}/water-shader.ts`).text()
 
     expect(source).toContain('reflectedLight.directSpecular   = vec3(0.0)')
+  })
+
+  // The wide sheen is broken into flashes, and must not get brighter for it.
+  test('the glitter averages to the light it breaks up', () => {
+    const hash   = (n: number): number => {
+      const s = Math.sin(n * 127.1) * 43758.5453
+      return s - Math.floor(s)
+    }
+    const smooth = (t: number): number => t * t * (3 - 2 * t)
+    const mix    = (a: number, b: number, t: number): number => a + (b - a) * t
+    const count  = 40_000
+    let sum      = 0
+
+    // `floorNoise`, over random corners and a random place between them.
+    for (let i = 0; i < count; i += 1) {
+      const [ a, b, c, d, u, v ] = Array.from({ length: 6 }, (_, k) => hash(i * 6 + k))
+      sum += mix(mix(a, b, smooth(u)), mix(c, d, smooth(u)), smooth(v)) ** 4
+    }
+    expect(sum / count * GLITTER_GAIN).toBeGreaterThan(0.9)
+    expect(sum / count * GLITTER_GAIN).toBeLessThan(1.1)
+  })
+
+  // The clouds a wide frame's sea would mirror are averaged, not read: three
+  // smeared taps of the deck saved on every fragment of the sound.
+  test('a frame that holds no facet reads no cloud image', () => {
+    expect(WATER_REFLECTION_FRAGMENT).toContain('wide < 1.0 ? scapeCloudMirror(vWaterGround, deckRay, slopes) : 0.0')
   })
 })

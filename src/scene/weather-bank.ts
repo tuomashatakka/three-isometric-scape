@@ -233,37 +233,3 @@ export const WEATHER_BANK_GLSL = /* glsl */`
     return mix(1.0, cut, uWeatherBank);
   }
 `
-
-/**
- * The bank, wired into a world-pinned sheet's own program.
- *
- * Four snippets rather than one because that is how three's chunks are replaced,
- * and they are here rather than in the two modules that use them because the
- * cloud deck and the mist are the same graft: a world position carried down as a
- * varying, and the bank multiplied into the alpha the map produced.
- *
- * World `xz` off the model matrix rather than the plane's uv, and that is the
- * decision worth writing down. Every sheet in both families carries its own
- * `map.repeat` and its own scrolling offset, so a uv would be a different field
- * on every sheet and none of them the one the ground reads. The model matrix is
- * the single frame all of them — and the four ground programs — already share.
- */
-export const WEATHER_BANK_PARS_VERTEX = /* glsl */`
-  varying vec2 vWeatherGround;
-`
-
-export const WEATHER_BANK_BEGIN_VERTEX = /* glsl */`
-  #include <begin_vertex>
-  vWeatherGround = (modelMatrix * vec4(position, 1.0)).xz;
-`
-
-export const WEATHER_BANK_PARS_FRAGMENT = /* glsl */`
-  uniform sampler2D uCloudMap;
-  varying vec2 vWeatherGround;
-${WEATHER_BANK_GLSL}
-`
-
-export const WEATHER_BANK_MAP_FRAGMENT = /* glsl */`
-  #include <map_fragment>
-  diffuseColor.a *= scapeWeatherBankMask(vWeatherGround);
-`

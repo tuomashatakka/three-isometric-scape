@@ -52,14 +52,16 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *sea*
 
 - the mirror's cloud colour is its own constant, not `deckLight` (a units job first); with the deck hidden the desktop sea shows a sawtooth in the mirror
+- the breakers are flat white on a flat sea: no face, no shade in front of the roller, and the swell under them is not the train that breaks
+- a mid zoom's glitter keeps one grain from the near edge to the far one
 - ice floes are flat: no freeboard, no pressure ridge that throws a shade, and their cracks read as drawn lines at mid zoom
-- the bed is sand everywhere: rock and kelp shelves read darker from the air. a hull or a skerry darkens no water
+- the weed beds on the shelf are noise: key them on the exposure, rock on the weather side and sand in the lee. a hull or a skerry darkens no water
 - the far coast's waterline is a polygon at mid zoom; the skerries still wear a dark outline
 
 *air and cloud*
 
-- the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
-- the `far` sea is a patchwork of grey cloud images: the deck's mirror covers most of the water in that frame
+- the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); nor the mist cards, now gone; the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
+- the `far` sea still carries big soft cloud shadows with one dark value; a real one has a penumbra that widens with the cloud's height
 - a low sun rules the cloud tops in fine streaks: their slope comes off one map at two scales
 - the `winter` frame's cloud and the snow under it are still near one value, and the mid zoom's sky is a flat mauve
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
@@ -87,7 +89,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - check a measured model's *domain* and its input's range before its constants
 - light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
-- a guess about which stage paints a haze costs one shot to test. test it before writing it down
+- a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
+- a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour
 - a raw `ShaderMaterial` is not tone-mapped or encoded: end it on `MATTER_FRAGMENT` or `DEVELOP_FRAGMENT`
 

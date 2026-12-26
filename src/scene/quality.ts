@@ -21,13 +21,6 @@ export interface AtmosphereQuality {
   grain:         boolean
 
   /**
-   * The upright mist slices, as half this (and the cloud deck's floor). The
-   * ground mist and the sea smoke are not layers any more: they are fog terms
-   * in the aerial chunk, free on every tier — see `aerial.ts`.
-   */
-  mistLayers: number
-
-  /**
    * Level sheets in the stack of lit air under the deck. 0 is a coast the
    * daylight never stands up in.
    *
@@ -98,7 +91,7 @@ export interface AtmosphereQuality {
    * Stacked sheets in the shower crossing the water. 0 is a sea nothing ever
    * crosses.
    *
-   * A count rather than a switch, for the reason `mistLayers` and `auroraLayers`
+   * A count rather than a switch, for the reason `auroraLayers`
    * are: the depth of a flat sheet is entirely the parallax between its copies,
    * and one sheet is a shower where two are a shower with weather behind it.
    * Sized against the *frame* like `rainDrops`, so the same count is the same
@@ -687,7 +680,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     shadowMapSize:   512,
     bloom:           false,
     grain:           false,
-    mistLayers:      1,
     shaftSheets:     0,
     msaaSamples:     0,
     halation:        false,
@@ -746,7 +738,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     shadowMapSize:   512,
     bloom:           false,
     grain:           false,
-    mistLayers:      2,
     shaftSheets:     3,
     msaaSamples:     0,
     halation:        false,
@@ -821,7 +812,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     shadowMapSize:   2048,
     bloom:           true,
     grain:           true,
-    mistLayers:      4,
     shaftSheets:     6,
     msaaSamples:     4,
     halation:        true,
@@ -880,7 +870,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     shadowMapSize:   4096,
     bloom:           true,
     grain:           true,
-    mistLayers:      6,
     shaftSheets:     8,
     msaaSamples:     8,
     halation:        true,
@@ -957,7 +946,6 @@ export function isQualityEffects (value: string): value is QualityEffects {
  * workstation's. A tier that already spends more than the floor keeps its own.
  */
 const UNLOCKED_FLOOR = {
-  mistLayers:   2,
   shaftSheets:  3,
   auroraLayers: 1,
   starCount:    700,
@@ -1010,7 +998,6 @@ export function unlockEffects (quality: AtmosphereQuality): AtmosphereQuality {
     traa:         true,
     anamorphic:   true,
     post:         true,
-    mistLayers:   Math.max(quality.mistLayers, UNLOCKED_FLOOR.mistLayers),
     shaftSheets:  Math.max(quality.shaftSheets, UNLOCKED_FLOOR.shaftSheets),
     halation:     true,
     auroraLayers: Math.max(quality.auroraLayers, UNLOCKED_FLOOR.auroraLayers),
