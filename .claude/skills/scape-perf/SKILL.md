@@ -73,9 +73,10 @@ exact — the procedure is in `scape-verify`.
 
 ## levers that already exist
 
-- **`landscape/turf.ts`** — the standing grass, one draw that follows the camera.
-  `quality.turfTufts` is its cap (20 triangles a tuft); it is gone past 64 m of
-  view. Dense small things belong here, not in the archipelago-wide scatter.
+- **`landscape/stand.ts`** — plants sown under the camera, one draw a stand.
+  `quality.turfTufts` caps the grass (20 triangles a tuft, gone past 64 m of view)
+  and a sixth of it the corn (56 a clump, gone past 130 m). Dense small things
+  belong here as a `Sower`, not in the archipelago-wide scatter.
 - **`landscape/scatter-lod.ts`** — every scattered family is hidden when its
   typical instance projects under `lod.pixels`, and close in is drawn as culled
   `lod.tile`-metre tiles instead of one world-wide mesh (`lod.wide` is the

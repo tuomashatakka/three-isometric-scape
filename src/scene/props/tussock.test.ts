@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import { createSeededRng } from 'threejs-scene'
 import { resolvePalette } from './palette.ts'
 import { stalk } from './tussock.ts'
-import { buildCordgrass, buildCropRow, buildMarram, buildReeds } from './vegetation.ts'
+import { buildCordgrass, buildMarram, buildReeds } from './vegetation.ts'
 
 
 const palette   = resolvePalette()
@@ -39,9 +39,9 @@ describe('stalks', () => {
       expect(triangles(build(createSeededRng(7), palette))).toBeLessThan(boxed)
   })
 
-  test('the corn is one drill for one seed, every vertex finite', () => {
-    const first  = buildCropRow(createSeededRng(3), palette).getAttribute('position').array
-    const second = buildCropRow(createSeededRng(3), palette).getAttribute('position').array
+  test('the reeds are one clump for one seed, every vertex finite', () => {
+    const first  = buildReeds(createSeededRng(3), palette).getAttribute('position').array
+    const second = buildReeds(createSeededRng(3), palette).getAttribute('position').array
 
     expect(Array.from(first)).toEqual(Array.from(second))
     expect(Array.from(first).every(Number.isFinite)).toBe(true)

@@ -2,6 +2,7 @@ import { TRANSMIT_FRAGMENT, diffuseLighting } from './diffuse.ts'
 import { SPRAY_FRAGMENT, SPRAY_PARS_FRAGMENT, SPRAY_PARS_VERTEX, SPRAY_VERTEX } from './spray.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
+import { BREAKUP_FRAGMENT } from './breakup.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
 import { MOTTLE_PARS_FRAGMENT, mottleFragment } from './mottle.ts'
 import { Color, DoubleSide, Vector2 } from 'three'
@@ -856,7 +857,7 @@ export function createScapeMaterials (
     const normalFragment = [
       // The soil, then the relief and cover the far coast's mesh is too
       // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it.
-      extra.detail ? injected + MASSIF_FRAGMENT : '#include <normal_fragment_begin>',
+      extra.detail ? injected + MASSIF_FRAGMENT + BREAKUP_FRAGMENT : '#include <normal_fragment_begin>',
       extra.lie ? ALTITUDE_FRAGMENT : '',
       extra.lie ? wetFragment(extra.lie, up) : '',
 

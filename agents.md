@@ -676,8 +676,10 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `chapel.ts` | the chapel — nave, stepped chancel, open belfry, spire — and the grave markers. **fronted on `-x`, not `+z`** |
 | `mill.ts` | the post mill and its trestle, plus the sail wheel — **the one geometry not based at `y = 0`** |
 | `beacon.ts` | the lighthouse tower, and the optic — a halo plus two crossed, vertex-graded fans per panel |
-| `vegetation.ts` | marram, cordgrass, reeds, crops, flowers, dead wood, lily pads |
-| `blades.ts` | one tuft of turf; `landscape/turf.ts` stamps it under the camera |
+| `vegetation.ts` | marram, cordgrass, reeds, flowers, dead wood, lily pads |
+| `blades.ts` | `bladeTuft` and `cornClump`: what a stand stamps under the camera |
+| `landscape/stand.ts` | the camera-following stand: give it a `Sower` (`grows`, `sow`) and a budget, get one draw. `turf.ts` and `corn.ts` are the two; add a third in `sown.ts` |
+| `breakup.ts` | terrain-variant only: three octaves of relief and tone that follow the frame's width (`breakupWindow` is the cpu twin), frayed turf edges, marram on warm banks. at mid and wide zoom it is the ground's texture |
 | `woodland.ts` | everything with a leafy crown: spruce, pine, birch, sapling, juniper, heather. a new tree is a `Whorled` or `Massed` spec; every builder takes a `Form` (`near`/`far`), and a new one goes in `FAR_FORMS` in `index.ts` |
 | `spray.ts` | the leafy kite every crown is made of, and `SPRAY_FRAGMENT`, which cuts needles, tufts or leaves out of it. `uv.y` past 1.5 marks a spray, so never give a foliage prop's solid parts a uv over 1. under −0.5 it is bark, in metres up the bole (`BARK_BASE` in `trunk.ts`), which is lit as wood; everything between is lit as leaf |
 | `trunk.ts` | the one bole (`trunk(rng, spec)`): bent, flared, its bark turning from one colour to another over `turn`. use it for anything that stands on a stem |
