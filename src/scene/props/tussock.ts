@@ -6,11 +6,10 @@ import { deg, mergeParts, part } from 'threejs-scene/modules/assets'
 
 /**
  * Everything that grows as stalks out of one root: the turf's tufts, marram,
- * cordgrass, reeds and the standing corn.
+ * cordgrass and reeds.
  *
- * They were five copies of one loop, each stalk a closed box folded into a
- * blade (28 triangles, two of its faces never seen) or, for the corn, a
- * four-sided cone 15 cm thick at the foot — a field of orange spikes. A stalk
+ * They were copies of one loop, each stalk a closed box folded into a
+ * blade (28 triangles, two of its faces never seen). A stalk
  * is a three-sided taper that leaves its root upright and lets the wind and its
  * own weight carry the tip over; 15 triangles, so a tuft holds half as many
  * stalks again and still costs less than it did.
@@ -18,7 +17,7 @@ import { deg, mergeParts, part } from 'threejs-scene/modules/assets'
 
 type Range = readonly [least: number, most: number]
 
-/** The head a stalk carries: a barley ear, a reed's plume. */
+/** The head a stalk carries: a reed's plume. */
 export interface Ear {
   length: number
   radius: number
@@ -37,11 +36,8 @@ export interface TussockSpec {
   /** How far the tip is carried over, as a share of the height. */
   lean: Range
 
-  /** Half extents of the ground the roots stand in, metres: x along a drill, z across it. */
+  /** Half extents of the ground the roots stand in, metres, along x and z. */
   root: readonly [x: number, z: number]
-
-  /** Roots evenly along x, as a drill sows them, rather than scattered. */
-  drilled?: boolean
 
   /** The first colour, or the second for `mix` of the stalks. */
   colors: readonly [ColorRepresentation, ColorRepresentation]
@@ -110,8 +106,7 @@ export function tussock (rng: SeededRng, spec: TussockSpec): BufferGeometry {
   for (let index = 0; index < spec.stalks; index += 1) {
     const height = within(rng, spec.height)
     const lean   = within(rng, spec.lean)
-    const step   = 2 * alongX / spec.stalks
-    const x      = spec.drilled ? -alongX + step * (index + 0.5) + rng.range(-0.3, 0.3) * step : rng.range(-alongX, alongX)
+    const x      = rng.range(-alongX, alongX)
     const place  = {
       at:     [ x, 0, rng.range(-acrossZ, acrossZ) ] as [number, number, number],
       rotate: [ deg(rng.range(-6, 6)), rng.range(0, TAU), deg(rng.range(-6, 6)) ] as [number, number, number],

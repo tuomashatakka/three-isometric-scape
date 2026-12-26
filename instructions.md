@@ -71,7 +71,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *ground and what grows*
 
-- the phone's corn is sparse stalks on bare tilth, and cobbles and wildflowers are scattered over six islands: deal them the way `turf.ts` does
+- cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
+- the corn stands all winter: the year should cut it to stubble. seen from 10 m its ears are speckle, with no antialiasing on the phone to soften them
+- the breakup is round in plan: on a bank it should run down the fall line
 - snow whitens the turf and does not bury it, and does not lie on the wide frame's crowns
 - hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
 - the far coast's gullies are round, not dendritic, and `paintRing` still decides where its snow lies
@@ -88,6 +90,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - what only a close frame can show belongs to the camera, not to the map
 - check a measured model's *domain* and its input's range before its constants
 - light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
+- a surface that reads as airbrush at one zoom has no detail at the size that zoom resolves. follow the frame (`breakup.ts`) rather than adding one more size in metres
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake

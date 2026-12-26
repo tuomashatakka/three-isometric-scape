@@ -37,7 +37,6 @@ import { planCreels } from './creel.ts'
 import type { CreelFleet } from './creel.ts'
 import { createCreelMarks } from './creels.ts'
 import type { CreelMarks } from './creels.ts'
-import { driftDirection } from './drift.ts'
 import { createDressing } from './dressing.ts'
 import { createForce } from './force.ts'
 import type { Force } from './force.ts'
@@ -75,8 +74,8 @@ import { advanceSwell } from './swell.ts'
 import { createTarnWater } from './tarn-water.ts'
 import type { TarnWater } from './tarn-water.ts'
 import { createArchipelagoTerrain } from './terrain.ts'
-import { createTurf } from './turf.ts'
-import type { Turf } from './turf.ts'
+import { sowGround } from './sown.ts'
+import type { Stand } from './stand.ts'
 import { createWater } from './water.ts'
 import type { Water } from './water.ts'
 
@@ -265,7 +264,7 @@ export function createLandscape (
 
   let materials: ScapeMaterials | null = null
   let dressing: Dressing | null        = null
-  let turf: Turf | null                = null
+  let stands: Stand[]                  = []
   let fleet: BoatFleet | null          = null
   let carters: Carters | null          = null
   let sails: MillSails | null          = null
@@ -389,7 +388,7 @@ export function createLandscape (
    */
   function releaseSystems (): void {
     const systems: readonly ({ dispose(): void } | null)[] =
-      [ dressing, turf, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
+      [ dressing, ...stands, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
         beck, force, tarns ]
 
     for (const system of systems)
@@ -543,16 +542,16 @@ export function createLandscape (
       // Only what stands still is baked: the fleets below move.
       const casters = occlusion.bake(surfaces, dressing ? [ dressing.object ] : [])
 
-      turf = createTurf({
-        seed:     config().seed,
+      stands = sowGround({
+        config:   config(),
+        archipelago,
         terrain:  (surfaces[0] as Mesh).geometry,
         casters,
         material: materials.foliage,
-        water:    config().terrain.waterLevel,
         tufts:    quality.turfTufts,
-        wind:     driftDirection(config().wind.bearing),
       })
-      root.add(turf.mesh)
+      for (const stand of stands)
+        root.add(stand.mesh)
 
       fleet = createBoatFleet({
         config,
@@ -699,7 +698,8 @@ export function createLandscape (
 
       advancePopulated(frame.delta, year.time, now, front.fall)
       dressing?.update(ctx.camera, ctx.renderer.domElement.clientHeight, config().lod)
-      turf?.update(ctx.camera)
+      for (const stand of stands)
+        stand.update(ctx.camera)
       beck?.update(frame.delta, now)
       force?.update(frame.delta, now)
       tarns?.update(now)
@@ -737,7 +737,7 @@ export function createLandscape (
       surfaces.length = 0
       root      = null
       dressing  = null
-      turf      = null
+      stands    = []
       fleet     = null
       carters   = null
       sails     = null

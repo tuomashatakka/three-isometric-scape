@@ -182,16 +182,29 @@ function mound (parts: BufferGeometry[], options: MoleRunOptions, stations: read
 /** The capping: a level track of dressed slabs along the crest. */
 function capping (parts: BufferGeometry[], options: MoleRunOptions, stations: readonly FencePoint[]): void {
   const { crest, width, spacing, rng, palette } = options
-  const colors                                  = [ palette.granite, palette.graniteWarm, palette.shingle ]
+  const deck                                    = width * 0.72
 
-  for (const [ index, station ] of stations.entries())
-    parts.push(part(box(spacing * 1.06, CAP_THICKNESS, width * 0.72), {
-      at:     [ station.x, crest - CAP_THICKNESS / 2, station.z ],
-      rotate: [ 0, -bearingAt(stations, index), 0 ],
-      color:  rng.pick(colors),
-      jitter: 0.08,
-      rng,
-    }))
+  for (const [ index, station ] of stations.entries()) {
+    const along = bearingAt(stations, index)
+    const cuts  = [ 0, rng.range(0.24, 0.42), rng.range(0.58, 0.78), 1 ]
+
+    for (let flag = 0; flag < cuts.length - 1; flag += 1) {
+      const across = ((cuts[flag] + cuts[flag + 1]) / 2 - 0.5) * deck
+      const slip   = rng.range(-0.18, 0.18) * spacing
+
+      parts.push(part(box(spacing * 1.04, CAP_THICKNESS, (cuts[flag + 1] - cuts[flag]) * deck * 0.97), {
+        at: [
+          station.x - Math.sin(along) * across + Math.cos(along) * slip,
+          crest - CAP_THICKNESS / 2 + rng.range(-0.03, 0),
+          station.z + Math.cos(along) * across + Math.sin(along) * slip,
+        ],
+        rotate: [ 0, -along, 0 ],
+        color:  palette.granite,
+        jitter: 0.12,
+        rng,
+      }))
+    }
+  }
 }
 
 /**

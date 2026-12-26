@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the land has a surface at every distance, and the corn stands thick
+
+between thirty and three hundred metres of view the land was airbrush: a pebble is under a pixel there, a moor is half the picture, and strands and banks were vertex colour blended smooth. and a barley field was a few straws on a bare hill.
+
+- **breakup** ([`breakup.ts`](src/scene/props/breakup.ts), new): three octaves of relief and tone that follow the frame's width, fixed to the ground, so every zoom has detail at the size it resolves. turf edges fray, and marram holds the islands' sand banks
+- **corn** ([`corn.ts`](src/scene/landscape/corn.ts), new): sown under the camera, closed over its field, ripe in patches and lodged by the wind
+- **the breakwater** is paved in irregular flags of one granite, not a chequerboard of whole-width slabs
+- **refactor:** the camera-following machinery came out of `turf.ts` (377 → 154 lines) as [`stand.ts`](src/scene/landscape/stand.ts). a plant is a `Sower` now, and grass and corn are the first two. gone are the archipelago's crop scatter, its budget `dressing.crop`, the `crop` prop and the drilled tussock
+- **lesson:** a surface that reads as airbrush at one zoom has no detail at the size that zoom resolves. follow the frame rather than adding one more size in metres
+- **not solved:** the corn stands all winter, and its ears are speckle on a phone at 10 m. the breakup is round in plan where a bank wants the fall line. `winter` and `night` did not move
+- **cost, phone:** draws unchanged on `default`, `far`, `noon`, `night` and `winter`; `near` 82 → 78, `dry` 91 → 87. triangles `near` 1.02 → 1.05 M, `dry` 1.04 → 1.07 M, the rest unchanged. three value noises a ground fragment; no texture, uniform, pass or program. frame time was not measured
+- **cost, desktop:** the same terms. draw and triangle counts there swing with the shadow map's redraw, so none is quoted
+- **the panel:** unchanged, at its five rows
+
 ## the surf is lines of breaking water, the sun glitters on the sound, and the milk is gone
 
 every wide frame's sea was a patchwork of grey smears. the brief blamed mirrored cloud; false colour showed a surf term laying a white share over a hundred metres of shelf round every rock, a sun sheen with no texture in it, and a mirror full of white cloud.

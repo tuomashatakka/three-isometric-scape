@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { BufferAttribute, MeshBasicMaterial, OrthographicCamera, PlaneGeometry } from 'three'
 import type { BufferGeometry } from 'three'
 import { blockCaster, caster } from '../props/casters.ts'
-import { TUFT_BLADES, bladeTuft } from '../props/blades.ts'
+import { CLUMP_STALKS, TUFT_BLADES, bladeTuft, cornClump } from '../props/blades.ts'
 import { createSeededRng } from 'threejs-scene'
-import { RANK_REACH, TURF_FRAME, TURF_SHORE, createTurf, rankness, tuftHeight } from './turf.ts'
-import type { Turf } from './turf.ts'
+import { CORN_TALL, cornSower } from './corn.ts'
+import { createStand } from './stand.ts'
+import type { Sower, Stand } from './stand.ts'
+import { RANK_REACH, TURF_FRAME, TURF_SHORE, rankness, turfSower, tuftHeight } from './turf.ts'
 
 
 const GREEN = [ 0.11, 0.15, 0.045 ] as const
@@ -37,20 +39,38 @@ function look (height: number, x = 0, z = 0): OrthographicCamera {
 const HOUSE = blockCaster([ -8, 1, 4 ], [ 2, 2, 3 ], 0.4)
 const FENCE = caster([ -14, 1.7, 12 ], [ -4, 1.7, 12 ], 0.5, 0.3)
 
-function sow (): Turf {
-  return createTurf({
-    seed:     7,
-    terrain:  field(),
-    casters:  new Float32Array([ ...HOUSE, ...FENCE ]),
-    material: new MeshBasicMaterial(),
+const CASTERS = new Float32Array([ ...HOUSE, ...FENCE ])
+const WIND    = { x: 1, z: 0 }
+
+/** The corn stands on the far half of the field. */
+const claim = (_x: number, z: number): number => z < -4 ? 1 : 0
+
+function standOf (sower: Sower, budget = TUFTS): Stand {
+  return createStand({ seed: 7, terrain: field(), material: new MeshBasicMaterial(), budget, sower })
+}
+
+function sow (claimed = (): number => 0): Stand {
+  return standOf(turfSower({
+    geometry: bladeTuft(createSeededRng(3)),
+    casters:  CASTERS,
     water:    -1,
-    tufts:    TUFTS,
-    wind:     { x: 1, z: 0 },
-  })
+    claim:    claimed,
+    wind:     WIND,
+  }))
+}
+
+function sowCorn (): Stand {
+  return standOf(cornSower({
+    geometry: cornClump(createSeededRng(3), { straw: '#c0a060', ear: '#b9a25e' }),
+    casters:  CASTERS,
+    water:    -10,
+    claim,
+    wind:     WIND,
+  }), TUFTS * 4)
 }
 
 /** Every tuft drawn as x, height above sea, z, and its own height. */
-function tuftsOf (turf: Turf): number[][] {
+function tuftsOf (turf: Stand): number[][] {
   const m = turf.mesh.instanceMatrix.array
 
   return Array.from({ length: turf.mesh.count }, (_, k) => [ m[k * 16 + 12], m[k * 16 + 13], m[k * 16 + 14], m[k * 16 + 5] ])
@@ -130,5 +150,41 @@ describe('turf', () => {
     expect(geometry.getIndex()?.count).toBe(TUFT_BLADES * 6)
     expect(Math.min(...heights)).toBe(0)
     expect(Math.max(...heights)).toBeLessThanOrEqual(1)
+  })
+
+  test('the corn closes over its field, stays inside it, and lies downwind', () => {
+    const corn = sowCorn()
+
+    corn.update(look(8, 0, -10))
+
+    const clumps = tuftsOf(corn)
+    const m      = corn.mesh.instanceMatrix.array
+    const inner  = clumps.filter(([ x, , z ]) => Math.abs(x) < 2 && Math.abs(z + 10) < 2)
+
+    expect(inner.length / 16).toBeGreaterThan(12)
+    for (const [ index, [ , y, z, tall ]] of clumps.entries()) {
+      expect(z).toBeLessThan(-4)
+      expect(Math.abs(y - z * 0.1)).toBeLessThan(0.03)
+      expect(tall).toBeLessThan(CORN_TALL * 1.3)
+      expect(m[index * 16 + 4]).toBeGreaterThan(0)
+    }
+
+    const again = sowCorn()
+
+    again.update(look(8, 0, -10))
+    expect(tuftsOf(again)).toEqual(clumps)
+  })
+
+  test('the grass gives way to the corn', () => {
+    const count = (stand: Stand): number => {
+      stand.update(look(16, -8, -10))
+      return tuftsOf(stand).filter(([ , , z ]) => z < -4).length
+    }
+
+    expect(count(sow(claim as () => number))).toBeLessThan(count(sow()) * 0.6)
+  })
+
+  test('a clump is four triangles a stalk, seen from both sides', () => {
+    expect(cornClump(createSeededRng(3), { straw: '#fff', ear: '#fff' }).getIndex()?.count).toBe(CLUMP_STALKS * 4 * 6)
   })
 })

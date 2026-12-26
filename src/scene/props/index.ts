@@ -39,7 +39,6 @@ import {
 import { buildHayPole, buildMeadowBarn } from './upland.ts'
 import {
   buildCordgrass,
-  buildCropRow,
   buildDeadSpruce,
   buildLilyPads,
   buildMarram,
@@ -116,7 +115,6 @@ export const PROPS = {
   wildflower: buildWildflower,
   reeds:      buildReeds,
   lilyPads:   buildLilyPads,
-  crop:       buildCropRow,
 
   bladderwrack: buildBladderwrack,
   rockLichen:   buildRockLichen,
@@ -158,7 +156,7 @@ export const HERO_PROPS = [
 /** Stamped in quantity through a single `InstancedMesh` each. */
 export const SCATTER_PROPS = [
   'spruce', 'pine', 'birch', 'deadSpruce', 'sapling', 'stump', 'juniper',
-  'marram', 'cordgrass', 'heather', 'wildflower', 'reeds', 'lilyPads', 'crop',
+  'marram', 'cordgrass', 'heather', 'wildflower', 'reeds', 'lilyPads',
   'erratic', 'talus', 'fieldStone', 'cobble', 'cairn',
   'bladderwrack', 'rockLichen', 'stockfish', 'linen',
   'hayBale', 'firewood', 'barrel', 'driftwood', 'mooringPost', 'hayPole', 'peatStack',

@@ -254,7 +254,6 @@ export interface DressingBudget {
   wildflower: number
   reeds:      number
   lilyPads:   number
-  crop:       number
   erratic:    number
 
   /**
@@ -1357,7 +1356,6 @@ export const SCAPE_CONFIG = {
     wildflower: 230,
     reeds:      330,
     lilyPads:   70,
-    crop:       560,
     erratic:    52,
     talus:      190,
     fieldStone: 176,

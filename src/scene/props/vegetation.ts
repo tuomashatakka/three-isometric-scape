@@ -189,20 +189,3 @@ export function buildLilyPads (rng: SeededRng, palette: NordicPalette): BufferGe
 
   return mergeParts(parts)
 }
-
-/** A short run of standing corn — a drill of stalks under nodding ears, stamped along the plough rows. */
-export function buildCropRow (rng: SeededRng, palette: NordicPalette): BufferGeometry {
-  return tussock(rng, {
-    stalks:  8,
-    height:  [ 0.62, 0.84 ],
-    radius:  0.018,
-    lean:    [ 0.1, 0.38 ],
-    root:    [ 0.7, 0.09 ],
-    drilled: true,
-    colors:  [ palette.hay, palette.grassDry ],
-    mix:     0.35,
-    jitter:  0.16,
-    ear:     { length: 0.18, radius: 0.036, color: palette.rye },
-    grime:   [ 0.6, 0.42 ],
-  })
-}
