@@ -20,11 +20,9 @@ import type { DaylightState } from './daylight.ts'
 import { createLandscape } from './landscape/index.ts'
 import type { Landscape } from './landscape/index.ts'
 import { createShaftsLayer } from './shafts.ts'
-import { createMistLayer } from './mist.ts'
 import { createNightSky } from './nightsky.ts'
 import { createAtmospherePost } from './post.ts'
 import type { AtmosphereQuality } from './quality.ts'
-import type { TextureCatalogue } from './textures/catalogue.ts'
 import { createHailLayer } from './hail.ts'
 import { createRainLayer } from './rain.ts'
 import { createHalo } from './halo.ts'
@@ -233,18 +231,10 @@ interface SkyOptions {
   skip:     ScapeSkips
   daylight: DaylightState
 
-  /**
-   * The scape's maps. Only the cloud deck reads them up here, and only for the
-   * bank — the field that decides where the sky is open has to be the same one
-   * the ground darkens by, or the two disagree about the weather.
-   */
-  textures: TextureCatalogue
 
   /** The placed cloud field the deck draws. */
   shadow: CloudShadow
 
-  /** The one wind. The mist and the deck answer it; the aurora deliberately does not. */
-  wind: WindState
 }
 
 /**
@@ -253,7 +243,7 @@ interface SkyOptions {
  * Four sheets that differ only in what they carry: the landscape and the
  * atmosphere are both mounted ahead of them, so the hour and the week each one
  * reads have already been resolved for this frame by the time it asks. The
- * mist takes the day; the cloud deck and the aurora take the day, because
+ * cloud deck and the aurora take the day, because
  * the arc it is on already knows what week of the year it is; the night sky
  * takes the two phases themselves rather than what the rig derived from them,
  * since the hour *is* the star wheel's angle and the week is what the month is
@@ -261,10 +251,9 @@ interface SkyOptions {
  * cheapest device gets a plain sky rather than a poor one.
  */
 function hangSkies (
-  { camera, config, quality, skip, daylight, textures, shadow, wind }: SkyOptions,
+  { camera, config, quality, skip, daylight, shadow }: SkyOptions,
 ): ScapeModule[] {
   return [
-    unless(skip, 'mist', () => createMistLayer({ camera, config, quality, daylight, textures, wind })),
     unless(skip, 'clouds', () => createCloudLayer({ camera, config, daylight, shadow })),
     unless(skip, 'aurora', () => createAuroraLayer({ camera, config, quality, daylight })),
     unless(skip, 'nightsky', () => createNightSky({ camera, config, quality, daylight })),
@@ -480,9 +469,7 @@ export function createIsometricScape (
     quality,
     skip,
     daylight: atmosphere.daylight,
-    textures: landscape.textures,
     shadow:   landscape.shadow,
-    wind:     wind.state,
   })
 
   // Everything mounted after *both* the landscape and the atmosphere. Each of

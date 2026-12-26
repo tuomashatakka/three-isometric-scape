@@ -218,14 +218,14 @@ describe('the lookup itself', () => {
  * the text: both programs, verbatim, with no tier gate between them.
  */
 describe('and which lakes take it', () => {
-  const lake = readFileSync(new URL('landscape/water.ts', import.meta.url).pathname, 'utf8')
+  const lake = readFileSync(new URL('landscape/water-shader.ts', import.meta.url).pathname, 'utf8')
 
   // Both programs are one generator now (`waterColorFragment`), and the shade
   // is written outside either of its tier branches — so one occurrence, and the
   // generator called for whichever lake is built, is both lakes reading it.
   test('both water programs read the shadow, and read the same one', () => {
     expect(lake.match(/scapeKeyPass = scapeCloudShade\(vWaterGround\);/g)).toHaveLength(1)
-    expect(lake).toContain('waterColorFragment(!lite)')
+    expect(readFileSync(new URL('landscape/water.ts', import.meta.url).pathname, 'utf8')).toContain('waterColorFragment(!lite)')
   })
 
   // Multiplied into the albedo, a cloud dimmed the sky, the lamps and every

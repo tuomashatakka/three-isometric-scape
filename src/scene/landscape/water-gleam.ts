@@ -33,7 +33,7 @@
 
 import { SWELL_STEP, SWELL_TILT } from './swell.ts'
 import { WATER_INDEX } from '../polariser.ts'
-import { MIRROR_CLOUD_BASE, MIRROR_CLOUD_LIT, MIRROR_RISE_FLOOR } from '../cloud-shadow.ts'
+import { MIRROR_MEAN_COVER, MIRROR_CLOUD_BASE, MIRROR_CLOUD_LIT, MIRROR_RISE_FLOOR } from '../cloud-shadow.ts'
 
 /**
  * How much of a noon sun's worth of moonlight washes the fire out of the water.
@@ -215,6 +215,12 @@ export const GLINT_NEAR_SHARE = 0.3
 /** How much of the swell's tilt the wide frame's glint spreads into the lobe rather than draws. */
 export const GLINT_SWELL_SPREAD = 0.75
 
+/** One over the mean of the glitter's draw (`floorNoise` to the fourth), so the wide sheen keeps its light. */
+export const GLITTER_GAIN = 7.4
+
+/** How much of the wide frame's sheen is flashes rather than an even glow; the whole archipelago's keeps a third of it. */
+export const GLITTER_SHARE = 0.5
+
 /** The brightest a glint pixel is allowed, in units of the key light: no single facet blows out. */
 export const GLINT_CEILING = 3
 
@@ -294,7 +300,10 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
     vec3 deckRay = (vec4(reflect(-viewDir, deckNormal), 0.0) * viewMatrix).xyz;
     float wide   = smoothstep(${GLINT_RESOLVED[0].toFixed(1)}, ${GLINT_RESOLVED[1].toFixed(1)}, scapeFrameMetres());
     float slopes = mix(${GLINT_SLICK.toFixed(3)}, ${GLINT_CHOP.toFixed(3)}, seaChop) * mix(${GLINT_NEAR_SHARE.toFixed(2)}, 1.0, wide);
-    float deck   = scapeCloudMirror(vWaterGround, deckRay, slopes);
+    // A frame that holds none of the facets sees, in every pixel, as many
+    // clouds as the slopes can point at: their mean, not an image of one.
+    float deck   = wide < 1.0 ? scapeCloudMirror(vWaterGround, deckRay, slopes) : 0.0;
+    deck         = mix(deck, ${MIRROR_MEAN_COVER.toFixed(2)} * uCloudCover, wide);
     float bright = dot(uSkyHorizon, vec3(0.2126, 0.7152, 0.0722));
     vec3 base    = vec3(bright) * ${MIRROR_CLOUD_BASE.toFixed(2)} + uSunColor * ${MIRROR_CLOUD_LIT.toFixed(2)} * max(uSunDir.y, 0.0);
     sky          = mix(sky, base, deck) * swellShade;
@@ -347,7 +356,14 @@ export const WATER_REFLECTION_FRAGMENT = /* glsl */`
       vec2 sparkUv = vWaterGround * uSparkleScale;
       float gA     = texture2D(uRippleMap, sparkUv + uRippleOffset * 2.1).r;
       float gB     = texture2D(uRippleMap, sparkUv * 1.37 - uRippleOffset * 1.63).r;
-      float broken = mix(mix(0.35, 1.0, pow(clamp(gA * gB * 1.42, 0.0, 1.0), 5.0)), 1.0, wide);
+      float scales = mix(0.35, 1.0, pow(clamp(gA * gB * 1.42, 0.0, 1.0), 5.0));
+
+      // Wide, the facets are under the pixel but not beyond counting: how many
+      // of them flash in one is a draw with a long tail. A pixel or two across
+      // at any zoom, in steps of two so a zoom does not swim, one on average.
+      float cell   = exp2(floor(log2(max(0.5 * length(fwidth(vWaterGround)), 1e-3))));
+      float flash  = floorNoise(vWaterGround / cell + uRippleOffset * 60.0);
+      float broken = mix(scales, mix(1.0, flash * flash * flash * flash * ${GLITTER_GAIN.toFixed(1)}, ${GLITTER_SHARE.toFixed(2)} * (1.0 - 0.7 * smoothstep(300.0, 1200.0, scapeFrameMetres()))), wide);
 
       // Light arriving at the eye, so added after the mirror; never on ice or
       // dry land, and never through a cloud's shadow.

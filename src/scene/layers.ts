@@ -108,9 +108,6 @@ export const LAYER = {
    */
   shafts: 22,
 
-  /** Ground fog. Sheets index up from here; the upright slices sit above those. */
-  mist: 30,
-
   /**
    * Hearth smoke, over the ground fog rather than under it.
    *

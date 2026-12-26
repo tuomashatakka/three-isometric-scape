@@ -26,7 +26,6 @@ describe('selectAtmosphereQuality', () => {
 
     expect(quality.tier).toBe('desktop')
     expect(quality.bloom).toBe(true)
-    expect(quality.mistLayers).toBe(4)
   })
 
   test('reduces fullscreen effects on compact touch devices', () => {
@@ -185,7 +184,6 @@ describe('unlocking every effect', () => {
 
       expect(all.auroraLayers).toBeGreaterThan(0)
       expect(all.rainDrops).toBeGreaterThan(0)
-      expect(all.mistLayers).toBeGreaterThan(0)
       expect(all.halation).toBe(true)
       expect(all.detailTaps).toBeGreaterThanOrEqual(6)
       expect(all.reliefSteps).toBeGreaterThan(0)
@@ -222,7 +220,6 @@ describe('unlocking every effect', () => {
 
     expect(all.auroraLayers).toBe(ultra.auroraLayers)
     expect(all.rainDrops).toBe(ultra.rainDrops)
-    expect(all.mistLayers).toBe(ultra.mistLayers)
   })
 
   test('the tier mode is the tier, untouched', () => {

@@ -693,17 +693,13 @@ export const WATER_ROOST_GLSL = /* glsl */`
       dot(ground, abeam) * ${ROOST_ABEAM.toFixed(2)}
     ) * ${(1 / (ROOST_SPACING * ROOST_CYCLES)).toFixed(7)};
 
-    float white = smoothstep(
-      ${ROOST_CUT.toFixed(2)},
-      ${(ROOST_CUT + 0.09).toFixed(2)},
-      texture2D(uWaveMap, stand).r
-    ) * ${ROOST_TORN.toFixed(2)};
+    float ranks = smoothstep(${ROOST_CUT.toFixed(2)}, ${(ROOST_CUT + 0.2).toFixed(2)}, texture2D(uWaveMap, stand).r);
 
-    // And where a pixel is wider than a rank, the same water is its own mean
-    // instead of its own pattern. Not a fallback: it is what broken water does
-    // at four hundred metres, which is go pale.
-    return mix(white, ${ROOST_MEAN.toFixed(2)},
-        smoothstep(${(1 / (ROOST_CYCLES * 5)).toFixed(3)}, ${(1 / (ROOST_CYCLES * 2)).toFixed(3)}, fwidth(stand.x)))
-      * gate * uRoost * smoothstep(0.0, 0.03, depth);
+    // Where a pixel is wider than a rank the same water is its own mean, which
+    // is what broken water does at four hundred metres: go pale.
+    float white = mix(ranks * ${ROOST_TORN.toFixed(2)}, ${ROOST_MEAN.toFixed(2)},
+      smoothstep(${(1 / (ROOST_CYCLES * 5)).toFixed(3)}, ${(1 / (ROOST_CYCLES * 2)).toFixed(3)}, fwidth(stand.x)));
+
+    return scapeLace(ground, white * gate * min(uRoost, 1.0)) * smoothstep(0.0, 0.03, depth);
   }
 `

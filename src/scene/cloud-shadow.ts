@@ -385,9 +385,16 @@ export const MIRROR_DECK = 90
 /** The lowest the reflected ray is allowed to climb: a grazing ray hits the deck at the horizon, not at infinity. */
 export const MIRROR_RISE_FLOOR = 0.06
 
-/** A cloud base's brightness against the horizon's, and the share of the key light its flanks catch. */
-export const MIRROR_CLOUD_BASE = 0.92
+/**
+ * A cloud base's brightness against the horizon's, and the share of the key
+ * light its flanks catch. The sea sees the clouds from below, and a cloud that
+ * shades the ground is dark underneath: at 0.92 every bay lay under white.
+ */
+export const MIRROR_CLOUD_BASE = 0.5
 export const MIRROR_CLOUD_LIT  = 0.14
+
+/** The share of a broken sky a rough sea finds cloud in, where its slopes average over many. */
+export const MIRROR_MEAN_COVER = 0.5
 
 /**
  * Where a ray leaving a surface at \`rise\` (the sine of its elevation) meets the

@@ -9,7 +9,7 @@ import { normalFromHeight, slopeFromHeight } from './normals.ts'
  *
  * The problem this solves is finding them. Procedural maps were being built
  * where they happened to be needed — a seamless noise in `material.ts`, two more
- * in `water.ts`, a baked field in each of `mist`, `clouds`, `aurora` — with the
+ * in `water.ts`, a baked field in each of `clouds`, `aurora` — with the
  * size, frequency and wrap mode written out again each time and no way to answer
  * "what does this scape sample, and how much of it is there" short of grepping
  * for `Texture`. Two of them were the same noise at two sizes and neither knew
@@ -29,7 +29,7 @@ import { normalFromHeight, slopeFromHeight } from './normals.ts'
 export type TextureId =
   'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' |
   'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' | 'water.coastline' |
-  'weather.squall' | 'sky.deck' | 'sky.aurora' | 'sky.gradient' | 'mist.field' |
+  'weather.squall' | 'sky.deck' | 'sky.aurora' | 'sky.gradient' |
   'ground.sky' | 'ground.contact'
 
 /**
@@ -176,14 +176,6 @@ export const TEXTURES: readonly TextureEntry[] = [
     purpose:   'the sky ramp, one column resolved per step of the day',
     size:      64,
     module:    'atmosphere.ts',
-    consumers: [ 'map' ],
-  },
-  {
-    id:        'mist.field',
-    origin:    'baked',
-    purpose:   'the upright mist slices, modulated by the weather bank',
-    size:      256,
-    module:    'mist.ts',
     consumers: [ 'map' ],
   },
   {

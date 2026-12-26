@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
 import { surveyArchipelago } from './archipelago.ts'
 import { MAX_DEPTH, bakeDepthGrid } from './shore-mask.ts'
-import { SHELF_FOOT, SHELF_WIDTH, shelfDepth, shelfWidth, shelveDepth } from './shelf.ts'
+import { SHELF_FOOT, SHELF_WIDTH, distanceField, shelfDepth, shelfWidth, shelveDepth } from './shelf.ts'
 
 
 const SIZE = 160
@@ -47,5 +47,24 @@ describe('the shelf', () => {
 
   test('two bakes agree byte for byte', () => {
     expect(shelveDepth(plan, SIZE, SPAN, MAX_DEPTH, SCAPE_CONFIG.seed)).toEqual(shelved)
+  })
+
+  test('its distance is euclidean, so its level sets are circles and not octagons', () => {
+    const size  = 65
+    const field = distanceField(slot => slot === 32 * size + 32, size)
+
+    for (let i = 0; i < field.length; i += 1)
+      expect(field[i]).toBeCloseTo(Math.sqrt((i % size - 32) ** 2 + (Math.floor(i / size) - 32) ** 2), 4)
+  })
+
+  test('its distance matches a search over every source, and is infinite with none', () => {
+    const size    = 24
+    const sources = [ 5, 77, 210, 401, 402, 570 ]
+    const field   = distanceField(slot => sources.includes(slot), size)
+
+    for (let i = 0; i < field.length; i += 1)
+      expect(field[i]).toBeCloseTo(Math.min(...sources.map(s =>
+        Math.sqrt((i % size - s % size) ** 2 + (Math.floor(i / size) - Math.floor(s / size)) ** 2))), 4)
+    expect(distanceField(() => false, 4).every(d => d === Number.POSITIVE_INFINITY)).toBe(true)
   })
 })
