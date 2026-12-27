@@ -135,7 +135,7 @@ export interface SeaConfig {
      */
     swellShoal: number
 
-    /** Ripple normal perturbation. */
+    /** How steep the wind's own waves stand, as slope (`water-chop.ts`). 0 is a sound with only its swell. */
     rippleStrength: number
 
     /** Analytic foam/ripple strength behind moving boats. 0 removes their wakes. */
@@ -151,15 +151,6 @@ export interface SeaConfig {
      * surf that a capture could zero by accident is a surf nobody photographs.
      */
     surf: number
-
-    /**
-     * How strongly the weather shore is favoured over the lee, 0..1.
-     *
-     * 0 breaks the same all the way round an island, which is the coastline the
-     * scape had; 1 gives the lee nothing at all. In between is a coast whose
-     * sheltered side still works, which is what a real one does.
-     */
-    surfExposure: number
 
     /**
      * How much white the open sound carries, as a share of Monahan's measured
@@ -206,7 +197,7 @@ export interface SeaConfig {
     /**
      * What a fully sheltered sea keeps of the open swell's height, 0..1.
      *
-     * The same shape as {@link swash.lee} and `surfExposure` — a share kept
+     * The same shape as {@link swash.lee} and the surf's `SURF_LEE` — a share kept
      * rather than a strength applied — and it works on the wave itself rather
      * than on the white: the displacement in the vertex stage, the faces the
      * fragment shades it by, and therefore the sheen and the gleam that stand
@@ -313,10 +304,7 @@ export const SCAPE_SEA: SeaConfig = {
   // coast's shore band that is a broad wash off a beach and a narrow collar
   // round a granite face, which is the contrast the band exists for — the width
   // of the white water is the width of the shelf, and neither was authored per
-  // island. 0.72 of exposure
-  // leaves the lee about a quarter of the weather side's break — sheltered
-  // rather than glassy, which is what a sound between islands actually looks
-  // like on a day with a sea running.
+  // island.
   water: {
     mirror:         1,
     sparkle:        0.5,
@@ -339,7 +327,6 @@ export const SCAPE_SEA: SeaConfig = {
     iceReach:       0.62,
     iceBreak:       0.5,
     surf:           1,
-    surfExposure:   0.72,
 
     // 0.28 of coverage is a sound that reads as broken rather than as washed,
     // and it was read off the picture rather than derived: `scapeCaps` cuts a
@@ -358,7 +345,7 @@ export const SCAPE_SEA: SeaConfig = {
     // water. Set it under 0.9 and the sound is saturated at rest and the front
     // passes over a sea that cannot answer it.
     //
-    // The lee is set harder than the surf's 0.72 exposure, and the asymmetry is
+    // The lee is set harder than the surf's 0.8 (`SURF_LEE`), and the asymmetry is
     // the point rather than an oversight: a swell refracting round a headland
     // still breaks a little in its lee, and a wind that has just crossed a hill
     // has raised no sea at all behind it. 0.85 leaves sheltered water about a

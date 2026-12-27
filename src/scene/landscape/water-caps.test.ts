@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
+import { SURF_LEE } from './water-surf.ts'
 import { CAP_MAX, SEA_WIND, WATER_CAPS_GLSL, WIND_METRES, capsAmount, capsCut, setCaps, whitecapFraction } from './water-caps.ts'
 import { Vector2 } from 'three'
 
 
 const { whitecap, state, whitecapLee } = SCAPE_CONFIG.water
-const { surfExposure }                 = SCAPE_CONFIG.water
 const { strength, gust }               = SCAPE_CONFIG.wind
 
 /** The hardest the gust front can drive the authored wind. See `wind.ts`. */
@@ -88,7 +88,7 @@ describe('the chunk', () => {
   test('the lee is the measured shelter, and spares more than the surf does', () => {
     expect(WATER_CAPS_GLSL).toContain('scapeShelterLee')
     expect(WATER_CAPS_GLSL).toContain('uCapsLee')
-    expect(whitecapLee).toBeGreaterThan(surfExposure)
+    expect(whitecapLee).toBeGreaterThan(SURF_LEE)
     expect(whitecapLee).toBeLessThanOrEqual(1)
   })
 

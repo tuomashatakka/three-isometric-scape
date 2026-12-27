@@ -2,6 +2,22 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the sea has waves at every distance, the surf is made of them, and the floes have a thickness
+
+at sixty metres of view the sound was a smooth blue gradient with white painted on it, every skerry wore concentric rings of foam, and the winter's floes were paper cut-outs level with the water.
+
+- **the wind sea** ([`water-chop.ts`](src/scene/landscape/water-chop.ts), new): short-crested waves in three octaves that follow the frame, running down the wind at their own speed. the phone had no ripple normal at all
+- **breakers** ([`water-surf.ts`](src/scene/landscape/water-surf.ts)): a crest lies across the swell's run until the bank turns it, so the rings are gone. it stands up before it breaks: a face, the roller, a long back, all in the normal
+- **floes** ([`water-ice.ts`](src/scene/landscape/water-ice.ts)): pressure ridges, drifts, a side of blue ice toward the eye and the drowned foot in the lead
+- **the shelf's bed** is rock and weed where the water is open and pale sand where it is enclosed, off the shelter map
+- **a bug:** the swell ran upwind, against its own surf. its clock had the wrong sign, which no still can show
+- **refactor:** one water normal chunk where the phone and the desktop had one each; the desktop's four-read ripple and `scapeUntiledSlope` are gone, and so is the config leaf `water.surfExposure`
+- **lesson:** a phase that depends on one field draws that field's contours
+- **not solved:** `default`, `noon` and `night` did not visibly move: at 1400 m the waves are under a pixel. a breaker's foam is flat white close to, its face takes the sky where a real one is dark, and a floe throws no shadow
+- **cost, phone:** draws and triangles unchanged on every tour pose; no pass, program, texture or uniform added, one uniform fewer. an open-water fragment takes three more texture reads, and one with ice three more again. frame time was not measured
+- **cost, desktop:** three reads in place of the ripple's four. draw counts there swing with the shadow map's redraw, so none is quoted
+- **the panel:** unchanged, at its five rows
+
 ## the land has a surface at every distance, and the corn stands thick
 
 between thirty and three hundred metres of view the land was airbrush: a pebble is under a pixel there, a moor is half the picture, and strands and banks were vertex colour blended smooth. and a barley field was a few straws on a bare hill.

@@ -131,7 +131,7 @@ export interface SwashConfig {
     /**
      * What a sheltered shore keeps of the weather shore's run, 0..1.
      *
-     * The same shape as `water.surfExposure` and read off the same compass the
+     * The same shape as the surf's `SURF_LEE` and read off the same compass the
      * drift is — `vScapeFace.z`, the face resolved against the base wind
      * bearing — so a coast cannot be taking the sea on one side and running it
      * up the other. 1 runs the same height up all the way round an island,
