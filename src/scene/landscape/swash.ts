@@ -17,7 +17,7 @@ import type { WindState } from '../wind.ts'
  *
  * Everything here is the gpu half's mirror — every constant the fragment shapes
  * the band with is interpolated into that shader from the exports below, the
- * way `drift.ts` and `seasonFragment` already are, so the band a survey measures
+ * way `drift.ts` and `yearFragment` already are, so the band a survey measures
  * and the band the program draws cannot be two sets of numbers that agree today.
  *
  * See `config-swash.ts` for why the run-up is the swell's own Iribarren number

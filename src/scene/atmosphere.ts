@@ -486,13 +486,16 @@ export function createAtmosphereLayer ({
     // casts no hard shadow of a post across the yard.
     rig.sun.shadow.intensity = 1 - veil
     rig.hemi.color.copy(sky.hemiSky)
+
     // The floor is the ground under this light, as it lies this week: turf or
     // snow, sunlit or under the deck (`ground-bounce.ts`). It replaced a fixed
     // olive and a second directional light aimed up from the anti-sun.
+    const lying = snowAmount(config().season.time) * config().season.snow
+
     rig.hemi.groundColor.copy(groundBounce(floor, {
       turf,
       snow,
-      cover:        snowAmount(config().season.time) * config().season.snow,
+      cover:        lying,
       sky:          sky.hemiSky,
       skyIntensity: rig.hemi.intensity,
       key:          sky.sun,
@@ -505,7 +508,8 @@ export function createAtmosphereLayer ({
     metered = meteredExposure(
       incidentLight(rig.sun.color, rig.sun.intensity, direction.y, rig.hemi.color, rig.hemi.intensity, shade),
       sky.day,
-      groundKey(luminance(groundAlbedo(ground, turf, snow, snowAmount(config().season.time) * config().season.snow)), landShare(viewSize)),
+      groundKey(luminance(groundAlbedo(ground, turf, snow, lying)), landShare(viewSize)),
+      lying,
     )
 
     rig.sun.position.copy(target).addScaledVector(direction, SUN_DISTANCE)

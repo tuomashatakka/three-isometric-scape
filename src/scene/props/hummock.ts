@@ -24,8 +24,8 @@ const f = (v: number): string => Number.isInteger(v) ? v.toFixed(1) : String(v)
  * - **the height** paints: crowns drier and lighter, hollows darker, smoother
  *   and damper — the hollow is where the water and the moss stay, and in a
  *   shower (`weather.wet`) it is where the rain stands first
- * - **the crown** sheds its snow to the wind, so a snowfield shows the tussock
- *   tops through it (`HUMMOCK_SNOW`, spliced into the season's cover)
+ * - **the crown** is the last thing the snow covers and the first a thaw bares
+ *   (`scapeCrown`, read by `snowpack.ts`)
  *
  * Only the terrain takes it. The two shared materials also draw every prop, and
  * a roof or a pier deck with hummocks in it would be wrong; the terrain's
@@ -56,21 +56,6 @@ export const HUMMOCK_HOLLOW = 0.42
 
 /** How far standing water in a hollow darkens it, at full wet. */
 export const HUMMOCK_POOL = 0.35
-
-/**
- * How much of its snow a crown loses to the wind. A snowfield over rough
- * grazing is never one white: the tussock tops are scoured and stand through
- * it, dark, a metre apart — which is what makes the winter frame read as
- * ground under snow rather than as a white sheet.
- */
-export const HUMMOCK_SCOUR = 0.75
-
-/** The season's snow, thinned on the crowns; spliced after its cover is known. */
-export const HUMMOCK_SNOW = /* glsl */`
-#ifdef SCAPE_HUMMOCK
-  scapeSnow *= 1.0 - ${f(HUMMOCK_SCOUR)} * scapeCrown;
-#endif
-`
 
 /** Repeats of the coarse octave across the frame between which it lets go. */
 export const HUMMOCK_REPEATS = [ 22, 70 ] as const

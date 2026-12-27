@@ -96,7 +96,7 @@ Pick a live uniform as the switch (a baked one never fires), and take the line o
   cover does not.** For a brightness A/B on those, add `--frames 30` or the
   frame is caught mid-adaptation.
 
-- **`page not ready within the budget` after a shader edit is usually a program that failed to link** — the overlay card says so (`[FAIL] <program> · Fragment shader is not compiled`) but no page error is thrown, so `err` stays 0. stop the studio (one software browser at a time), open the page with a one-off playwright script and print `document.body.innerText`. GLSL ES 3.0 reserves words GLSL 1 did not (`patch`, `sample`, `centroid`, `smooth`, `flat`, `input`, `output`) — never name a local after one. The ground program also joins every kit chunk, so grep `src/scene/props` before naming a new glsl function: `scapeCrown` and `scapeClump` were both taken.
+- **`page not ready within the budget` after a shader edit is usually a program that failed to link** — the overlay card says so (`[FAIL] <program> · Fragment shader is not compiled`) but no page error is thrown, so `err` stays 0. Stop the studio (one software browser at a time) and run `bun run scape:link`: the failing line in ~15 s. GLSL ES 3.0 reserves words GLSL 1 did not (`patch`, `sample`, `centroid`, `smooth`, `flat`, `input`, `output`) — never name a local after one. The ground program also joins every kit chunk, so grep `src/scene/props` before naming a new glsl function: `scapeCrown` and `scapeClump` were both taken.
 
 - **`--set` takes one leaf a flag.** `--set a=1 b=2` applies `a` and silently
   drops `b`: write `--set a=1 --set b=2`. An A/B that "moved nothing" after a

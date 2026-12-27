@@ -22,7 +22,7 @@ const DEGREES = Math.PI / 180
  * bearing, which is what lets the ground colour (built once, on the cpu) and the
  * snow line (resolved per fragment, on the gpu) run the same rule without
  * either being the other's authority. The shader half is `UP_WORLD_VERTEX` and
- * `seasonFragment` in `props/material.ts`; the comment there points back here.
+ * `yearFragment` in `props/snowpack.ts`; the comment there points back here.
  */
 
 /**

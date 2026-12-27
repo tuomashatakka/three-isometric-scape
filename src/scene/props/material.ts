@@ -19,7 +19,7 @@ import type { LiveConfig } from '../config.ts'
 import { FRAME_GLSL, repeatKeepGlsl } from '../frame.ts'
 import { shadeDirection } from '../landscape/aspect.ts'
 import { WET_PARS_FRAGMENT, wetFragment } from './runoff.ts'
-import { SNOW_BAND, SNOW_WANDER, WANDER_ACROSS, WANDER_ALONG, driftDirection } from '../landscape/drift.ts'
+import { driftDirection } from '../landscape/drift.ts'
 import { SWASH_FRAGMENT, SWASH_PARS_FRAGMENT, setSwash } from '../landscape/swash.ts'
 import type { SwashState } from '../landscape/swash.ts'
 import type { Vec2 } from '../landscape/path.ts'
@@ -31,7 +31,8 @@ import { GRAVEL_FRAGMENT, GRAVEL_PARS_FRAGMENT } from './gravel.ts'
 import { MARGIN_FRAGMENT } from './margin.ts'
 import { SWARD_FRAGMENT, SWARD_PARS_FRAGMENT } from './sward.ts'
 import { LOOSE_NORMAL_VERTEX, LOOSE_PARS_VERTEX, LOOSE_VERTEX } from './loose.ts'
-import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT, HUMMOCK_SNOW } from './hummock.ts'
+import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT } from './hummock.ts'
+import { GLINT_FRAGMENT, SNOWPACK_PARS_FRAGMENT, YEAR_PARS_FRAGMENT, createYearUniforms, yearFragment } from './snowpack.ts'
 import { PUDDLE_DECLARE, PUDDLE_FRAGMENT, PUDDLE_HOLLOW } from './puddle.ts'
 import type { WeatherState } from '../weather.ts'
 import { weatheringFragment } from './weathering.ts'
@@ -528,104 +529,6 @@ ${weatheringFragment('uDetailMap')}
 `
 }
 
-const SEASON_PARS_FRAGMENT = /* glsl */`
-  uniform vec3 uSeasonTint;
-  uniform float uSeasonTintAmount;
-  uniform vec3 uSeasonSnow;
-  uniform float uSeasonSnowAmount;
-  uniform float uSeasonSnowLine;
-  uniform float uSeasonAspect;
-  uniform float uSeasonDrift;
-`
-
-/**
- * A number, as glsl will read it.
- *
- * Two constants shared between a module and a shader need one formatting, and
- * `toFixed` is the wrong one: it pads, so 1.6 arrives as `1.60` and a program a
- * test pins by its text changes whenever the padding does. What glsl es actually
- * requires is only that a float *have* a point — a bare `2` is an `int` literal
- * and will not promote into a `smoothstep` — so that is the whole rule here.
- */
-function glslFloat (value: number): string {
-  return Number.isInteger(value) ? value.toFixed(1) : String(value)
-}
-
-/**
- * The year, applied to a surface.
- *
- * Two materials carry the entire scape, which is what makes a seasonal tint
- * awkward: a flat mix would take the falu red off the barn and the grey off the
- * granite along with the green off the meadow. So the tint weighs itself by how
- * far the albedo leans green — the one thing grass, leaves, moss and heather
- * have in common and paint, stone, sand and water have not — and by how light
- * that green is, which is what separates a birch canopy that goes gold from a
- * spruce that stays black-green all winter. Both terms are arithmetic on a
- * colour the fragment already holds; neither costs a fetch or an attribute.
- *
- * Snow needs world height, to keep it off the beach and off the seabed under the
- * shallows. It gets it without a varying. `vViewPosition` is minus the
- * view-space position, the view matrix is rigid, and the world height of a point
- * is therefore the camera's height less that position projected onto the view
- * matrix's second column — one dot product against one more interpolated float
- * on a program that already argues about its budget with a handset offering
- * sixty components in total.
- *
- * `lie` is how much of a surface snow can settle on. The ground weighs it by the
- * face angle; foliage has no normal varying and takes a constant, because a
- * grass tuft under snow reads as a white lump from every angle this camera has.
- */
-function seasonFragment (lie: string, aspect: string, drift: string): string {
-  // Interpolated from `landscape/drift.ts` rather than written out here, so the
-  // cover a survey measures on the cpu and the cover this program draws are the
-  // same four numbers rather than two sets that agree today.
-  const band   = glslFloat(SNOW_BAND)
-  const wander = glslFloat(SNOW_WANDER)
-  const along  = glslFloat(WANDER_ALONG)
-  const across = glslFloat(WANDER_ACROSS)
-
-  return /* glsl */`
-  float scapeGreen = clamp(
-    (diffuseColor.g * 2.0 - diffuseColor.r - diffuseColor.b) / (diffuseColor.g + 0.05),
-    0.0,
-    1.0
-  ) * smoothstep(0.045, 0.16, diffuseColor.g);
-
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSeasonTint, uSeasonTintAmount * scapeGreen);
-
-  // Snow arrives as a wandering line rather than as a thinning sheet — a fixed
-  // contour round an island reads as a stripe someone painted on it.
-  float scapeWander = sin(vScapeGround.x * ${along}) * cos(vScapeGround.y * ${across});
-
-  // And it comes down the shaded side further than the sunward one, and further
-  // again down the side the weather is not on. The line itself moves rather than
-  // the cover thinning: a thaw does not fade a snow field out, it eats it from
-  // the bottom, and it eats the face that has been in the sun first — while the
-  // wind never put any on the face it crosses in the first place. Both are
-  // subtracted because a positive amount is a face turned *away* from its agent,
-  // and that is the face that keeps its cover lowest.
-  float scapeLine = uSeasonSnowLine - uSeasonAspect * (${aspect}) - uSeasonDrift * (${drift});
-  float scapeLies = smoothstep(
-    scapeLine,
-    scapeLine + ${band},
-    scapeAltitude + scapeWander * ${wander}
-  );
-  float scapeSnow = uSeasonSnowAmount * scapeLies * (${lie});
-${HUMMOCK_SNOW}
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSeasonSnow, scapeSnow);
-
-  // A drift is packed by the wind that built it and a scoured face keeps only
-  // what fell straight down, so the lee is the smoother of the two surfaces —
-  // which is most of what separates a bank of old snow from a dusting at a low
-  // sun, and it costs one mix on a term the fragment is already holding.
-  roughnessFactor = mix(
-    roughnessFactor,
-    mix(0.78, 0.56, clamp(${drift}, 0.0, 1.0)),
-    scapeSnow
-  );
-`
-}
-
 /**
  * World height, without a varying.
  *
@@ -656,28 +559,6 @@ const GROUND_LIE = 'smoothstep(0.22, 0.72, vScapeFace.x)'
  * still declares no face varying.
  */
 const FOLIAGE_LIE = '(0.12 + 0.72 * smoothstep(0.2, 0.9, dot(normal, viewMatrix[1].xyz)))'
-
-/** The ground knows which way it is turned, so its snow line swings with it. */
-const GROUND_ASPECT = 'vScapeFace.y'
-
-/** And with the other compass, off the same normal. */
-const GROUND_DRIFT = 'vScapeFace.z'
-
-/**
- * Foliage does not.
- *
- * Not an omission: a grass tuft is a billboarded scatter whose facets point
- * every way at once, so it has no aspect to read — and it does not declare the
- * varying that would carry one either. A hillside of grass still changes with
- * the aspect, because the ground it stands in does and the tufts are the
- * shorter thing.
- *
- * The drift reads the same, and for a second reason on top of that one: a tuft
- * standing in a drift is *buried* by it rather than turned out of it, and the
- * hillside it stands on already carries the line the burial would be measured
- * from.
- */
-const FOLIAGE_ASPECT = '0.0'
 
 /** The upright grain the one soil knob implies. */
 /**
@@ -778,20 +659,7 @@ export function createScapeMaterials (
     uPropGrain:       { value: propGrain(config().terrain.detailGrain) },
   }
 
-  // Both materials share these instances, so the year is written once a frame
-  // and both programs read the same numbers — there is no seam where the grass
-  // could be in a different week from the ground it stands in.
-  const seasonTint: IUniform<Color>      = { value: new Color() }
-  const seasonSnow: IUniform<Color>      = { value: new Color() }
-  const season: Record<string, IUniform> = {
-    uSeasonTint:       seasonTint,
-    uSeasonTintAmount: { value: 0 },
-    uSeasonSnow:       seasonSnow,
-    uSeasonSnowAmount: { value: 0 },
-    uSeasonSnowLine:   { value: config().terrain.waterLevel },
-    uSeasonAspect:     { value: config().season.snowSwing },
-    uSeasonDrift:      { value: config().season.snowDrift },
-  }
+  const season = createYearUniforms()
 
   // Its own record rather than a field of `season`, because it is its own clock.
   // Both materials share the instance for the same reason they share the year's:
@@ -848,12 +716,7 @@ export function createScapeMaterials (
     // and still declares nothing.
     const up             = Boolean(extra.detail) || extra.lie === GROUND_LIE
 
-    // Tied to the varying rather than chosen alongside it: the aspect lives in
-    // `vScapeFace.y`, so a material that does not emit the varying cannot read
-    // one, and there is no third state where the two disagree.
     const puddle         = puddleFor(up, extra)
-    const aspect         = up ? GROUND_ASPECT : FOLIAGE_ASPECT
-    const drift          = up ? GROUND_DRIFT : FOLIAGE_ASPECT
     const normalFragment = [
       // The soil, then the relief and cover the far coast's mesh is too
       // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it.
@@ -871,7 +734,7 @@ export function createScapeMaterials (
       // has neither, and a tuft standing in the wash is wet by the sand it is
       // standing in.
       up ? SWASH_FRAGMENT : '',
-      extra.lie ? seasonFragment(extra.lie, aspect, drift) : '',
+      extra.lie ? yearFragment({ lie: extra.lie, ground: up, detail: Boolean(extra.detail) }) : '',
 
       // Last, so the snow it cuts rock through is the snow the year laid.
       extra.detail ? mottleFragment(detailTaps >= 6) : '',
@@ -882,7 +745,7 @@ export function createScapeMaterials (
     // decision taken per compile is a branch in a function three already
     // considers long enough.
     const detailPars = extra.detail
-      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
+      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + SNOWPACK_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
       : ''
 
     // `?skip=inject` leaves the mesh, the geometry and the vertex colours exactly
@@ -897,7 +760,7 @@ export function createScapeMaterials (
           shared,
           extra.wind,
           extra.detail,
-          extra.lie ? season : null,
+          extra.lie ? season.uniforms : null,
           extra.lie ? weather : null,
           up ? swash : null,
         )
@@ -915,6 +778,9 @@ export function createScapeMaterials (
           program.fragmentShader = program.fragmentShader.replace('#include <lights_fragment_end>', TRANSMIT_FRAGMENT)
         }
 
+        if (extra.detail)
+          program.fragmentShader = program.fragmentShader.replace('#include <lights_fragment_end>', GLINT_FRAGMENT)
+
         // No surface is a lambert plate to the direct light (`diffuse.ts`):
         // a canopy by how green its albedo is (foliage outright), a rough
         // solid with a back-scatter and a surge otherwise, snow lambert.
@@ -927,10 +793,10 @@ export function createScapeMaterials (
             occlusion.glsl,
             up ? UP_PARS_FRAGMENT : '',
             extra.wind ? SPRAY_PARS_FRAGMENT : '',
+            extra.lie ? YEAR_PARS_FRAGMENT : '',
             detailPars,
             extra.lie ? WET_PARS_FRAGMENT : '',
             up ? SWASH_PARS_FRAGMENT : '',
-            extra.lie ? SEASON_PARS_FRAGMENT : '',
           ].join('\n'))
           .replace('#include <color_fragment>', extra.wind ? CLOUD_FRAGMENT + SPRAY_FRAGMENT : CLOUD_FRAGMENT)
           .replace('#include <aomap_fragment>', SKY_FRAGMENT)
@@ -993,13 +859,7 @@ export function createScapeMaterials (
       detail.uDetailStrength.value = config().terrain.detailGrain
       detail.uPropGrain.value      = propGrain(config().terrain.detailGrain)
 
-      seasonTint.value.copy(year.tint)
-      seasonSnow.value.copy(year.snowColor)
-      season.uSeasonTintAmount.value = year.tintAmount
-      season.uSeasonSnowAmount.value = year.snow
-      season.uSeasonSnowLine.value   = year.snowLine
-      season.uSeasonAspect.value     = config().season.snowSwing
-      season.uSeasonDrift.value      = config().season.snowDrift
+      season.update(year, { sun: config().season.snowSwing, wind: config().season.snowDrift })
       weather.uWetAmount.value       = sky.wet
 
       // The shore, off the one sea. The run bearing and the phase are the

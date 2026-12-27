@@ -148,7 +148,7 @@ describe('the film on a tier with no post chain', () => {
             expect(back.night).toBeCloseTo(Math.round(night * NIGHT_STEPS) / NIGHT_STEPS, 5)
           }
 
-    expect(packExposure(EXPOSURE_SPAN, 1, 1, 1)).toBeLessThan(2 ** 16)
+    expect(packExposure(EXPOSURE_SPAN, 1, 1, 1)).toBeLessThan(2 ** 17)
   })
 
   it('gives the frame a place on the direct path: a vignette off the aerial varying, and grain off the pixel grid', () => {

@@ -55,7 +55,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a breaker's foam is one flat white at 16 m: it has no relief or bubbles of its own, and its face takes the sky where a real one is dark. the swell under it is still not the train that breaks
 - the archipelago frame (1400 m) shows none of the waves: the longest are under its pixel, and only the slicks draw there
 - a mid zoom's glitter keeps one grain from the near edge to the far one
-- a floe throws no shadow on the lead beside it, and the shore-fast ice is still pale and even
+- a floe throws no shadow on the lead beside it, and the shore-fast ice is still pale and even beside land snow that has drifts
 - a hull or a skerry darkens no water
 - the far coast's waterline is a polygon at mid zoom; the skerries still wear a dark outline
 
@@ -73,9 +73,10 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *ground and what grows*
 
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
-- the corn stands all winter: the year should cut it to stubble. seen from 10 m its ears are speckle, with no antialiasing on the phone to soften them
+- the corn's ears are speckle seen from 10 m, with no antialiasing on the phone to soften them
 - the breakup is round in plan: on a bank it should run down the fall line
-- snow whitens the turf and does not bury it, and does not lie on the wide frame's crowns
+- broadleaf trees hold their leaves all winter; a snowed spruce is white all through where a real one is dark under each bough
+- snow has no lip on an eave and no bank at a wall's foot, nobody has trodden or cleared a path through it, and dark field stones pepper it
 - hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
 - the far coast's gullies are round, not dendritic, and `paintRing` still decides where its snow lies
 - wet ground should be smoother (a lower σ in `diffuse.ts`), dry from the top of a wall down, and splash at its foot
@@ -98,6 +99,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour
+- the phone's film packs its strengths above the exposure in one float: widen what the meter may ask for and `EXPOSURE_SPAN` goes with it, or the frame prints black
+- after a glsl edit run `bun run scape:link` before the first look: a program that does not compile costs the studio its whole budget and names no line
 - a raw `ShaderMaterial` is not tone-mapped or encoded: end it on `MATTER_FRAGMENT` or `DEVELOP_FRAGMENT`
 
 what a run may **not** do is ship something that does not pass the gate, adds cost on the mobile tier without an answer for it, breaks determinism, or leaves the repository harder to read.

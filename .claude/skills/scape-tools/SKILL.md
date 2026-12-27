@@ -22,6 +22,7 @@ pure typescript, so ascii and numbers come before pictures.
 | `bun run dev` → `/props.html[?prop=name&seed=n]` | a person looking at the roster or one prop in four views | one gpu context, :4174 | agents.md, `/props.html` |
 | `bun run studio serve` · `shot` · `census` · `probe` · `eval` | see the scene, move any knob, find what paints a pixel | ~60 s once, ~5–15 s a look | `scape-studio` |
 | `bun run studio … --census` · `scape:bench` · `bun --cpu-prof-md` | what a frame or the first load costs, and where | seconds | `scape-perf` |
+| `bun run scape:link [--tier t]` | do the shaders compile; the failing line if not | ~15 s, no studio beside it | agents.md, `scape:link` |
 | `bun run scape:shot [--poses set] [--tier] [--size] [--skip] [--dist dist] [--post] [--aa]` | a cold still when the studio cannot: no daemon, a built bundle, url-only flags | ~90 s a pose | agents.md, `scape:shot`; `--help` |
 | `bun run gate [--full\|--only x\|--fix\|--base r]` | before every commit/push | 1–3 min | `scape-verify` |
 | `bun test <files> [-t pattern]` · `lint` · `typecheck` · `build` | one check, targeted | seconds to ~2 min | `scape-verify` |

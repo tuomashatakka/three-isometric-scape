@@ -164,9 +164,9 @@ describe('the two compasses the snow line swings on', () => {
     // second multiplier on the cover. A `mix` against `scapeSnow` would fade a
     // snow field out where this eats it from the bottom.
     expect(ground.fragmentShader).toContain(
-      'float scapeLine = uSeasonSnowLine - uSeasonAspect * (vScapeFace.y) - uSeasonDrift * (vScapeFace.z);'
+      'float scapeLine   = uYearLie.y - uYearLie.z * vScapeFace.y - uYearLie.w * vScapeFace.z;'
     )
-    expect(ground.fragmentShader).toContain('smoothstep(\n    scapeLine,\n    scapeLine + 1.6,')
+    expect(ground.fragmentShader).toContain('smoothstep(scapeLine, scapeLine + 1.6,')
   })
 
   test('takes the band and the wander from the module the survey measures with', () => {
@@ -188,20 +188,18 @@ describe('the two compasses the snow line swings on', () => {
 
     // Weighted by the cover rather than applied beside it: ground with no snow
     // on it has no drift to be smooth, whichever way it faces.
-    expect(ground.fragmentShader).toContain('mix(0.78, 0.56, clamp(vScapeFace.z, 0.0, 1.0)),')
-    expect(ground.fragmentShader).toContain('    scapeSnow\n  );')
+    expect(ground.fragmentShader).toContain('mix(0.78, 0.56, clamp(vScapeFace.z, 0.0, 1.0)), scapeSnow);')
   })
 
   test('is read by nothing that cannot answer it', () => {
     const { foliage } = compiledPair()
 
-    // Foliage has no normal varying and never declares one, so its season has
-    // to resolve both bearings to a constant rather than to a name that is not
-    // there. A shader that referenced one would not link at all.
+    // Foliage has no normal varying and never declares one, so its snow line
+    // has no swing in it. A shader that referenced one would not link at all.
     expect(foliage.vertexShader).not.toContain('vScapeFace')
     expect(foliage.fragmentShader).not.toContain('vScapeFace')
-    expect(foliage.fragmentShader).toContain('uSeasonAspect * (0.0)')
-    expect(foliage.fragmentShader).toContain('uSeasonDrift * (0.0)')
+    expect(foliage.fragmentShader).toContain('float scapeLine   = uYearLie.y;')
+    expect(foliage.fragmentShader).not.toContain('scapeGlint')
   })
 
   test('has both compasses on both programs, because the vertex stage is what reads them', () => {

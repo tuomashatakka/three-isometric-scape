@@ -2,6 +2,23 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## snow has a depth: it buries the turf, drifts with the wind, and prints white
+
+winter was a white tint. grass and a whole barley crop stood up through it, the island kept a summer-green skirt over a frozen sound, and lying snow printed as slate.
+
+- **the pack** ([`snowpack.ts`](src/scene/props/snowpack.ts), new): snow covers by its depth, so a full winter hides the ground and a thaw bares the crowns first. it levels the relief under it, lies in drifts along the wind that follow the frame, and glints in the sun
+- **down to the ice** (`SNOW_SETTLE`, [`season.ts`](src/scene/season.ts)): the snow line comes down as the sea shuts
+- **what grows answers to the year** ([`stand.ts`](src/scene/landscape/stand.ts)): grass sinks into the snow; corn comes up in spring, is cut to stubble in autumn and is gone by midwinter
+- **the meter** ([`exposure.ts`](src/scene/exposure.ts)): over snow it corrects more of a dim noon and may open 0.8 of a stop wider
+- **a bug:** an exposure at the top of the phone's packed float rounded up into the grade and printed the frame black. it has a margin now, and a test
+- **refactor:** the year came out of `material.ts`, with three uniforms fewer
+- **a tool:** `bun run scape:link` says in about fifteen seconds which shader line does not compile
+- **lesson:** a cover is a depth compared with what it has to fill. a blend is what a cover looks like when it has no depth
+- **not solved:** the wide `winter` frame moved little; its cloud and snow are still near one value. broadleaf trees keep their leaves, and snow has no lip on an eave and no path through it
+- **cost, phone:** no draw, texture, pass or program added. on winter's yard (30 m) 118 → 117 draws and 1.09 → 0.85 M triangles, as the buried stands are not drawn. `near` and `dry` are unchanged in draws, triangles and picture. snowed terrain takes three value noises and two hashes more. frame time was not measured
+- **cost, desktop:** the same terms. draw counts there swing with the shadow map's redraw, so none is quoted
+- **the panel:** unchanged, at its five rows
+
 ## the sea has waves at every distance, the surf is made of them, and the floes have a thickness
 
 at sixty metres of view the sound was a smooth blue gradient with white painted on it, every skerry wore concentric rings of foam, and the winter's floes were paper cut-outs level with the water.

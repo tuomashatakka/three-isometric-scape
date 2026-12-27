@@ -59,6 +59,21 @@ export function lodged (x: number, z: number): number {
   return smooth(0.55, 0.85, drift(x, z, 4.2, 11.3))
 }
 
+/** The weeks the bere is up from bare ground to full height, and the week it is cut, as phases of the year. */
+export const CORN_UP  = [ 0.28, 0.46 ] as const
+export const CORN_CUT = [ 0.68, 0.7 ] as const
+
+/** What the sickle leaves, as a share of the standing height. */
+export const STUBBLE = 0.2
+
+/** How tall the corn stands at a phase of the year, 0..1: it grows to midsummer, is cut, and its stubble is ploughed in the spring. */
+export function cornStature (phase: number): number {
+  if (phase < CORN_UP[0])
+    return STUBBLE * (1 - smooth(CORN_UP[0] - 0.06, CORN_UP[0], phase))
+
+  return smooth(CORN_UP[0], CORN_UP[1], phase) * (1 - (1 - STUBBLE) * smooth(CORN_CUT[0], CORN_CUT[1], phase))
+}
+
 export interface CornOptions {
   geometry: BufferGeometry
   casters:  Occluders
@@ -85,6 +100,7 @@ export function cornSower ({ geometry, casters, water, claim, wind }: CornOption
     geometry,
     density: CORN_DENSITY,
     frame:   CORN_FRAME,
+    stature: ({ phase, snow }) => cornStature(phase) * (1 - clamp01(snow / 0.5)),
     grows:   (x, y, z) => y > water + 0.6 && claim(x, z) > CORN_CLAIM * 0.5,
 
     sow ({ x, z, keep, roll, tint, size }: Place): Plant | null {

@@ -6,7 +6,7 @@ import {
   ADAPT_RATE, CARD_GREY, EXPOSURE_NIGHT, EXPOSURE_NOON, EXPOSURE_OPEN, FRONT_VEIL, METER_REF, NIGHT_STOPS, OPEN_STOPS,
   GROUND_RETURN, LAND_FRAME, OPEN_DAY, adaptExposure, exposureCeiling, frontVeil, groundKey, incidentLight, isCut, landShare, meteredExposure, overcast,
 } from './exposure.ts'
-import { EXPOSURE_SPAN, packExposure, unpackExposure } from './film.ts'
+import { EXPOSURE_SPAN, PACK_MARGIN, packExposure, unpackExposure } from './film.ts'
 import { SKY_FILL } from './sky-light.ts'
 import { deckMeanShade } from './cloud-shadow.ts'
 import { luminance } from './white-balance.ts'
@@ -115,6 +115,12 @@ describe('the meter', () => {
 describe('the direct film carries the iris', () => {
   test('every stop the meter can call for fits the packed exposure', () => {
     expect(EXPOSURE_OPEN).toBeLessThan(EXPOSURE_SPAN)
+    // Over snow the iris opens furthest; past the span it carries into the grade and the frame prints black.
+    expect(exposureCeiling(1, 1)).toBeLessThan(EXPOSURE_SPAN - PACK_MARGIN)
+    for (const asked of [ exposureCeiling(1, 1), EXPOSURE_SPAN, EXPOSURE_SPAN * 4 ])
+      expect(unpackExposure(Math.fround(packExposure(asked, 1, 1, 1))).strength).toBe(1)
+    expect(meteredExposure(METER_REF / 4, 1, 1, 0.85)).toBeGreaterThan(meteredExposure(METER_REF / 4, 1) * 1.2)
+    expect(meteredExposure(METER_REF, 1, 1, 1)).toBeCloseTo(EXPOSURE_NOON, 9)
     expect(unpackExposure(Math.fround(packExposure(EXPOSURE_OPEN, 1, 1, 1))).exposure).toBeCloseTo(EXPOSURE_OPEN, 2)
   })
 })
