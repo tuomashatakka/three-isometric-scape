@@ -271,7 +271,7 @@ export function createWeather (config: LiveConfig): Weather {
       state.hail = hailAmount(wrapped) * hailChill(sleet) * weather.hail * weather.rain
       // Sleet that lands on bare ground melts into the same film rain leaves;
       // where the year has laid snow, the season paints it over the wet
-      // (`seasonFragment` runs after the film). Taking the wet off by the
+      // (`yearFragment` runs after the film). Taking the wet off by the
       // sleet left the default midwinter yard bone dry under a falling shower.
       state.wet  = wetAmount(wrapped) * weather.rain * weather.wet
 

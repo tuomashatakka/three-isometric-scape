@@ -699,7 +699,7 @@ export function createLandscape (
       advancePopulated(frame.delta, year.time, now, front.fall)
       dressing?.update(ctx.camera, ctx.renderer.domElement.clientHeight, config().lod)
       for (const stand of stands)
-        stand.update(ctx.camera)
+        stand.update(ctx.camera, now)
       beck?.update(frame.delta, now)
       force?.update(frame.delta, now)
       tarns?.update(now)

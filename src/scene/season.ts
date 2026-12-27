@@ -34,6 +34,17 @@ export interface SeasonState {
 
 }
 
+/**
+ * Metres the snow line comes down by the time the sea has shut.
+ *
+ * The line stands off the beach because open water keeps the beach warm, and
+ * it stands high on the weather face because the first snow is blown off it.
+ * Neither lasts: a frozen sound warms nothing, and by midwinter the bank has
+ * been buried more often than it has been scoured. Without this the island was
+ * white on top with a summer-green skirt, over ice.
+ */
+export const SNOW_SETTLE = 5
+
 export interface Season {
   state: SeasonState
 
@@ -214,8 +225,8 @@ export function createSeason (config: LiveConfig): Season {
       state.turn       = turn
       state.tintAmount = Math.min(1, Math.max(wither, turn) * season.turn)
       state.snow       = snowAmount(wrapped) * season.snow
-      state.snowLine   = terrain.waterLevel + season.snowLine
       state.freeze     = freezeAmount(wrapped) * winterFreeze(season.snow)
+      state.snowLine   = terrain.waterLevel + season.snowLine - SNOW_SETTLE * state.freeze
 
       state.tint.copy(sere).lerp(autumn, turn)
       state.snowColor.set(palette.snow)

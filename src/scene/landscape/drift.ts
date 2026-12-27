@@ -25,7 +25,7 @@ const DEGREES = Math.PI / 180
  * bare. It is `aspect.ts`'s rule with a different compass in it, which is why
  * the geometry lives there and only the bearing lives here.
  *
- * The gpu half is `seasonFragment` in `props/material.ts`, and it is a *mirror*
+ * The gpu half is `yearFragment` in `props/snowpack.ts`, and it is a *mirror*
  * rather than a copy: every constant this module shapes the cover with is
  * interpolated into that shader from the exports below, so the two cannot drift
  * apart the way a hand-copied number can.
@@ -161,7 +161,9 @@ const DRIFT_WALK = 220
  * whose windward face has come out from under the snow looks, at fifteen hundred
  * metres, like a hillside with slightly less snow on it.
  *
- * Deep winter rather than the configured phase, because the phase is a clock and
+ * The winter as it is laid, before the sea shuts and the bank settles over
+ * what the wind scoured (`SNOW_SETTLE`): the question is where the wind puts
+ * it. Deep winter's cover rather than the configured phase's, because the phase is a clock and
  * this is a question about the ground: at `season.time` in high summer every
  * island reports nothing and the survey would be measuring the calendar.
  */

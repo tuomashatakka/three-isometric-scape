@@ -300,11 +300,13 @@ export function vignette (reach: number, amount: number): number {
  * radix. The exposure keeps the low part (the iris never opens past
  * {@link EXPOSURE_SPAN}), then the grade in {@link STRENGTH_STEPS} steps, the
  * lens in {@link LENS_STEPS} and the night in {@link NIGHT_STEPS}. The largest
- * value is under 2¹⁶, which leaves a 32-bit float a two-hundred-and-fiftieth of the iris.
- * The span is six because the meter opens for dark ground (`exposure.ts`):
- * a close daylight frame's widest stop is five and a half.
+ * value is under 2¹⁷, so a 32-bit float holds the iris to a hundred-and-twenty-eighth,
+ * and {@link PACK_MARGIN} is wider than that: an exposure that rounded up to the
+ * span carried into the grade and printed the frame black. The span is ten
+ * because the meter opens for a dim noon over snow (`exposure.ts`).
  */
-export const EXPOSURE_SPAN  = 6
+export const EXPOSURE_SPAN  = 10
+export const PACK_MARGIN    = 0.02
 export const STRENGTH_STEPS = 40
 export const LENS_STEPS     = 20
 export const NIGHT_STEPS    = 10
@@ -324,7 +326,7 @@ export function packExposure (exposure: number, strength: number, lens = 0, nigh
   const levels = [ strength, lens, night ].map((value, field) => Math.round(clamp01(value) * (RADIX[field] - 1)))
   const steps  = levels[0] + RADIX[0] * (levels[1] + RADIX[1] * levels[2])
 
-  return steps * EXPOSURE_SPAN + Math.min(EXPOSURE_SPAN - 1e-3, Math.max(0, exposure))
+  return steps * EXPOSURE_SPAN + Math.min(EXPOSURE_SPAN - PACK_MARGIN, Math.max(0, exposure))
 }
 
 /** The inverse of {@link packExposure} — what the shader does with the uniform. */

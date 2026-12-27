@@ -1,3 +1,4 @@
+import type { SeasonState } from '../season.ts'
 import { DynamicDrawUsage, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, Sphere } from 'three'
 import type { BufferAttribute, BufferGeometry, Camera, InterleavedBufferAttribute, Material } from 'three'
 import { createSeededRng } from 'threejs-scene'
@@ -57,6 +58,12 @@ export interface Plant {
   color: readonly [number, number, number]
 }
 
+/** Steps the year moves a stand's height in: each one is a deal. */
+const STATURES = 24
+
+/** What of the year a stand answers to (`season.ts`). */
+export type Week = Pick<SeasonState, 'phase' | 'snow'>
+
 /** What grows in a stand. */
 export interface Sower {
   name:     string
@@ -70,6 +77,12 @@ export interface Sower {
 
   /** Whether the triangle about this point is ground the plant can grow on. */
   grows(x: number, y: number, z: number): boolean
+
+  /**
+   * How tall it stands this week, as a share of its summer height; 0 is cut or
+   * buried. The plants a frame holds thin with it.
+   */
+  stature(year: Week): number
 
   /** The plant at a place, or null where none takes. `cell` is the key of the cell it lies in. */
   sow(place: Place, cell: string): Plant | null
@@ -86,8 +99,8 @@ export interface StandOptions {
 export interface Stand {
   mesh: InstancedMesh
 
-  /** Deal the frame's cells again if the camera has moved past the guard. */
-  update(camera: Camera): void
+  /** Deal the frame's cells again if the camera has moved past the guard, or the year has moved the plants. */
+  update(camera: Camera, year: Week): void
   dispose(): void
 }
 
@@ -238,7 +251,7 @@ export function createStand (options: StandOptions): Stand {
   }
 
   /** Deal the budget over the cells in view, evenly by the ground they hold. */
-  function deal (budget: number): void {
+  function deal (budget: number, stature: number): void {
     const seen = cells.filter(cell =>
       frustum.intersectsSphere(reach.set(cell.sphere.center, cell.sphere.radius + GUARD)))
     const area    = seen.reduce((sum, cell) => sum + (cell.sums.at(-1) ?? 0), 0)
@@ -254,7 +267,7 @@ export function createStand (options: StandOptions): Stand {
       const kept = Math.min(most - at, offers > 0 ? cell.kept[offers - 1] : 0)
 
       for (let k = 0; k < kept * MATRIX; k += 1)
-        mesh.instanceMatrix.array[at * MATRIX + k] = cell.matrix[k]
+        mesh.instanceMatrix.array[at * MATRIX + k] = cell.matrix[k] * (k % MATRIX >= 4 && k % MATRIX < 7 ? stature : 1)
       for (let k = 0; k < kept * COLOR; k += 1)
         colors.array[at * COLOR + k] = cell.color[k]
       at += kept
@@ -268,10 +281,11 @@ export function createStand (options: StandOptions): Stand {
   return {
     mesh,
 
-    update (camera) {
+    update (camera, year) {
+      const stature      = Math.round(clamp01(sower.stature(year)) * STATURES) / STATURES
       const height       = viewHeight(camera)
       const [ from, to ] = sower.frame
-      const budget       = Math.floor(most * (1 - clamp01((height - from) / (to - from))))
+      const budget       = Math.floor(most * (1 - clamp01((height - from) / (to - from))) * Math.sqrt(stature))
 
       mesh.visible = budget > 0
       if (!mesh.visible)
@@ -281,6 +295,7 @@ export function createStand (options: StandOptions): Stand {
 
       const e   = camera.matrixWorld.elements
       const key = [
+        stature,
         Math.round(Math.log2(height) * 6),
         ...[ e[8], e[9], e[10] ].map(v => Math.round(v * 24)),
         ...[ e[12], e[13], e[14] ].map(v => Math.round(v / GUARD * 1.5)),
@@ -291,7 +306,7 @@ export function createStand (options: StandOptions): Stand {
 
       dealt = key
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-      deal(budget)
+      deal(budget, stature)
       mesh.visible = mesh.count > 0
     },
 

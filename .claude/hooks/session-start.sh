@@ -31,6 +31,7 @@ look         bun run studio serve               (background; wait for "studio re
              bun run studio shot --poses fog|coast|<set>    named sets in scripts/scape-poses*.ts
              bun run studio shot --zoom 60 --time 0.3 --set <config.path>=<v> --name x [--tier desktop]
              bun run studio probe x y · studio census · studio eval "<expr>" · studio stop
+             bun run scape:link [--tier t]      do the shaders compile? ~15 s; after any glsl edit, before a look
 no gpu       bun run scape:map --stats          the world model as numbers / ascii
              bun run prop:map <name> --view front,right [--audit] · bun run prop:audit
 measure      bun run scape:bench                first-load cpu cost

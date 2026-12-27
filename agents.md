@@ -16,6 +16,7 @@ the tool reference for anything working on this repository without a pair of eye
 | what colour is where on a prop | `bun run prop:map <name> --audit` | ~40 ms, no browser |
 | is any prop floating, buried or heavy | `bun run prop:audit` | ~0.4 s, no browser |
 | did a build-time change move the world | `bun run scape:bench` on both sides | seconds, no browser |
+| do the shaders compile, and which line does not | `bun run scape:link [--tier desktop]` | ~15 s; stop the studio first |
 | what assets exist, what they cost, where they live | `bun run assets [filter]` (skill: `scape-assets`) | ~1 s, no gpu |
 | what does the roster look like | `/props.html` (dev server; linked from the main page's card) | one gpu context |
 | how does one prop measure up | `/props.html?prop=<name>` | one gpu context |
@@ -247,6 +248,15 @@ note that this is the one block in `scape:map` that reports geometry rather than
 `windows 65  lowest pane 1.9m over the ground  facing out 65/65` is the lamplight line, and it carries two checks. `lowest` is the chimney check from the other end of the building — a pane is inside a room, so anything under about half a metre means a window has been placed against a floor it does not stand on. `facing out` is the sign check, and the more valuable of the two: it counts the panes whose outward bearing points away from their own building's placed centre. anything short of the full count is a lamp lit on the *inside* of the wall it belongs to, which the building's own geometry hides — and from the default pose that is indistinguishable from the lamps not working at all.
 
 `mill NONE` is a valid answer and not a failure — an island with nowhere level and exposed enough for a trestle does not get one. what would be a finding is a mill *appearing* or *moving* on a run that did not touch the siting rules, because everything the search reads is either the ground or something the farm already claimed.
+
+### `bun run scape:link` — do the programs compile
+
+```sh
+bun run scape:link                 # mobile
+bun run scape:link --tier desktop  # the six-tap ground, the post chain
+```
+
+a shader that fails to compile throws nothing: the page is never ready and the studio waits out its whole budget before it reports a timeout with no line in it. this opens the page at 320×200 with `compileShader` hooked and leaves on the first answer: `linked  mobile  12s`, or the log with the source round the failing line, and exit 1. run it after any edit to injected glsl, before the first look. the usual error is a uniform declared twice, or declared under `USE_COLOR_ALPHA` and read outside it.
 
 ### `bun run scape:bench` — the first load's cpu, without a browser
 

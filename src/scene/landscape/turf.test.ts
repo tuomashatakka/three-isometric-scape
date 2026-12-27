@@ -4,15 +4,17 @@ import type { BufferGeometry } from 'three'
 import { blockCaster, caster } from '../props/casters.ts'
 import { CLUMP_STALKS, TUFT_BLADES, bladeTuft, cornClump } from '../props/blades.ts'
 import { createSeededRng } from 'threejs-scene'
-import { CORN_TALL, cornSower } from './corn.ts'
+import { CORN_TALL, STUBBLE, cornSower, cornStature } from './corn.ts'
 import { createStand } from './stand.ts'
 import type { Sower, Stand } from './stand.ts'
-import { RANK_REACH, TURF_FRAME, TURF_SHORE, rankness, turfSower, tuftHeight } from './turf.ts'
+import { RANK_REACH, TURF_BURIED, TURF_FRAME, TURF_SHORE, rankness, turfSower, tuftHeight } from './turf.ts'
 
 
 const GREEN = [ 0.11, 0.15, 0.045 ] as const
 const STONE = [ 0.2, 0.2, 0.2 ] as const
 const TUFTS = 4_000
+
+const SUMMER = { phase: 0.5, snow: 0 }
 
 /** A tilted 40 m field: green where x < 0, stone where x > 0, the sea's level at `water`. */
 function field (): BufferGeometry {
@@ -80,7 +82,7 @@ describe('turf', () => {
   test('grass stands on the ground it was sown from, and only where that is green and dry', () => {
     const turf = sow()
 
-    turf.update(look(24))
+    turf.update(look(24), SUMMER)
 
     const tufts = tuftsOf(turf)
 
@@ -96,7 +98,7 @@ describe('turf', () => {
   test('nothing grows through a house, and the foot of a fence is ranker than the open field', () => {
     const turf = sow()
 
-    turf.update(look(24))
+    turf.update(look(24), SUMMER)
 
     const mean  = (rows: number[][]): number => rows.reduce((sum, row) => sum + row[3], 0) / rows.length
     const tufts = tuftsOf(turf)
@@ -113,24 +115,24 @@ describe('turf', () => {
   test('the same frame finds the same blades after the camera has been away', () => {
     const turf = sow()
 
-    turf.update(look(20))
+    turf.update(look(20), SUMMER)
 
     const before = tuftsOf(turf)
 
-    turf.update(look(9, -12, 8))
-    turf.update(look(20))
+    turf.update(look(9, -12, 8), SUMMER)
+    turf.update(look(20), SUMMER)
     expect(tuftsOf(turf)).toEqual(before)
 
     const other = sow()
 
-    other.update(look(20))
+    other.update(look(20), SUMMER)
     expect(tuftsOf(other)).toEqual(before)
   })
 
   test('a frame too wide to show a blade draws none', () => {
     const turf = sow()
 
-    turf.update(look(TURF_FRAME[1]))
+    turf.update(look(TURF_FRAME[1]), SUMMER)
     expect(turf.mesh.visible).toBe(false)
   })
 
@@ -155,7 +157,7 @@ describe('turf', () => {
   test('the corn closes over its field, stays inside it, and lies downwind', () => {
     const corn = sowCorn()
 
-    corn.update(look(8, 0, -10))
+    corn.update(look(8, 0, -10), SUMMER)
 
     const clumps = tuftsOf(corn)
     const m      = corn.mesh.instanceMatrix.array
@@ -171,13 +173,13 @@ describe('turf', () => {
 
     const again = sowCorn()
 
-    again.update(look(8, 0, -10))
+    again.update(look(8, 0, -10), SUMMER)
     expect(tuftsOf(again)).toEqual(clumps)
   })
 
   test('the grass gives way to the corn', () => {
     const count = (stand: Stand): number => {
-      stand.update(look(16, -8, -10))
+      stand.update(look(16, -8, -10), SUMMER)
       return tuftsOf(stand).filter(([ , , z ]) => z < -4).length
     }
 
@@ -186,5 +188,35 @@ describe('turf', () => {
 
   test('a clump is four triangles a stalk, seen from both sides', () => {
     expect(cornClump(createSeededRng(3), { straw: '#fff', ear: '#fff' }).getIndex()?.count).toBe(CLUMP_STALKS * 4 * 6)
+  })
+
+  test('the snow buries the grass where it stands, and the thaw gives back the same blades', () => {
+    const turf = sow()
+
+    turf.update(look(24), SUMMER)
+
+    const summer = tuftsOf(turf)
+
+    turf.update(look(24), { phase: 0, snow: 0.85 })
+
+    const winter = tuftsOf(turf)
+    const mean   = (rows: number[][]): number => rows.reduce((sum, row) => sum + row[3], 0) / rows.length
+
+    expect(winter.length).toBeLessThan(summer.length)
+    expect(mean(winter)).toBeLessThan(mean(summer) * (1 - TURF_BURIED) * 1.2)
+    turf.update(look(24), SUMMER)
+    expect(tuftsOf(turf)).toEqual(summer)
+  })
+
+  test('the corn is cut to stubble in the autumn and is gone under the snow', () => {
+    expect(cornStature(0.5)).toBe(1)
+    expect(cornStature(0.8)).toBeCloseTo(STUBBLE, 9)
+    expect(cornStature(0.999)).toBeCloseTo(cornStature(0), 9)
+    expect(cornStature(0.28)).toBeCloseTo(0, 9)
+
+    const corn = sowCorn()
+
+    corn.update(look(8, 0, -10), { phase: 0, snow: 0.85 })
+    expect(corn.mesh.visible).toBe(false)
   })
 })

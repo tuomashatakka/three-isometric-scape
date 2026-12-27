@@ -33,6 +33,9 @@ export const TURF_FRAME = [ 34, 64 ] as const
 /** Metres over still water under which nothing stands. */
 export const TURF_SHORE = 0.55
 
+/** The share of a tuft's height a winter's snow takes: what is left is the rank grass's tips. */
+export const TURF_BURIED = 0.8
+
 /** Metres from a footprint over which the grass is rank. */
 export const RANK_REACH = 0.8
 
@@ -123,6 +126,7 @@ export function turfSower ({ geometry, casters, water, claim, wind }: TurfOption
     geometry,
     density: TURF_DENSITY,
     frame:   TURF_FRAME,
+    stature: ({ snow }) => 1 - TURF_BURIED * clamp01(snow / 0.6),
     grows:   (_x, y) => y >= water + TURF_SHORE,
 
     sow ({ x, y, z, r, g, b, keep, roll, tint, size }: Place, cell: string): Plant | null {

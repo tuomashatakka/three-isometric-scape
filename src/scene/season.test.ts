@@ -167,8 +167,10 @@ describe('createSeason', () => {
     expect(gold.r - gold.b).toBeGreaterThan(sere.r - sere.b)
   })
 
-  test('holds the snow line above the waterline', () => {
-    expect(season.sample(0).snowLine).toBeGreaterThan(SCAPE_CONFIG.terrain.waterLevel)
+  test('holds the snow line above open water, and brings it down to the ice once the sea is shut', () => {
+    expect(season.sample(0.84).snow).toBeGreaterThan(0)
+    expect(season.sample(0.84).snowLine).toBeGreaterThan(SCAPE_CONFIG.terrain.waterLevel)
+    expect(season.sample(0.04).snowLine).toBeLessThan(SCAPE_CONFIG.terrain.waterLevel)
   })
 
   test('wraps phases outside 0..1 onto the same week', () => {
