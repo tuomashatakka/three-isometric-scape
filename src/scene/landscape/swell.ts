@@ -301,6 +301,9 @@ ${FRAME_GLSL}
  * varied across 1.6 m of difference step would be differencing two different
  * seas.
  *
+ * The clock is *subtracted*: a crest is where the phase holds still, so it runs
+ * down the wind. It was added, and the swell ran out to sea against its own surf.
+ *
  * Plain sines rather than a Gerstner sum, which is what the three axis-locked
  * sines were and remains right at an amplitude the eye reads as "slight".
  */
@@ -318,7 +321,7 @@ ${SWELL_TRAINS.map((train, index) => {
   const k = glsl(1 / train.length)
   const r = glsl(Math.sqrt(1 / train.length))
 
-  return `      sin(dot(p, uSwellRun[${index}]) * uSwellK * ${k} + ` +
+  return `      sin(dot(p, uSwellRun[${index}]) * uSwellK * ${k} - ` +
       `uWaveTime * uSwellRate * ${r}) * ${glsl(train.amplitude)}`
 }).join(' +\n')}
     );

@@ -183,7 +183,7 @@ describe('the glint is a distribution', () => {
     const source = await Bun.file(`${import.meta.dir}/water-shader.ts`).text()
     const adds   = [ ...source.matchAll(/normalize\(normal [+-] ([^\n]*)/g) ].map(match => match[1])
 
-    expect(adds.length).toBe(3)
+    expect(adds.length).toBe(2)
     for (const add of adds)
       expect(add.startsWith('mat3(viewMatrix) * vec3(')).toBe(true)
   })

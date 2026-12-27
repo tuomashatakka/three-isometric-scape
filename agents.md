@@ -751,7 +751,8 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `carters.ts` | every cart being worked in one dynamic `InstancedMesh`, told the time rather than a delta |
 | `water.ts` | the lake: its plane, its uniforms and what drives them each frame |
 | `water-shader.ts` | the lake's vertex and fragment stages, one generator for both tiers (`waterColorFragment`); chunk order matters: the floor's noise, then the lace, then what uses them |
-| `water-surf.ts` | breakers as lines along the depth contours (`surfTrain`, `surfFoam`), and `scapeLace`, the one tear all foam at a bank goes through (surf and roost) |
+| `water-chop.ts` | the wind sea: three octaves of waves that follow the frame (`chopWindow`, `scapeChop`), on every tier |
+| `water-surf.ts` | breakers as waves (`surfTrain`, `surfFoam`, `surfSlope`), and `scapeLace`, the one tear all foam at a bank goes through (surf and roost) |
 | `swell.ts` | the shape of the sea — the deep-water dispersion, the fan of three trains the wind turns, green's law on the mask's own depth, the integrated clock `water.waveSpeed` drives, and the glsl both stages share |
 | `coastline.ts` | the far coast's waterline per bearing (`farCoastline`), baked as a 720×1 half-float strip (`bakeCoastline`), read by `scapeShore` via `COASTLINE_GLSL` beyond `uCoastNear`; the lesser bed of it and the mask wins |
 | `shelf.ts` | the shelf every island stands on: an exact euclidean distance (`distanceField`) from the shallows on the shore mask's depth grid, a width field 30–210 m; only ever shallower (`shelveDepth`) |

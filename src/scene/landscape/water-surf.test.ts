@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
 import { WATER_ROOST_GLSL } from './roost.ts'
 import { MAX_DEPTH } from './shore-mask.ts'
-import { SURF_MEAN, WATER_LACE_GLSL, WATER_SURF_GLSL, surfFoam, surfReach, surfTrain } from './water-surf.ts'
+import { SURF_BACK, SURF_FACE, SURF_FRONT, SURF_MEAN, WATER_LACE_GLSL, WATER_SURF_GLSL, surfFoam, surfReach, surfSlope, surfTrain } from './water-surf.ts'
 
 
 describe('the surf is lines, not a band', () => {
@@ -43,5 +43,21 @@ describe('the surf is lines, not a band', () => {
     expect(WATER_SURF_GLSL).toContain('scapeLace(')
     expect(WATER_ROOST_GLSL).toContain('scapeLace(')
     expect(WATER_LACE_GLSL).not.toContain('texture2D(')
+  })
+
+  test('a breaker is a wave: a steep face, a long back, and no step at the crest', () => {
+    const ages  = Array.from({ length: 1000 }, (_, i) => i / 1000)
+    const faces = ages.filter(age => surfSlope(age) > 0)
+    const backs = ages.filter(age => surfSlope(age) < 0)
+
+    expect(Math.max(...ages.map(surfSlope))).toBeCloseTo(SURF_FACE, 2)
+    expect(SURF_FACE).toBeGreaterThan(2 * SURF_BACK - 1e-9)
+    expect(Math.min(...faces)).toBeGreaterThanOrEqual(1 - SURF_FRONT)
+    expect(backs.length).toBeGreaterThan(2 * faces.length)
+    expect(surfSlope(0.9999)).toBeLessThan(0.01)
+  })
+
+  test('the crests take the swell\'s run and not only the depth, so no skerry wears rings', () => {
+    expect(WATER_SURF_GLSL).toContain('- dot(ground, uSwell)')
   })
 })

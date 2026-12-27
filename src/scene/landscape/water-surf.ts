@@ -1,3 +1,4 @@
+import { smoothstep } from 'threejs-scene'
 import { MAX_DEPTH } from './shore-mask.ts'
 import { SHELF_FOOT } from './shelf.ts'
 import { breakerDepth } from './swell.ts'
@@ -11,12 +12,17 @@ import { breakerDepth } from './swell.ts'
  * round every rock: the grey sheen that lay over the sound in every wide frame.
  * A surf zone from the air is dark water with a few white lines on it.
  *
- * **Where a crest stands** is the depth's business. A wave in shallow water runs
+ * **Where a crest stands** is the swell's business until it feels the bed, and
+ * then the depth's. A wave in shallow water runs
  * at `sqrt(g d)`, so it slows as it comes in and its inshore end waits for its
  * offshore one: crests turn until they lie along the contours. So the phase of
- * the train is a function of the depth alone, which is the one thing the shore
- * mask already holds, and the lines follow every bay and round every skerry
- * with no distance field ({@link surfTrain}).
+ * the train is the swell's own run plus a function of the depth, which the shore
+ * mask already holds ({@link surfTrain}): lines across the wind out on the bank
+ * that swing into every bay, with no distance field.
+ *
+ * **What stands up** is a wave: a dark face the eye sees into, then the roller,
+ * then a long back ({@link surfSlope}). It stands before it breaks and between
+ * the places where it has, so the white is a part of a crest and not a comma.
  *
  * **How white it is** is its age: a roller at the front, then lace that the
  * water behind it tears open and lets go of.
@@ -29,8 +35,26 @@ import { breakerDepth } from './swell.ts'
 /** Crests between the waterline and the shelf's foot, where the bed drops a metre in ten. */
 const SURF_INNER = 1.3
 
-/** Crests per metre of depth out on the shelf, where a metre is some fifty across: a line every dozen metres. */
-const SURF_OUTER = 4.2
+/** Crests per metre of depth out on the shelf, where a metre is some fifty across: a line every score of metres. */
+const SURF_OUTER = 2.6
+
+/**
+ * Metres between the crests the swell brings with it, before the bed has turned
+ * them. The phase was the depth's alone, so every skerry wore concentric rings:
+ * a wave that has not yet felt the bank still lies across its own run, and only
+ * the shallows bend it to the contour.
+ */
+const SURF_RUN_LENGTH = 24
+
+/** How far a coast with its back to the swell is spared the break, 0..1: what is left has bent round the headland. */
+export const SURF_LEE = 0.8
+
+/** The slopes of a shoaling wave: its face, toward the bank, and the long back behind it. */
+export const SURF_FACE = 0.42
+export const SURF_BACK = 0.2
+
+/** The share of a crest spacing the face takes, ahead of the roller. */
+export const SURF_FRONT = 0.2
 
 /** Radians the wave train advances per metre of `wind.travel`: a rate, so a still holds it. */
 export const SURGE_RATE = 0.22
@@ -52,6 +76,18 @@ export function surfTrain (metres: number): number {
 /** How white a breaker of `age` 0..1 of a crest spacing is: a roller, then what it leaves. */
 export function surfFoam (age: number): number {
   return 0.75 * Math.exp(-age * 11) + 0.4 * Math.exp(-age * 3.4)
+}
+
+/**
+ * The slope of the water, toward the sea, at `age` 0..1 of a crest spacing out
+ * from a roller: down the long back behind it, level, then up the steep face of
+ * the next one. The light finds the wave by it, broken or not.
+ */
+export function surfSlope (age: number): number {
+  const t    = Math.max(0, (age - 1 + SURF_FRONT) / SURF_FRONT)
+  const face = smoothstep(0, 0.6, t) * (1 - smoothstep(0.7, 1, t))
+
+  return SURF_FACE * face - SURF_BACK * Math.max(0, 1 - age / 0.5)
 }
 
 type SurfWater = { waveHeight: number, state: number, swellShoal: number }
@@ -80,41 +116,60 @@ export const WATER_LACE_GLSL = /* glsl */`
 `
 
 /**
- * The surf reads the shore fetch the lake has made, and the lace's one read
- * only where there is surf.
+ * The surf reads the shore fetch the lake has made, and the lace's reads only
+ * where there is surf. `surfLean` is the relief it leaves for the normal and
+ * `surfFace` the front of the wave, where the eye looks into the water.
  */
 export const WATER_SURF_GLSL = /* glsl */`
-  uniform vec2 uSwell;
   uniform float uSurf;
   uniform float uSurfDepth;
-  uniform float uSurfExposure;
   uniform float uSurgePhase;
+
+  vec2 surfLean  = vec2(0.0);
+  float surfFace = 0.0;
+
+  /** How far a crest has come to breaking, for its own height along the coast: x standing up, y broken. */
+  vec2 scapeTrip (vec2 ground, float crest, float reach, float depth) {
+    float high  = 0.7 * floorNoise(ground * 0.034 + mod(crest, 64.0) * 7.31) + 0.3 * floorNoise(ground * 0.17 - mod(crest, 64.0) * 3.17);
+    float trips = reach * mix(0.2, 1.3, smoothstep(0.3, 0.75, high));
+    return vec2(smoothstep(trips * 2.2, trips, depth), smoothstep(trips, trips * 0.75, depth));
+  }
 
   /** How white the breaking is here, 0..1. */
   float scapeSurf (vec2 ground, vec4 shore, float depth) {
     float metres = depth * ${MAX_DEPTH.toFixed(2)};
     float train  = ${(SURF_INNER / SHELF_FOOT).toFixed(4)} * min(metres, ${SHELF_FOOT.toFixed(2)}) + ${SURF_OUTER.toFixed(2)} * max(metres - ${SHELF_FOOT.toFixed(2)}, 0.0)
-      + 0.7 * floorNoise(ground * 0.023) + uSurgePhase * ${(SURF_RUN / (Math.PI * 2)).toFixed(5)};
+      - dot(ground, uSwell) * ${(1 / SURF_RUN_LENGTH).toFixed(5)}
+      + 0.9 * floorNoise(ground * 0.023) + uSurgePhase * ${(SURF_RUN / (Math.PI * 2)).toFixed(5)};
     float width  = fwidth(train);
 
     if (uSurf <= 0.001 || depth <= 0.0 || depth > uSurfDepth * 1.35)
       return 0.0;
 
-    // The swell bends round a headland, so a coast side-on to it still takes
-    // half of it and only a back turned square to it lies in its lee.
     vec2 seaward   = shore.gb * 2.0 - 1.0;
-    float facing   = 0.5 - 0.5 * dot(seaward, uSwell);
-    float exposure = mix(1.0, facing, uSurfExposure);
+    float facing   = smoothstep(0.1, 0.8, 0.5 - 0.5 * dot(seaward, uSwell));
+    float exposure = mix(1.0, facing, ${SURF_LEE.toFixed(2)});
+    float reach    = uSurfDepth * exposure;
 
-    float crest  = floor(train);
-    float age    = train - crest;
-    float height = smoothstep(0.25, 0.75, floorNoise(ground * 0.034 + mod(crest, 64.0) * 7.31));
-    float trips  = uSurfDepth * exposure * mix(0.3, 1.35, height);
-    float broken = smoothstep(trips, trips * 0.7, depth);
+    float crest = floor(train);
+    float age   = train - crest;
+    vec2 here   = scapeTrip(ground, crest, reach, depth);
 
-    float front = smoothstep(0.0, max(width, 0.02), age);
-    float foam  = front * (0.75 * exp(-age * 11.0) + 0.4 * exp(-age * 3.4));
-    foam = mix(foam, ${SURF_MEAN.toFixed(2)}, smoothstep(0.3, 0.8, width)) * broken;
+    float foam  = 0.75 * exp(-age * 11.0) + 0.4 * exp(-age * 3.4);
+    float drawn = 1.0 - smoothstep(0.3, 0.8, width);
+    foam = mix(${SURF_MEAN.toFixed(2)}, foam, drawn) * here.y;
+
+    // The wave under the white (surfSlope): the face belongs to the next crest out.
+    float face = clamp((age - ${(1 - SURF_FRONT).toFixed(2)}) * ${(1 / SURF_FRONT).toFixed(2)}, 0.0, 1.0);
+    float lift = drawn * min(uSurf, 1.0) * smoothstep(0.02, 0.12, depth);
+    if (face > 0.0) {
+      vec2 next = scapeTrip(ground, crest + 1.0, reach, depth);
+      foam  = max(foam, 0.75 * next.y * drawn * smoothstep(1.0 - max(width * 2.0, 0.05), 1.0, age));
+      face  = smoothstep(0.0, 0.6, face) * (1.0 - smoothstep(0.7, 1.0, face)) * next.x;
+    }
+    surfFace = face * lift;
+    surfLean = normalize(seaward - uSwell * 0.5 + 1e-4) * lift
+      * (${SURF_FACE.toFixed(2)} * face - ${SURF_BACK.toFixed(2)} * here.x * max(0.0, 1.0 - age * 2.0));
 
     // The wash: what every waterline has, lee or not.
     foam = max(foam, 0.5 * smoothstep(0.03, 0.006, depth) * mix(0.5, 1.0, exposure));

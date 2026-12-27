@@ -52,10 +52,11 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *sea*
 
 - the mirror's cloud colour is its own constant, not `deckLight` (a units job first); with the deck hidden the desktop sea shows a sawtooth in the mirror
-- the breakers are flat white on a flat sea: no face, no shade in front of the roller, and the swell under them is not the train that breaks
+- a breaker's foam is one flat white at 16 m: it has no relief or bubbles of its own, and its face takes the sky where a real one is dark. the swell under it is still not the train that breaks
+- the archipelago frame (1400 m) shows none of the waves: the longest are under its pixel, and only the slicks draw there
 - a mid zoom's glitter keeps one grain from the near edge to the far one
-- ice floes are flat: no freeboard, no pressure ridge that throws a shade, and their cracks read as drawn lines at mid zoom
-- the weed beds on the shelf are noise: key them on the exposure, rock on the weather side and sand in the lee. a hull or a skerry darkens no water
+- a floe throws no shadow on the lead beside it, and the shore-fast ice is still pale and even
+- a hull or a skerry darkens no water
 - the far coast's waterline is a polygon at mid zoom; the skerries still wear a dark outline
 
 *air and cloud*
@@ -91,6 +92,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - check a measured model's *domain* and its input's range before its constants
 - light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
 - a surface that reads as airbrush at one zoom has no detail at the size that zoom resolves. follow the frame (`breakup.ts`) rather than adding one more size in metres
+- a phase that depends on one field draws that field's contours. the surf keyed on depth alone drew rings round every rock; add the thing that is travelling
+- check which way a wave runs: `sin(k x + w t)` goes backwards, and no still can show it
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake

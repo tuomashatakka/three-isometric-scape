@@ -123,4 +123,10 @@ describe('the sheet is floes', () => {
     expect(floeShare(0, 0.3)).toBe(0)
     expect(WATER_FLOES_GLSL).toContain('return vec3(0.0);')
   })
+
+  test('a plate has a thickness: relief, a side and a foot, at both sizes', () => {
+    for (const part of [ 'floeLean', 'floeWall', 'floeFoot' ])
+      expect(WATER_FLOES_GLSL).toContain(`${part} =`)
+    expect(WATER_FLOES_GLSL.match(/= scapePlate\(/g)).toHaveLength(2)
+  })
 })

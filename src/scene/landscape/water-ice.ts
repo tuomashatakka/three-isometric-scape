@@ -173,6 +173,15 @@ export const WATER_ICE_GLSL = /* glsl */`
 /** Metres across a wide frame's floe and the brash between them. */
 export const FLOE_CELLS = [ 58, 17 ] as const
 
+/** Metres in from its edge a floe's pressure ridge runs. */
+export const FLOE_RIDGE = 3.4
+
+/** Metres of a plate's side the eye sees at this camera's pitch: half a metre of freeboard, looked at from above. */
+export const FLOE_FREEBOARD = 0.75
+
+/** Metres a floe's drowned foot shows past its edge: nine tenths of the ice is under water. */
+export const FLOE_FOOT = 1.6
+
 /** The most of the open sound drift ice covers: wind and tide keep leads open where the water is deep. */
 export const DRIFT_COVER = 0.62
 
@@ -191,7 +200,12 @@ export function floeShare (cover: number, depth: number): number {
  * and shore-fast ice is one sheet with hairline leads. The survey still reads
  * the smooth front, which is where the pack may stand.
  *
- * x the ice, 0..1; y the snow lying on this floe, 0..1; z its ridged rim.
+ * x the ice, 0..1; y the snow lying on this floe, 0..1; z its ridged rim. The
+ * plate was painted level with the sea and outlined with a white line. It is a
+ * thing with a thickness: `floeLean` tips the normal over the ridge and the
+ * drifts, so the sun lights one side of a floe and leaves the other,
+ * `floeWall` is its side toward the eye, and
+ * `floeFoot` is the ice under the water beside it.
  */
 export const WATER_FLOES_GLSL = /* glsl */`
   vec3 scapeFloeHash (vec2 p) {
@@ -200,27 +214,63 @@ export const WATER_FLOES_GLSL = /* glsl */`
     return fract((q.xxy + q.yzz) * q.zyx);
   }
 
-  // x metres to the nearest lead, y the floe's own number.
-  vec2 scapeFloeCell (vec2 ground, float cell) {
+  // x metres to the nearest lead, y the floe's own number, zw which way that lead lies.
+  vec4 scapeFloeCell (vec2 ground, float cell) {
     vec2 p     = ground / cell;
     vec2 base  = floor(p);
     float near = 8.0;
     float next = 8.0;
     float own  = 0.0;
+    vec2 here  = vec2(0.0);
+    vec2 there = vec2(0.0);
     for (int j = -1; j <= 1; j++)
       for (int i = -1; i <= 1; i++) {
         vec2 at   = base + vec2(float(i), float(j));
         vec3 rand = scapeFloeHash(at);
-        float d   = distance(p, at + 0.1 + 0.8 * rand.xy);
+        vec2 seat = at + 0.1 + 0.8 * rand.xy;
+        float d   = distance(p, seat);
         if (d < near) {
-          next = near;
-          near = d;
-          own  = rand.z;
+          next  = near;
+          there = here;
+          near  = d;
+          here  = seat;
+          own   = rand.z;
         }
-        else
-          next = min(next, d);
+        else if (d < next) {
+          next  = d;
+          there = seat;
+        }
       }
-    return vec2((next - near) * 0.5 * cell, own);
+    return vec4((next - near) * 0.5 * cell, own, normalize(there - here + 1e-5));
+  }
+
+  // What the ice leaves the rest of the lake: its relief for the normal, its
+  // side toward the eye, and its foot under the water.
+  vec2 floeLean  = vec2(0.0);
+  float floeWall = 0.0;
+  float floeFoot = 0.0;
+
+  /**
+   * One size of plate: x how much of it is here, y its ridged rim. Where two
+   * plates grind, the rim piles up in lengths: a steep outer face and a drift
+   * of snow behind it.
+   */
+  vec2 scapePlate (vec4 cell, float share, float lead, float soft, float ridge, float piled) {
+    float stand = smoothstep(cell.y - 0.02, cell.y + 0.02, share);
+    float plate = smoothstep(lead, lead + soft, cell.x) * stand;
+    float into  = cell.x - lead;
+    float t     = clamp(into / ridge, 0.0, 1.0);
+    float slope = piled * (t < 0.3 ? -1.1 : 0.6 * (1.0 - t)) * step(1e-3, t);
+
+    // The side of the plate, where its edge is turned to the eye.
+    vec2 eye    = normalize(vec2(viewMatrix[0][2], viewMatrix[2][2]) + 1e-5);
+    float side  = ${FLOE_FREEBOARD.toFixed(2)} * max(dot(cell.zw, eye), 0.0);
+    float wall  = plate * (1.0 - smoothstep(side, side + soft, into)) * smoothstep(0.05, 0.4, side);
+
+    floeLean = mix(floeLean, cell.zw * slope, plate);
+    floeWall = mix(floeWall, wall, plate);
+    floeFoot = max(floeFoot, stand * smoothstep(-${FLOE_FOOT.toFixed(1)}, 0.0, into) * smoothstep(0.3, 1.0, lead)) * (1.0 - plate);
+    return vec2(plate, plate * (1.0 - t) * piled);
   }
 
   vec3 scapeFloes (vec2 ground, float depth, float cover) {
@@ -228,18 +278,23 @@ export const WATER_FLOES_GLSL = /* glsl */`
       return vec3(0.0);
 
     float share = cover * mix(1.0, ${DRIFT_COVER.toFixed(2)}, smoothstep(0.35, 0.9, depth));
-    float soft  = 0.35 + scapeFrameMetres() * 0.0016;
+    float soft  = 0.12 + scapeFrameMetres() * 0.0014;
 
-    // A floe's outline is chewed, not cut with a ruler.
-    vec2 chew   = 3.0 * vec2(sin(ground.y * 0.31) + sin(ground.y * 0.13 + ground.x * 0.07), sin(ground.x * 0.27) + sin(ground.x * 0.11 - ground.y * 0.09));
-    vec2 sheet  = scapeFloeCell(ground + chew, ${FLOE_CELLS[0].toFixed(1)});
-    vec2 brash  = scapeFloeCell(ground + chew * 0.4, ${FLOE_CELLS[1].toFixed(1)});
+    // A floe's outline is broken, at two sizes, and not cut with a compass.
+    vec3 chewed = texture2D(uWaveMap, ground * 0.0061).rgb - 0.45;
+    vec3 gnawed = texture2D(uWaveMap, ground.yx * 0.031).rgb - 0.45;
+    vec2 chew   = chewed.gb * 26.0 + gnawed.gb * 7.0;
+    vec4 sheet  = scapeFloeCell(ground + chew, ${FLOE_CELLS[0].toFixed(1)});
+    vec4 brash  = scapeFloeCell(ground + chew * 0.4, ${FLOE_CELLS[1].toFixed(1)});
     float lead  = mix(3.2, 0.12, smoothstep(0.55, 1.0, share));
+    float piled = 0.4 + 0.8 * smoothstep(-0.12, 0.1, gnawed.r);
 
-    float big   = smoothstep(lead, lead + soft, sheet.x) * smoothstep(sheet.y - 0.02, sheet.y + 0.02, share);
-    float small = smoothstep(lead * 0.4, lead * 0.4 + soft, brash.x) * smoothstep(brash.y - 0.02, brash.y + 0.02, share * 0.8);
-    float rim   = big * (1.0 - smoothstep(lead + soft, lead + soft + 2.6, sheet.x));
+    vec2 small  = scapePlate(brash, share * 0.8, lead * 0.4, soft, ${(FLOE_RIDGE / 2).toFixed(1)}, piled * 0.8);
+    vec2 big    = scapePlate(sheet, share, lead, soft, ${FLOE_RIDGE.toFixed(1)}, piled);
 
-    return vec3(max(big, small), big > small ? 0.6 + 0.4 * fract(sheet.y * 7.3) : 0.3 * brash.y, rim);
+    // The wind's drifts over the level.
+    floeLean   += (texture2D(uWaveMap, ground * vec2(0.021, 0.034)).gb * 2.0 - 1.0) * 0.45;
+
+    return vec3(max(big.x, small.x), big.x > small.x ? 0.72 + 0.28 * fract(sheet.y * 7.3) : 0.45 + 0.4 * brash.y, max(big.y, small.y));
   }
 `

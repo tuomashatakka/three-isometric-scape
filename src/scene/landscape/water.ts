@@ -31,7 +31,6 @@ import { bakeShelterMask } from './shelter.ts'
 import { setSwell, swellRate, swellWavenumber } from './swell.ts'
 import {
   WATER_NORMAL_FRAGMENT,
-  WATER_NORMAL_FRAGMENT_LITE,
   WATER_ONE_SUN_FRAGMENT,
   WATER_PARS_FRAGMENT,
   WATER_PARS_VERTEX,
@@ -288,9 +287,8 @@ export function createWater (
     // Metres in, fractions of `MAX_DEPTH` out — the mask's depth channel is a
     // fraction of that, so this is where the one conversion happens rather than
     // in the shader, where the constant would have to be written down twice.
-    uSurfDepth:    { value: surfReach(config().water) },
-    uSurfExposure: { value: config().water.surfExposure },
-    uSurgePhase:   { value: 0 },
+    uSurfDepth:  { value: surfReach(config().water) },
+    uSurgePhase: { value: 0 },
 
     // How much of the open sound is breaking, and how much of that the lee of a
     // coast is spared. The first is resolved on the cpu because it is a curve of
@@ -344,7 +342,7 @@ export function createWater (
     program.fragmentShader = program.fragmentShader
       .replace('#include <common>', `#include <common>\n${WATER_PARS_FRAGMENT}\n${AIR_SHADE_DEFINE}\n${seaChopGlsl(!lite)}`)
       .replace('#include <map_fragment>', waterColorFragment(!lite))
-      .replace('#include <normal_fragment_begin>', lite ? WATER_NORMAL_FRAGMENT_LITE : WATER_NORMAL_FRAGMENT)
+      .replace('#include <normal_fragment_begin>', WATER_NORMAL_FRAGMENT)
       .replace('#include <aomap_fragment>', WATER_ONE_SUN_FRAGMENT)
       .replace('#include <opaque_fragment>', `${WATER_REFLECTION_FRAGMENT}\n#include <opaque_fragment>`)
   }
@@ -454,10 +452,9 @@ export function createWater (
       // definition, a photograph of a coast with a sea running on it.
       swell.value.set(wind.dirX, wind.dirZ)
       setSwell(uniforms, swellRun.value, config().water, wind)
-      uniforms.uSurgePhase.value   = wind.travel * SURGE_RATE
-      uniforms.uSurf.value         = config().water.surf * config().water.state * (0.75 + 0.25 * Math.min(1.6, wind.strength))
-      uniforms.uSurfDepth.value    = surfReach(config().water)
-      uniforms.uSurfExposure.value = config().water.surfExposure
+      uniforms.uSurgePhase.value = wind.travel * SURGE_RATE
+      uniforms.uSurf.value       = config().water.surf * config().water.state * (0.75 + 0.25 * Math.min(1.6, wind.strength))
+      uniforms.uSurfDepth.value  = surfReach(config().water)
 
       // The white out in the sound. It reads the same wind the surf above it
       // does and the same measured lee the swell below it does, so a coast

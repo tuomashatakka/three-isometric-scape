@@ -64,6 +64,13 @@ export const SAND_RIPPLE = 0.72
 const WRACK_TONE   = [ 0.42, 0.44, 0.26 ] as const
 const SHINGLE_TONE = [ 0.62, 0.64, 0.66 ] as const
 
+/** What the open sea leaves of the strand's sand, and what settles in a lee: grey rock, and pale sand. */
+const ROCK_TONE = [ 0.72, 0.74, 0.74 ] as const
+const SAND_TONE = [ 1.24, 1.2, 1.1 ] as const
+
+/** The shelter (the shelter map's mean over all bearings) at which a bed is all rock, and all sand. */
+export const BED_LEE = [ 0.25, 0.6 ] as const
+
 const vec3 = (rgb: readonly number[]): string => `vec3(${rgb.map(c => c.toFixed(3)).join(', ')})`
 
 export const WATER_FLOOR_GLSL = /* glsl */`
@@ -149,8 +156,10 @@ export const WATER_FLOOR_GLSL = /* glsl */`
   /**
    * What lies on the bottom, as a multiplier on the wetted strand.
    * \`seaward\` is the shore mask's bearing: the sand's crests lie across it.
+   * \`lee\` is how enclosed the water is, whatever the wind is doing today: the
+   * sea washes an open shelf to rock and weed, and lets its sand fall in a sound.
    */
-  vec3 scapeSeabed (vec2 ground, vec2 seaward, float depth) {
+  vec3 scapeSeabed (vec2 ground, vec2 seaward, float depth, float lee) {
     // Metres a pixel: each octave hides into its mean before it aliases.
     float metres = max(fwidth(ground.x), fwidth(ground.y));
     float near   = 1.0 - smoothstep(0.25, 0.8, metres);
@@ -161,6 +170,8 @@ export const WATER_FLOOR_GLSL = /* glsl */`
     // in the deeper drifts, sand between. These are what read from the air —
     // the turquoise ring round every island broken by dark weed.
     float bed = floorNoise(ground * 0.022 + 11.0) * 0.6 + floorNoise(ground * 0.075 - 4.0) * 0.4;
+    bed += (floorNoise(ground * 0.31 + 9.0) - 0.5) * 0.22 * (1.0 - smoothstep(0.6, 2.0, metres));
+    float washed = 1.0 - smoothstep(${BED_LEE.map(v => v.toFixed(2)).join(', ')}, lee);
 
     // Wave-formed ripples, crests along the shore, wandering with the patch.
     vec2 across  = length(seaward) > 0.01 ? normalize(seaward) : vec2(0.6, 0.8);
@@ -172,9 +183,10 @@ export const WATER_FLOOR_GLSL = /* glsl */`
     // Wrack and cobble take the deeper drifts; the shingle lies at the lip.
     float wrack   = max(
       smoothstep(0.42, 0.58, drift + depth * 0.6) * near,
-      smoothstep(0.5, 0.62, bed + depth * 0.25)
+      smoothstep(0.54, 0.6, bed + depth * 0.2 + (washed - 0.5) * 0.26)
     );
     float shingle = smoothstep(0.08, 0.0, depth) * smoothstep(0.35, 0.6, floorNoise(ground * 2.1));
+    tone *= mix(${vec3(SAND_TONE)}, ${vec3(ROCK_TONE)}, washed);
     tone = mix(tone, ${vec3(WRACK_TONE)} * (0.8 + 0.4 * mix(0.5, floorNoise(ground * 1.7), near)), wrack);
     return mix(tone, ${vec3(SHINGLE_TONE)}, shingle);
   }
@@ -188,7 +200,7 @@ export const WATER_FLOOR_GLSL = /* glsl */`
 export const WATER_FLOOR_FRAGMENT = /* glsl */`
   vec2 floorBend  = floorLens(vWaterGround, uCausticPhase);
   vec2 floorSeen  = vWaterGround + floorBend * waterDepth * ${MAX_DEPTH.toFixed(2)};
-  vec3 floorTone  = scapeSeabed(floorSeen, shore.gb * 2.0 - 1.0, waterDepth)
+  vec3 floorTone  = scapeSeabed(floorSeen, shore.gb * 2.0 - 1.0, waterDepth, shelter.r)
     * mix(1.0, scapeCausticGain(floorSeen, floorBend, waterDepth, iceCover), scapeKeyPass);
   diffuseColor.rgb = scapeWaterBody(waterDepth, floorTone);
 `
