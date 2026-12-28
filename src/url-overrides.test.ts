@@ -64,7 +64,7 @@ describe('the surface overrides', () => {
     const forced = withSurfaceOverrides(atmosphereQuality('ultra'), url)
 
     expect(forced.pixelRatioMax).toBe(1.5)
-    expect(forced.antialias).toBe(false)
+    expect(forced.msaaSamples).toBe(0)
     expect(forced.shadowMapSize).toBe(atmosphereQuality('ultra').shadowMapSize)
     expect(url.said).toHaveLength(2)
   })

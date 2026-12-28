@@ -23,7 +23,9 @@
  *   every zoom;
  * - **sand, soil and scree** are shingle bars and wash, pale where they are dry
  *   and proud, dark where they lie wet;
- * - **a bank of sand** is held by marram, in the field's hollows;
+ * - **a bank of sand** is held by marram, in the field's hollows, and
+ *   everything on it runs down the fall line: water cuts a bank in rills, and
+ *   the sand and the tufts lie between them ({@link RILL_RUN});
  * - **the seam between turf and bare ground** frays. Vertex colour draws a turf
  *   edge as a gradient metres wide; a real one is a ragged line of tufts and
  *   scars, so the half-way colours are pushed to one side or the other.
@@ -61,6 +63,20 @@ export const BREAKUP_CONTRAST = 1.5
  */
 export const BANK_GRASS = [ 0.5, 0.54, 0.26 ] as const
 export const BANK_LEAN  = [ 0.99, 0.94 ] as const
+
+/**
+ * How far a rill runs, in its own widths, each way from the point. The field is
+ * the mean of taps along the fall line rather than one stretched along it: a
+ * stretch needs one direction for the whole bank, and shears wherever it turns.
+ */
+export const RILL_RUN = 3.2
+
+/** A rill's width, as a share of the finest octave the frame draws: thin, or it is a smear. */
+export const RILL_WIDTH = 0.8
+
+/** What a rill or a tuft moves the bank's lightness by, and how deep a rill is cut, as a slope. */
+export const RILL_TONE  = 0.55
+export const RILL_SLOPE = 0.5
 
 /** How hard the half-way colours of a turf edge are pushed apart. */
 export const BREAKUP_FRAY = 0.8
@@ -121,7 +137,26 @@ export const BREAKUP_FRAGMENT = /* glsl */`
     // the islands' own: the far coast's bare slopes are rock.
     float warm = smoothstep(0.06, 0.16, (c.r - c.b) / (c.r + 0.02));
     float bank = smoothstep(${f(BANK_LEAN[0])}, ${f(BANK_LEAN[1])}, vScapeFace.x) * warm * (1.0 - leaf) * step(vColor.a, 1.0) * gain;
-    c = mix(c, c * vec3(${BANK_GRASS.map(f).join(', ')}), bank * smoothstep(0.35, -0.1, bar));
+    float held = bar;
+    float cut  = 0.0;
+
+    // Only where there is a bank: the taps along its fall line are the term's cost.
+    if (bank > 0.01) {
+      float width = exp2(rung) * ${f(RILL_WIDTH)};
+      vec2 fall   = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix).xz + vec2(1e-5, 0.0));
+      vec2 along  = fall * ${f(RILL_RUN)} * 0.5;
+      vec2 at     = vScapeGround / width;
+      vec3 rill   = (scapeNoised(at - along * 2.0) + scapeNoised(at - along) + scapeNoised(at) + scapeNoised(at + along) + scapeNoised(at + along * 2.0)) * 0.42;
+      float tuft  = scapeNoised(at * 1.5 + 31.7).x;
+
+      normal = normalize(normal - mat3(viewMatrix) * vec3(rill.y, 0.0, rill.z) * ${f(RILL_SLOPE)} * bank);
+      cut    = clamp(rill.x + 0.45 * tuft, -1.0, 1.0) * bank;
+      held   = mix(bar, bar * 0.3 + rill.x + tuft * 0.5, bank);
+      bar   *= 1.0 - 0.75 * bank;
+    }
+
+    c = mix(c, c * vec3(${BANK_GRASS.map(f).join(', ')}), bank * smoothstep(0.3, -0.15, held));
+    c *= 1.0 + cut * ${f(RILL_TONE)};
 
     diffuseColor.rgb = c * (1.0 + bar * ${f(BREAKUP_TONE)} * mix(1.0, ${f(BREAKUP_TURF)}, leaf) * gain);
     roughnessFactor  = clamp(roughnessFactor + bar * 0.08 * gain, 0.05, 1.0);

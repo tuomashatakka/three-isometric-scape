@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## every edge is resolved, the woods cast shade at every zoom, and the banks run downhill
+
+on the phone an island was black pepper: rails, trunks and stones narrower than a pixel, at one sample each. its woods threw no shadow past 90 m of view, and its banks were smeared watercolour.
+
+- **antialiasing on the phone** ([`quality.ts`](src/scene/quality.ts)): the canvas takes four samples a pixel. fences, corn, grass, dykes and trees are lines and shapes now at every zoom that shows them
+- **woods** ([`sky-occlusion.ts`](src/scene/sky-occlusion.ts), `standCrowns`): the sun's walk meets a tree at its crown's full height, where it met half a metre. the sky's half of the bake is unmoved
+- **banks** ([`breakup.ts`](src/scene/props/breakup.ts)): rills down the fall line with marram between them, on both tiers
+- **refactor:** `antialias` and `msaaSamples` were two settings and are one. the desktop no longer multisamples a canvas its post chain only draws one quad to
+- **lesson:** count the samples before the shading. no material fixes a rail a third of a pixel wide
+- **not solved:** `default`, `noon`, `night` and `winter` barely moved: at 1400 m the frame is cloud and sea. a lone tree's shadow at a wide frame is soft and broken, small stones still dot a yard, and the bank is still blotched at 140 m
+- **cost, phone:** draws and triangles unchanged on every pose shot; no pass, program, texture or uniform added. the canvas holds four samples a pixel, which is more memory and edge fill. a bank fragment takes six more value noises, other ground none. frame time was not measured, and neither was a real phone: a device that loses its context still falls to `minimal`, which has no antialiasing
+- **cost, desktop:** the same bank term, and one multisampled canvas fewer
+- **the panel:** unchanged, at its five rows
+
 ## the clouds stand up off the deck, and the surf is broken water
 
 the opening frame is half cloud, and the cloud was flat cotton cut-outs lying on the sea. under it every coast wore thick white strokes with round ends.

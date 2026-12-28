@@ -38,7 +38,8 @@ more with halation. No focal pass, no depth read.
 
 | tier | post chain | `halation` |
 | --- | --- | --- |
-| minimal, mobile | off — no composer at all | false |
+| minimal | off — no composer at all, no msaa | false |
+| mobile | off; the canvas itself takes 4× msaa (`canvasAntialias`) | false |
 | desktop | on, 4× msaa | true |
 | ultra | on, 8× msaa, + SSR, anamorphic, TRAA | true |
 | any, `runtime.effects=all` | on | true |

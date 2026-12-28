@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   LADDER,
   atmosphereQuality,
+  canvasAntialias,
   isQualityEffects,
   reduceAtmosphereQuality,
   selectAtmosphereQuality,
@@ -146,6 +147,16 @@ describe('reduceAtmosphereQuality', () => {
   test('keeps the optical chain off mobile and minimal', () => {
     expect(atmosphereQuality('mobile').post).toBe(false)
     expect(atmosphereQuality('minimal').post).toBe(false)
+  })
+
+  test('antialiases the phone, and never the canvas and the chain both', () => {
+    for (const tier of LADDER) {
+      const quality = atmosphereQuality(tier)
+
+      expect(canvasAntialias(quality)).toBe(tier === 'mobile')
+      expect(quality.msaaSamples > 0).toBe(tier !== 'minimal')
+      expect(canvasAntialias({ ...quality, post: true })).toBe(false)
+    }
   })
 
   test('gives the ground no relief to march on a tier that cannot afford the taps', () => {

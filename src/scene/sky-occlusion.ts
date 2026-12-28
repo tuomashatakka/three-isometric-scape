@@ -2,7 +2,8 @@ import { DataTexture, LinearFilter, Matrix4, RGBAFormat, UnsignedByteType, Vecto
 import type { BufferGeometry, Camera, IUniform, InstancedMesh, Material, Mesh, Object3D } from 'three'
 import { createContact } from './contact.ts'
 import type { Occluders } from './contact.ts'
-import { isCrown } from './props/casters.ts'
+import { crownTop } from './props/caster-light.ts'
+import { CASTER_STRIDE, isCrown } from './props/casters.ts'
 import { INTERREFLECTION_GLSL } from './interreflection.ts'
 
 /**
@@ -29,7 +30,7 @@ import { INTERREFLECTION_GLSL } from './interreflection.ts'
  * - **r** — visibility at ground level, under whatever stands there
  * - **g** — visibility at the top surface (a roof, a crown, bare ground)
  * - **b** — the ground height, `lo..hi`
- * - **a** — the top height, `lo..hi`
+ * - **a** — the top height, `lo..hi`, with every tree at its crown's full height
  *
  * A fragment knows its own height, so it blends r to g by where it stands
  * between the two: the soil under a spruce is dark, the spruce's lower boughs
@@ -259,6 +260,34 @@ export function settle (ground: Float32Array, into: Required<Heights>): void {
   }
 }
 
+/**
+ * Stand every crown in `all` at its full height in `top`.
+ *
+ * {@link settle} gives a tree the height of the leaf that *covers* a texel, and
+ * a spruce covers a fifth of one: right for the light under it, but the sun met
+ * a wood half a metre tall, and past the contact window's frame no tree on the
+ * phone threw a shadow. A beam crosses a crown sideways, where it is not thin.
+ * A crown narrower than a texel still stands on the one its trunk is in.
+ */
+export function standCrowns (grid: SkyGrid, all: Occluders, top: Float32Array): void {
+  const texel = grid.span / grid.size
+
+  for (let at = 0; at < all.length; at += CASTER_STRIDE) {
+    if (!isCrown(all, at))
+      continue
+
+    const column = (all[at] - grid.minX) / texel - 0.5
+    const row    = (all[at + 2] - grid.minZ) / texel - 0.5
+    const reach  = all[at + 3] / texel
+
+    raise(grid.size, Math.round(column), Math.round(row), (all[at + 1] + all[at + 5]) / 2, top)
+
+    for (let z = Math.ceil(row - reach); z <= row + reach; z += 1)
+      for (let x = Math.ceil(column - reach); x <= column + reach; x += 1)
+        raise(grid.size, x, z, crownTop(grid.minX + (x + 0.5) * texel, grid.minZ + (z + 0.5) * texel, all, at), top)
+  }
+}
+
 function isInstanced (mesh: Mesh): mesh is InstancedMesh {
   return (mesh as InstancedMesh).isInstancedMesh === true
 }
@@ -381,8 +410,9 @@ function boxColumns (source: Float32Array, size: number, reach: number, out: Flo
  * state their claims about.
  *
  * `ground` is the terrain alone; `top` is everything, and is never below it.
+ * `tall` is what the sun walks, where that is not `top` ({@link standCrowns}).
  */
-export function bakeSky (grid: SkyGrid, ground: Float32Array, top: Float32Array): SkyBake {
+export function bakeSky (grid: SkyGrid, ground: Float32Array, top: Float32Array, tall = top): SkyBake {
   const cells   = grid.size * grid.size
   const texel   = grid.span / grid.size
   const data    = new Uint8Array(cells * 4)
@@ -394,7 +424,7 @@ export function bakeSky (grid: SkyGrid, ground: Float32Array, top: Float32Array)
 
   for (let cell = 0; cell < cells; cell += 1) {
     lo = Math.min(lo, ground[cell])
-    hi = Math.max(hi, top[cell])
+    hi = Math.max(hi, tall[cell])
   }
 
   for (const [ step, reach ] of SKY_REACHES.entries()) {
@@ -424,7 +454,7 @@ export function bakeSky (grid: SkyGrid, ground: Float32Array, top: Float32Array)
     data[cell * 4]     = Math.round(lit[cell * 2] * 255)
     data[cell * 4 + 1] = Math.round(lit[cell * 2 + 1] * 255)
     data[cell * 4 + 2] = Math.round((ground[cell] - lo) / range * 255)
-    data[cell * 4 + 3] = Math.round((top[cell] - lo) / range * 255)
+    data[cell * 4 + 3] = Math.round((tall[cell] - lo) / range * 255)
   }
 
   return { data, lo, hi }
@@ -578,8 +608,13 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
 
       const solids = collectSolids(standing, options.solid)
 
-      bakeInto(options, groundRoots, standing, solids)
-      return contact.gather(solids)
+      for (const root of [ ...groundRoots, ...standing ])
+        root.updateMatrixWorld(true)
+
+      const casters = contact.gather(solids)
+
+      bakeInto(options, groundRoots, solids, casters)
+      return casters
     },
 
     update (strength, camera) {
@@ -601,12 +636,9 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
     },
   }
 
-  function bakeInto ({ grid, solid, floor }: SkyOcclusionOptions, groundRoots: readonly Object3D[], standing: readonly Object3D[], solids: readonly Mesh[]): void {
+  function bakeInto ({ grid, solid, floor }: SkyOcclusionOptions, groundRoots: readonly Object3D[], solids: readonly Mesh[], casters: Occluders): void {
     const ground = new Float32Array(grid.size * grid.size).fill(-Infinity)
     const matrix = new Matrix4()
-
-    for (const root of [ ...groundRoots, ...standing ])
-      root.updateMatrixWorld(true)
 
     rasteriseAll(grid, collectSolids(groundRoots, solid), { top: ground }, matrix)
 
@@ -628,7 +660,11 @@ export function createSkyOcclusion (options?: SkyOcclusionOptions): SkyOcclusion
     rasteriseAll(grid, solids.filter(hasCrown), into, matrix)
     settle(ground, into)
 
-    const { data, lo, hi } = bakeSky(grid, ground, into.top)
+    const tall = into.top.slice()
+
+    standCrowns(grid, casters, tall)
+
+    const { data, lo, hi } = bakeSky(grid, ground, into.top, tall)
     const without          = data.slice()
 
     for (let cell = 0; cell < low.length; cell += 1)

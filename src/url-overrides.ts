@@ -118,7 +118,7 @@ export function withSurfaceOverrides (quality: AtmosphereQuality, { params, say 
 
   if (aa === '0' || aa === '1') {
     say(`antialias forced ${aa === '1' ? 'on' : 'off'} by the url`)
-    forced = { ...forced, antialias: aa === '1' }
+    forced = { ...forced, msaaSamples: aa === '1' ? Math.max(4, quality.msaaSamples) : 0 }
   }
 
   return forced
