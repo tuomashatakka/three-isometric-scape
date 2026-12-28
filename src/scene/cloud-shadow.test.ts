@@ -138,7 +138,7 @@ describe('a cloud\'s shadow is its column', () => {
 
   test('the glsl reads the column through the scattered pass', () => {
     expect(CLOUD_SHADOW_GLSL).toContain('float scapeCloudPass (float tau)')
-    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudPass(uCloudDepth * max(heap')
+    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudPass(uCloudDepth * scapeCloudTall(heap')
   })
 })
 
@@ -187,9 +187,9 @@ describe('the lookup itself', () => {
     const deck = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
     expect(CLOUD_SHADOW_GLSL).toContain(`smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x)`)
-    expect(CLOUD_SHADOW_GLSL).toContain('+ uCloudLift, billow, slope)')
+    expect(CLOUD_SHADOW_GLSL).toContain('+ uCloudLift, billow)')
     expect(deck).toContain('CLOUD_SHADOW_GLSL')
-    expect(deck).toContain('scapeCloudHeap(at)')
+    expect(deck).toContain('scapeCloudRaw(base)')
     expect(deck).toMatch(/import \{[^}]*CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)
     expect(deck).not.toMatch(/CLOUD_CUT\s*=/)
   })

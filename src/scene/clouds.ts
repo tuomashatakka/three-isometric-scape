@@ -3,12 +3,12 @@ import type { IUniform, OrthographicCamera } from 'three'
 import { defineModule, smoothstep } from 'threejs-scene'
 import { DEVELOP_FRAGMENT } from './film.ts'
 import { henyeyGreenstein } from './phase.ts'
-import { BILLOW_WIDE, BILLOW_NEAR, CLOUD_CUT, CLOUD_SHADOW_GLSL, DECK_SOLID, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_SHADOW_GLSL, DECK_SOLID, cloudHeap, drawnDeck, skyCover } from './cloud-shadow.ts'
 import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { SKY_FILL } from './sky-light.ts'
-import { cloudOpacity, cloudVolumeGlsl } from './cloud-volume.ts'
+import { CLOUD_TALL, EDGE_DEPTH, EYE_STEPS, cloudOpacity, cloudTall, cloudVolumeGlsl } from './cloud-volume.ts'
 import { deckReveal, deckViewSize } from './sky-deck.ts'
 import { LAYER } from './layers.ts'
 
@@ -89,14 +89,22 @@ export function deckLight (key: readonly number[], dome: readonly number[], towa
 }
 
 /**
- * How tall a whole unit of the raw field stands, in metres: the relief the
- * tops are shaded by. A fair-weather cumulus is a few hundred metres deep; the
- * deck is drawn as a sheet, so the height is only ever a slope for the light.
+ * The light at a cloud's base, of a crown's: the sky a point on a flank sees
+ * narrows as it goes down, to the neighbour's flank and the sea.
  */
-export const TOP_RELIEF = 160
+export const BASE_LIGHT = 0.42
 
-/** The step the top's slope is read over, in metres: a cell of a cumulus field. */
+/** The step a heap's broad slope is read over, in metres: a cell of a cumulus field. */
 export const TOP_STEP = 40
+
+/** The most a billow stands over its own mean: past it a ray through clear sky has nothing to ask. */
+const BILLOW_REACH = 0.7
+
+/** Metres the turrets move sideways for each metre they climb, over the eye's own lean. */
+const TURRET_CLIMB = 0.6
+
+/** The footprint the eye's march filters the billows over, in strides between two slices. */
+const SLICE_BLUR = 0.8
 
 /** Under this much cover there is nothing to draw. */
 const CLEAR = 0.01
@@ -119,7 +127,7 @@ export { DECK_SOLID }
  * the deck in.
  */
 export function deckAlpha (raw: number, billow: number, keep: number, cover: number, reveal: number): number {
-  return cloudOpacity(cloudHeap(raw, billow, keep) - CLOUD_CUT) * deckFade(cover, reveal)
+  return cloudOpacity(cloudTall(cloudHeap(raw, billow, keep) - CLOUD_CUT)) * deckFade(cover, reveal)
 }
 
 /** The alpha of a cloud no eye sees through. */
@@ -191,46 +199,83 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
   void main () {
     // The cloud at its own place: the shadow's lookup is the cloud upsun of the
     // ground, so the throw is added back to find the cloud over this point.
-    vec2 at   = vDeckWorld.xz + uCloudThrow;
-    // The heap — the shadow's own, billows and all (cloud-shadow.ts) — and
-    // the raw field under it, which is the top's height.
-    vec4 heaped  = scapeCloudHeap(at);
-    float heap   = heaped.x;
-    float billow = heaped.y;
-    float raw    = heap - mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep()) * billow;
-    float body   = scapeCloudOpacity(heap);
+    vec2 base   = vDeckWorld.xz + uCloudThrow;
+    vec2 across = dFdx(base);
+    vec2 down   = dFdy(base);
+
+    // The eye's ray, from the crowns' height down to the base: metres along the
+    // level for each metre up. A steep floor keeps a low camera's ray in reach.
+    vec3 toEye = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+    vec2 lean  = toEye.xz / max(toEye.y, 0.4);
+    vec2 climb = vec2(-lean.y, lean.x) * ${TURRET_CLIMB.toFixed(2)};
+
+    // The field under the billows is wide and smooth, so along so short a ray it
+    // is a line: read at the ends. Clear sky leaves here.
+    float low   = scapeCloudRaw(base) + uCloudLift - ${CLOUD_CUT.toFixed(2)};
+    float high  = scapeCloudRaw(base + lean * ${CLOUD_TALL.toFixed(1)}) + uCloudLift - ${CLOUD_CUT.toFixed(2)};
+    float swing = scapeBillowLean();
+    if (max(low, high) + swing * ${BILLOW_REACH.toFixed(2)} < 0.0) discard;
+
+    // eyeHit (cloud-volume.ts): the first top the ray gets under, and how far
+    // under it gets. A turret is narrower than a slice, and a march that saw it
+    // drew every slice as a terrace, so the ray is asked of the cells alone,
+    // filtered to the slice's own stride.
+    vec2 stride  = lean * ${(CLOUD_TALL / EYE_STEPS * SLICE_BLUR).toFixed(2)};
+    vec2 wide    = length(stride) > length(across) ? stride : across;
+    float last   = scapeBillowCell(base + lean * ${CLOUD_TALL.toFixed(1)}, wide, down);
+    float before = scapeCloudTall(high + swing * last) - ${CLOUD_TALL.toFixed(1)};
+    float height = 0.0;
+    float deep   = 0.0;
+    float soft   = 0.0;
+    for (int i = 1; i <= ${EYE_STEPS}; i++) {
+      float share = 1.0 - float(i) * ${(1 / EYE_STEPS).toFixed(6)};
+      float at    = ${CLOUD_TALL.toFixed(1)} * share;
+      float here  = scapeBillowCell(base + lean * at, wide, down);
+      float under = scapeCloudTall(mix(low, high, share) + swing * here) - at;
+      if (under > 0.0 && deep <= 0.0) {
+        float back = under / max(under - before, 1e-3);
+        height     = at + ${(CLOUD_TALL / EYE_STEPS).toFixed(4)} * back;
+        soft       = mix(here, last, back);
+      }
+      deep   = max(deep, under);
+      before = under;
+      last   = here;
+    }
+    if (deep <= 0.0) discard;
+
+    // And there the turrets themselves: what they add to the top, and to its light.
+    vec3 billow = scapeBillow(base + lean * height, climb * height, across, down);
+    float over  = mix(low, high, height * ${(1 / CLOUD_TALL).toFixed(6)});
+    float lift  = scapeCloudTall(over + swing * billow.x) - scapeCloudTall(over + swing * soft);
+    deep        = deep + lift;
+    height      = clamp(height + lift, 0.0, ${CLOUD_TALL.toFixed(1)});
+    float body  = scapeCloudOpacity(deep);
     if (body < ${CLEAR.toFixed(2)}) discard;
 
-    // The top's height is the raw field, which keeps rising inside the cut;
-    // its slope, two reads a step apart, is the broad facet the sun lights, and
-    // the billows' own slope (the map carries it in green and blue) heaps the
-    // turrets on it. No screen derivatives: taken over a pixel quad, on a field
-    // this minified they stipple the deck into grit.
-    float hx    = scapeCloudRaw(at + vec2(${TOP_STEP.toFixed(1)}, 0.0)) - raw;
-    float hz    = scapeCloudRaw(at + vec2(0.0, ${TOP_STEP.toFixed(1)})) - raw;
-    vec2 slope  = vec2(hx, hz) * ${(TOP_RELIEF / TOP_STEP).toFixed(2)}
-                + heaped.zw;
+    // The facet the eye landed on: the broad slope of the heap, off the ray's two
+    // ends and one read across it, and the billows' own, which the map carries
+    // in green and blue. None of the three jumps between neighbouring pixels.
+    float run   = max(length(lean), 1e-3);
+    vec2 away   = lean / run;
+    vec2 aside  = vec2(-away.y, away.x);
+    float side  = scapeCloudRaw(base + lean * ${(CLOUD_TALL / 2).toFixed(1)} + aside * ${TOP_STEP.toFixed(1)}) + uCloudLift - ${CLOUD_CUT.toFixed(2)} - (low + high) * 0.5;
+    vec2 slope  = away * (high - low) / run + aside * side * ${(CLOUD_TALL / TOP_STEP).toFixed(2)} + billow.yz;
     vec3 n      = normalize(vec3(-slope.x, 1.0, -slope.y));
 
-    // Lit on the facets turned to the sun, wrapped round the curve because a
-    // cloud scatters light round itself and a lee is never black.
+    // Lit where it faces the sun, wrapped round the curve because a cloud
+    // scatters light round itself, by what the volume lets through: at a low sun
+    // a turret shades the one behind it.
     vec3 sun     = normalize(uSunDir);
     float facing = dot(n, sun);
     float wrap   = clamp((facing + ${TOP_WRAP.toFixed(2)}) / ${(1 + TOP_WRAP).toFixed(2)}, 0.0, 1.0);
+    wrap        *= scapeCloudSunward(base + lean * height, height, sun);
 
-    // And through the cloud toward the sun: a turret behind a taller one, or
-    // a flank under its own crown, is lit by what the volume lets through
-    // (cloud-volume.ts) — at a low sun a cloud shades its neighbour.
-    wrap        *= scapeCloudSunward(at, heap, sun);
-
-    // A thick core is brighter from above than a thin edge — more of the light
-    // that went in comes back out of the top — and the edge shows the grey of
-    // the cloud's own underside through it. The hollows between turrets hold
-    // shade, from the sky as much as from the sun.
-    float depth  = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + 0.3).toFixed(2)}, heap);
-    float hollow = smoothstep(-0.6, 0.6, billow);
-    float lit    = wrap * mix(0.6, 1.0, depth);
-    vec3 colour  = mix(uShade, uLit, lit) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow);
+    // The crown is bright and the base grey, and the hollows between turrets
+    // hold shade, from the sky as much as from the sun.
+    float up     = height * ${(1 / CLOUD_TALL).toFixed(6)};
+    float depth  = smoothstep(0.0, ${(EDGE_DEPTH * 2).toFixed(1)}, deep);
+    float hollow = smoothstep(-0.6, 0.6, billow.x);
+    vec3 colour  = mix(uShade, uLit, wrap) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow) * mix(${BASE_LIGHT.toFixed(2)}, 1.0, smoothstep(0.0, 0.7, up));
 
     // The fringe is thin enough to see the sun through: an eye looking into
     // it gets the light the droplets scattered forward (uLining, zero with the
@@ -250,11 +295,10 @@ ${DEVELOP_FRAGMENT}  }
  * island and the open water, and no cloud stood over its own shadow. Now it is
  * one sheet reading the shadow's own field (`scapeCloudField`), its downsun
  * throw undone, so a cloud, the shadow it casts and its image in the sea are
- * one field in three places. The raw field under the cut is the height of a
- * top, and its slope — two more reads a step apart — is a facet the sun lights
- * round a wrapped curve, so a cumulus has a bright flank and a grey lee in the
- * relief of its own cells. A core is dense (`DECK_ALPHA`), only the fringe is
- * thin, and the sky between clouds is clear.
+ * one field in three places. And the sheet is a window, not a drawing: the eye's
+ * ray goes on through it to the top it meets (`cloud-volume.ts`), so a cumulus
+ * has a crown that leans up the frame and hides what is behind it, a flank and a
+ * grey base. Only its outline is thin, and the sky between clouds is clear.
  *
  * It fades in as the camera climbs past it (`deckReveal`), as before: zoomed
  * in, the camera stands under it and an overhead sheet could only cover the
@@ -338,10 +382,9 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
 }
 
 // perf: one unlit transparent quad, drawn only once the camera has climbed past
-// it, reading the shadow's own map and uniforms (three raw field reads a
-// fragment — here and a step east and north — each the shadow's untiled
-// lookup and the bank, the first with the shadow's two billow fetches), and
-// three more heaped reads marched toward the sun (cloud-volume.ts): in the
-// wide frame, where the deck covers most, each is two billow fetches and the
-// analytic bank.
-// No bake, no texture of its own; per frame two colours, a direction and an alpha.
+// it, with no bake and no texture of its own. In texture reads (a raw field is
+// three: the untiled lookup and the bank; a heap is five): clear sky is two raw
+// fields, 6; a gap beside a cloud adds the seven cells of the march, 13; a cloud
+// adds the turrets where the eye landed, one raw field across and two heaps
+// toward the sun, 28, where the flat deck took 26. Per frame two colours, a
+// direction and an alpha.

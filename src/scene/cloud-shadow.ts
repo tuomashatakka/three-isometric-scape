@@ -1,6 +1,6 @@
 import { Vector2 } from 'three'
 import type { IUniform } from 'three'
-import { WEATHER_BANK_GLSL, weatherBankDrift, weatherBankTile } from './weather-bank.ts'
+import { CLOUD_DRAG, WEATHER_BANK_GLSL, weatherBankDrift, weatherBankTile } from './weather-bank.ts'
 import type { LiveConfig } from './config.ts'
 import { createDaylight } from './daylight.ts'
 import { FRAME_GLSL, repeatKeepGlsl } from './frame.ts'
@@ -11,7 +11,7 @@ import type { WindState } from './wind.ts'
 import { hypot } from './hypot.ts'
 import { frontVeil } from './exposure.ts'
 import { airBeamShare } from './phase.ts'
-import { CLOUD_PASS_GLSL, columnDepth, multiScatter } from './cloud-volume.ts'
+import { CLOUD_BODY_GLSL, CLOUD_EXTINCTION, columnDepth, multiScatter } from './cloud-volume.ts'
 
 
 // The deck's cover is the sky light's as much as the shadow's: it lives in
@@ -96,8 +96,10 @@ export interface CloudShadowState {
  * Measured rather than chosen: the deck used to scroll at `elapsed *
  * cloudSpeed * 0.06`, and the default wind travels at `speed * strength` =
  * 1.215 per second, so 0.05 lands the shadow at the rate it has always had.
+ * The beams (`shafts.ts`) read it too: one that drifted at a rate of its own
+ * would leave its shadow within a minute.
  */
-const DRIFT = 0.05
+export const CLOUD_DRIFT = 0.05
 
 /**
  * The cover a sky's cut is measured at: the opening cover (`skyCover` 0.5
@@ -430,6 +432,9 @@ export function mirrorSmear (variance: number, rise: number): number {
  * harness pins `--tier mobile`, so an effect the cheap program cannot draw is
  * an effect no still in this repository can show.
  */
+const CELL   = (1 / BILLOW_TILES[0]).toFixed(6)
+const TURRET = (1 / BILLOW_TILES[1]).toFixed(6)
+
 export const CLOUD_SHADOW_GLSL = /* glsl */`
   uniform sampler2D uCloudMap;
   uniform vec2 uCloudOffset;
@@ -443,7 +448,7 @@ export const CLOUD_SHADOW_GLSL = /* glsl */`
 ${WEATHER_BANK_GLSL}
 ${UNTILE_GLSL}
 ${FRAME_GLSL}
-${CLOUD_PASS_GLSL}
+${CLOUD_BODY_GLSL}
   // How much of the deck's map is resolved in this frame: 0 in the wide frame,
   // which reads the bank alone. Uniform across the frame.
   float scapeCloudKeep () {
@@ -463,19 +468,39 @@ ${CLOUD_PASS_GLSL}
     return clamp(detail + scapeWeatherBank(ground), 0.0, 1.0);
   }
 
-  // The heap, at the cloud's own drift (\`ground\` already carries the throw
-  // the offset takes off, so the billows ride with the field they heap):
-  // x the heaped field, y the billow (centred on zero), zw the billows' slope
-  // weighted by their relief. Mipmapped, so a turret the frame cannot resolve
-  // averages to nothing rather than to grit.
+  // The billows, at the cloud's own drift (\`ground\` already carries the throw
+  // the offset takes off, so they ride with the field they heap): x the billow
+  // (centred on zero), yz its slope weighted by the relief. Mipmapped off the
+  // caller's own footprint, so a turret the frame cannot resolve averages to
+  // nothing rather than to grit, and a ray's march asks for no derivative of
+  // where it landed. \`climb\` moves the turrets alone: a flank stands over one
+  // place all the way up, and unmoved they would run down it in streaks.
+  vec3 scapeBillow (vec2 ground, vec2 climb, vec2 across, vec2 down) {
+    vec2 drift  = ground + uCloudOffset / uCloudScale;
+    vec4 cell   = textureGrad(uBillowMap, drift * ${CELL}, across * ${CELL}, down * ${CELL});
+    vec4 turret = textureGrad(uBillowMap, (drift + climb) * ${TURRET} + vec2(0.37, 0.71), across * ${TURRET}, down * ${TURRET});
+    return vec3(
+      2.0 * (${BILLOW_MIX[0].toFixed(2)} * cell.r + ${BILLOW_MIX[1].toFixed(2)} * turret.r - 0.5),
+      (cell.gb - 0.5) * ${BILLOW_RELIEF[0].toFixed(2)} + (turret.gb - 0.5) * ${BILLOW_RELIEF[1].toFixed(2)}
+    );
+  }
+
+  // The cells alone, the turrets at their mean: the billow over a footprint that
+  // is wider than a turret, for one read.
+  float scapeBillowCell (vec2 ground, vec2 across, vec2 down) {
+    vec2 drift = ground + uCloudOffset / uCloudScale;
+    return 2.0 * ${BILLOW_MIX[0].toFixed(2)} * (textureGrad(uBillowMap, drift * ${CELL}, across * ${CELL}, down * ${CELL}).r - 0.5);
+  }
+
+  // How far a billow moves the field here: BILLOW_WIDE to BILLOW_NEAR.
+  float scapeBillowLean () {
+    return mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep());
+  }
+
+  // The heap: x the heaped, lifted field, yzw the billow.
   vec4 scapeCloudHeap (vec2 ground) {
-    vec2 drift   = ground + uCloudOffset / uCloudScale;
-    vec4 cell    = texture2D(uBillowMap, drift * ${(1 / BILLOW_TILES[0]).toFixed(6)});
-    vec4 turret  = texture2D(uBillowMap, drift * ${(1 / BILLOW_TILES[1]).toFixed(6)} + vec2(0.37, 0.71));
-    float billow = 2.0 * (${BILLOW_MIX[0].toFixed(2)} * cell.r + ${BILLOW_MIX[1].toFixed(2)} * turret.r - 0.5);
-    vec2 slope   = (cell.gb - 0.5) * ${BILLOW_RELIEF[0].toFixed(2)} + (turret.gb - 0.5) * ${BILLOW_RELIEF[1].toFixed(2)};
-    float lean   = mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep());
-    return vec4(scapeCloudRaw(ground) + lean * billow + uCloudLift, billow, slope);
+    vec3 billow = scapeBillow(ground, vec2(0.0), dFdx(ground), dFdy(ground));
+    return vec4(scapeCloudRaw(ground) + scapeBillowLean() * billow.x + uCloudLift, billow);
   }
 
   // The cloud standing over \`ground\`, 0..1: the heap cut into cloud. Where
@@ -491,7 +516,7 @@ ${CLOUD_PASS_GLSL}
   float scapeCloudShade (vec2 ground) {
     float heap  = scapeCloudHeap(ground).x;
     float field = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
-    float taken = 1.0 - scapeCloudPass(uCloudDepth * max(heap - ${CLOUD_CUT.toFixed(2)}, 0.0));
+    float taken = 1.0 - scapeCloudPass(uCloudDepth * scapeCloudTall(heap - ${CLOUD_CUT.toFixed(2)}));
     return 1.0 - uCloudCover * field * taken;
   }
 
@@ -538,7 +563,7 @@ export function createCloudShadow (
   const cover: IUniform<number>    = { value: 0 }
   const throwBy: IUniform<Vector2> = { value: new Vector2() }
   const lift: IUniform<number>     = { value: 0 }
-  const depth: IUniform<number>    = { value: columnDepth(1) }
+  const depth: IUniform<number>    = { value: CLOUD_EXTINCTION }
 
   // The weather the cloud is in, at a tile wider than the world. The second read
   // of the same map, and the reason the sky stopped repeating — see
@@ -592,7 +617,7 @@ export function createCloudShadow (
       // is going. Subtracted rather than added: the uv is the *cloud* the
       // ground wants, so ground shaded by a cloud thrown 200 m downsun has to
       // read the map 200 m back upsun of itself.
-      const drift = atmosphere.cloudDrag * wind.travel * DRIFT
+      const drift = CLOUD_DRAG * wind.travel * CLOUD_DRIFT
 
       offset.value.set(
         wind.dirX * drift - throwAt.x * tile,
@@ -603,7 +628,7 @@ export function createCloudShadow (
       // island shades the ground downsun of it, exactly as the cloud in it does
       // — but it is scrolled in its own tile, because a uv is a share of a tile
       // and these two tiles differ by a factor of thirty.
-      const banked = weatherBankDrift(atmosphere.cloudDrag, wind.travel, bankTile)
+      const banked = weatherBankDrift(wind.travel, bankTile)
 
       bankOffset.value.set(
         wind.dirX * banked - throwAt.x / bankTile,
@@ -619,7 +644,7 @@ export function createCloudShadow (
 
       strength.value = shadeAmount(skyShare, sky.day, sky.moon, frontVeil(fall))
       lift.value     = coverLift(skyShare)
-      depth.value    = columnDepth(1) / Math.max(sunSine, SLANT_FLOOR)
+      depth.value    = CLOUD_EXTINCTION / Math.max(sunSine, SLANT_FLOOR)
       cover.value    = coverFade(skyShare)
       throwBy.value.set(throwAt.x, throwAt.z)
 

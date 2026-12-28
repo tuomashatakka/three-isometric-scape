@@ -63,12 +63,13 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 - the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); nor the mist cards, now gone; the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
 - the `far` sea still carries big soft cloud shadows with one dark value; a real one has a penumbra that widens with the cloud's height
-- a low sun rules the cloud tops in fine streaks: their slope comes off one map at two scales
-- the `winter` frame's cloud and the snow under it are still near one value, and the mid zoom's sky is a flat mauve
+- a cloud's hollows curl like marble at 4×: the turrets are one map, sheared, where a real heap has round heads at every scale
+- the clouds' shadows and the sea's image of them are still the flat field: neither knows the crowns lean
+- the mid zoom's winter sky is a flat mauve
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
 - the sun shafts read the raw field, not the heap: their beams stand in the old gaps
 - the bow at `far` hangs as an arch over the central island
-- a cloud has no underside at a low sun, and no hill above the base wears a cap
+- no hill above the cloud base wears a cap
 
 *ground and what grows*
 
@@ -85,6 +86,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 **lessons that keep being relearned**
 
+- a thing seen from a slant needs a height the *eye's* ray reads. relief in the shading alone is a drawing on a sheet
+- a march that can see detail finer than its step draws the steps. filter the field to the stride, then add the detail back where the ray landed
 - look at a crop at 4×, on **both** tiers, before and after: defects have passed for film grain, fog and style for months
 - zero one knob at a time. if the look stays, the term was never yours; if nothing moves, a gate upstream is shut
 - a hard outline inside something soft is a clamp or a step over too short a distance, not a colour

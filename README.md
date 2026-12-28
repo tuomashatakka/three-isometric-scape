@@ -230,8 +230,8 @@ src/
     ├── camera-follow.ts            riding a moving fleet instance instead of the map
     ├── beacon.ts                   the coastal light: the lamp, and the beams it sweeps
     ├── phase.ts                    how air, haze and cloud scatter by angle: rayleigh, henyey–greenstein, the beam's measured share of the air's light, and the air's lean and lift toward the sun
-    ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, tops in relief lit by the scene's unveiled sun and sky, opaque cores, a silver lining
-    ├── cloud-volume.ts             the deck's own shadow: the heap marched toward the sun, lit by Beer–Lambert and three scattering octaves
+    ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, seen as a body with crown, flank and base, lit by the scene's unveiled sun and sky, opaque cores, a silver lining
+    ├── cloud-volume.ts             a cloud as a body: its height, the eye's ray down to it, the sun's from there, Beer–Lambert and three scattering octaves
     ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
     ├── contact.ts                  contact shade: every caster (a ball, a fence span, a house, a tree's crown) gathered and binned round the frame, crowns along their shadow
     ├── sky-occlusion.ts            the sky map: every solid rasterised from above once, how much sky each point sees, and the sun's shadow marched across it
@@ -916,14 +916,14 @@ the barns, sheds, boathouses and the chapel were flat painted cards: one colour 
 the shadow was a fixed 70 % multiply wherever the cut field was whole, weighed by an authored darkness and the cover, so a three-hundred-metre core and a ten-metre wisp threw the same shade, and the cover was an *opacity*: a dry week's sky was a front's cells, each half transparent. now [`cloud-shadow.ts`](src/scene/cloud-shadow.ts) does two things, on every ground, foliage and water program, every tier:
 
 - **cover is how much of the sky is cloud.** `coverLift` moves the heaped field against the cut (`COVER_LIFT` 0.6 per unit of cover past the opening 0.5), so a dry week (`skyCover` 0.2) breaks into scattered cumulus with blue between and a front closes the gaps. the deck, the shadow, the mirror and the sunward march all read the lifted heap (`uCloudLift`), so they stay one sky; the cover's only other job is the deck's fade-in (`coverFade`, `DECK_SOLID`).
-- **the shadow is the beam the column takes.** the column over a point is the heap's height over the cut (`VOLUME_RELIEF`), Beer–Lambert at the cumulus' extinction through the sun's slant (`uCloudDepth`), with the scattering octaves the march uses (`scapeCloudPass`, one glsl for both): a fringe passes half the sun, a core a few percent. `atmosphere.cloudShadow` is retired; the meter's reference (`METER_REF`) is read under the mean shade (`deckMeanShade`).
+- **the shadow is the beam the column takes.** the column over a point is the cloud's height there (`cloudTall`), Beer–Lambert at the cumulus' extinction through the sun's slant (`uCloudDepth`), with the scattering octaves the march uses (`scapeCloudPass`, one glsl for both): a fringe passes half the sun, a core a few percent. `atmosphere.cloudShadow` is retired; the meter's reference (`METER_REF`) is read under the mean shade (`deckMeanShade`).
 - **a cloud takes the sun and leaves the sky.** the shade was multiplied into the *albedo*, so a cloud dimmed the skylight, the lamps and every wall that never saw the sun, and its strength had to be talked down by the beam's share, the hour, the moon and the front to make up for it. it is one global now, `scapeKeyPass` ([`sky-light.ts`](src/scene/sky-light.ts)): 1 in every lit program, written by the programs that stand under the deck, and read by what the key does (the direct light, the bounce off lit neighbours, the light through a crown, the sky's lean toward the sun, the sea's glint and the net on its floor). a shadow is blue because the sky still lights it. only the haze keeps the beam's share (`shadeAmount`), because the air is lit by both.
 
 `--poses shade` carries `shade-dry`, the archipelago on a dry afternoon: before, no cloud shadow at all; now a field of separate dark cumulus shadows on the sound.
 
 ## the cumulus is a volume
 
-the deck is a height field, the heaped cloud field over its cut, and it used to be lit one facet at a time. a turret behind a taller one caught the same sun as the crown in front of it. [`cloud-volume.ts`](src/scene/cloud-volume.ts) lights each top by what reaches it *through* the cloud. it makes three reads of the same heap at 50, 140 and 300 m toward the sun's bearing, and wherever the field stands above the climbing ray, the ray is in cloud for that stretch, at a cumulus' extinction. a cloud scatters far more than it absorbs, so the light that gets through is a sum of three scattering octaves (Wrenninge), each weaker and softer than the last. a shaded flank is grey, lit by the sky. at a low sun one cloud shades the next. the march reads the *heap*, not the raw field: in the wide frame the raw field is the analytic bank alone and has nothing to shade with.
+the deck is a height field, the heaped cloud field over its cut, and it used to be lit one facet at a time. a turret behind a taller one caught the same sun as the crown in front of it. [`cloud-volume.ts`](src/scene/cloud-volume.ts) lights each top by what reaches it *through* the cloud. it makes two reads of the same heap at 45 and 130 m toward the sun's bearing, and wherever the field stands above the climbing ray, the ray is in cloud for that stretch, at a cumulus' extinction. a cloud scatters far more than it absorbs, so the light that gets through is a sum of three scattering octaves (Wrenninge), each weaker and softer than the last. a shaded flank is grey, lit by the sky. at a low sun one cloud shades the next. the march reads the *heap*, not the raw field: in the wide frame the raw field is the analytic bank alone and has nothing to shade with.
 
 ## one cloud, three places: over its shadow, and in the sea
 
@@ -946,11 +946,26 @@ from the archipelago frame the whole picture was grey. the culprit was found by 
 at the archipelago frame the camera has climbed past the deck, and there the deck read the weather bank alone (the cloud map repeats too often to show, so `scapeCloudKeep` is zero): every cloud was a smooth field cut with a wide soft edge, a grey felt laid over half the sea. a cumulus seen from above is heaped — cells a few hundred metres across with turrets on them — and its edge is crisp, because the droplets end where the rising air does.
 
 - **billows at two scales** ([`clouds.ts`](src/scene/clouds.ts)): the sea's `water.wave` map (height in red, its own slope in green and blue) read at a 340 m cell and a 117 m turret, riding the cloud's drift, moves the field the cut is taken on (`BILLOW_WIDE` 0.34 in the wide frame, `BILLOW_NEAR` 0.16 where the cloud map resolves). two fetches; mipmapped, so a turret the frame cannot resolve averages away rather than to grit.
-- **as opaque as it is deep** ([`cloud-volume.ts`](src/scene/cloud-volume.ts)): the deck's alpha is `opticalCover` of the column (beer–lambert), and a cumulus' outer 170 m (`EDGE_DEPTH`) thin linearly to nothing, for the eye and for the march toward the sun alike. it was a cut edge at 45 % opacity and a 20 m step in the march, and both printed as flat grey plates with a hard outline inside the white.
-- **an edge.** the deck cuts at the shadow's `CLOUD_CUT` over `DECK_EDGE` 0.12, not the shadow's soft 0.22-plus-spread, so the cloud has an edge and its shadow keeps a penumbra.
+- **as opaque as it is deep** ([`cloud-volume.ts`](src/scene/cloud-volume.ts)): the deck's alpha is `opticalCover` of the cloud the eye's ray goes through (beer–lambert), and a cumulus' outer 32 m (`EDGE_DEPTH`) thin linearly to nothing, for the eye and for the march toward the sun alike.
+- **a body** is the next section: the deck was a sheet with this heap drawn on it until it was given a height.
 - **relief and occlusion.** the billows' slope heaps turrets on the broad facet the sun lights; the hollows between them keep `HOLLOW_LIGHT` (0.4) of theirs, sun and sky both. a sunlit deck stands about three stops over the land the iris is set for, so shade taken off the key alone left both sides of every turret at the same paper white and the deck a flat cut-out; the core is opaque (`DECK_ALPHA` 0.9).
 
 the shadow on the ground was left soft; it is not any more (next section).
+
+## the clouds stand up: one height, and three rays through it
+
+the deck was a flat sheet with a cloud drawn on it. its height was three numbers that never met: 1400 m a unit for the sun's march and the shadow, 160 for the slope of a facet, and none for the eye. so the opening frame, half of it cloud, was cotton cut-outs lying on the sea. from a slant a cumulus is a heap on a flat base, and the heap is what shows.
+
+- **one height** ([`cloud-volume.ts`](src/scene/cloud-volume.ts)): `cloudTall`, a dome 150 m high over the cut. the shadow's column, the sun's path and the eye's all read it.
+- **the eye's ray** (`eyeHit`, [`clouds.ts`](src/scene/clouds.ts)) comes down through that slab in six slices and stops at the first top it gets under. crowns lean up the frame, hide what is behind them, and end in an outline rather than a contour of the noise.
+- **filtered, then sharpened.** a turret is narrower than a slice, and a march that saw it drew every slice as a terrace. the ray is asked of the cells alone, filtered to its own stride, and the turrets are put back where it landed.
+- **turrets climb** (`TURRET_CLIMB`): a steep flank stands over one place all the way up, so detail read by place alone ran down it in streaks. the turrets' lookup moves sideways with height.
+- **light by height** (`BASE_LIGHT`): a crown sees the dome, a base sees its neighbour's flank. it is also what separates the winter's cloud from the snow under it.
+- **no read asks for its own derivative.** a ray lands far from its neighbour's at every silhouette, so every lookup down the ray carries the sheet's footprint (`textureGrad`).
+
+cost: no draw, program, texture or uniform. a cloud fragment takes 28 texture reads where the sheet took 26, and clear sky 6 where it took 5. `atmosphere.cloudDrag` is now the constant `CLOUD_DRAG`.
+
+**and the surf is drawn to a point** ([`water-surf.ts`](src/scene/landscape/water-surf.ts)): past two hundred metres of view the lace is under a pixel, and a crest it had let go of printed as one even stroke with round ends. `SURF_TAPER` narrows a crest by how little it has broken, a wider tear (`TEAR_TILE`, 61 m) opens it at the zooms the lace cannot, and a roller thinner than a pixel is averaged over it. one more read on a fragment inside the surf.
 
 ## one sky: the cloud stands beside its shadow, and the air under it is out of the sun
 
@@ -1245,7 +1260,7 @@ there were five. `wind.strength`/`wind.speed` drove the foliage sway and the mil
 
 [`wind.ts`](src/scene/wind.ts) is the fourth clock, and deliberately the same shape as the three before it: a phase, a speed, and everything else derived. it is mounted **ahead of the landscape**, so the instant every other module reads has already been resolved for the frame in flight — two samples in one frame are two different gusts.
 
-**`travel` is the load-bearing part.** one integrated distance that every scrolling surface multiplies by its own response, rather than each integrating `elapsed × its own rate`. that is what makes a gust *one* wave passing over the whole scape instead of four unrelated scrolls that happen to speed up together. each consumer keeps only a dimensionless factor — `atmosphere.cloudDrag`, `mill.spin`, the gulls' wingbeat — and no rate at all.
+**`travel` is the load-bearing part.** one integrated distance that every scrolling surface multiplies by its own response, rather than each integrating `elapsed × its own rate`. that is what makes a gust *one* wave passing over the whole scape instead of four unrelated scrolls that happen to speed up together. each consumer keeps only a dimensionless factor — `CLOUD_DRAG`, `mill.spin`, the gulls' wingbeat — and no rate at all.
 
 **it gusts and it veers.** three incommensurate sines rather than one, for the reason the lake's glitter uses two noise fetches: a single sine is a period the eye finds within two cycles, and wind that pulses on a metronome reads as machinery. the veer is its own slower wander rather than the gust curve reused, because a wind that only ever swings when it strengthens has one degree of freedom and every gust then arrives from the same new quarter.
 
@@ -1907,7 +1922,7 @@ every holding in the archipelago keeps three fires — the farmhouse's brick chi
 
 **the billboard is built in view space, not about the vertical axis.** the camera's yaw is a live control, and a puff billboarded about `y` shears visibly as the scape is turned. offsetting the quad in view space faces it squarely at any heading and at any tilt, which is the one thing a puff of smoke has to do to read as round.
 
-**the wind is a response, not a rate.** `hearth.drag` is dimensionless and multiplies the scape's one wind, exactly the way `atmosphere.cloudDrag` does, so a gust leans the plumes at the same instant it bends the grass. the lean goes as the *square* of the age, because a puff keeps whatever the wind has already given it and is given more every second; linear drift reads as a rigid tilted stick. the wander across the wind is carried by `wind.travel`, so it stops dead when the wind does.
+**the wind is a response, not a rate.** `hearth.drag` is dimensionless and multiplies the scape's one wind, exactly the way `CLOUD_DRAG` does, so a gust leans the plumes at the same instant it bends the grass. the lean goes as the *square* of the age, because a puff keeps whatever the wind has already given it and is given more every second; linear drift reads as a rigid tilted stick. the wander across the wind is carried by `wind.travel`, so it stops dead when the wind does.
 
 **the raggedness is shape, not motion.** a fixed lateral offset per puff, carried by nothing and surviving a capture with every speed in the scape at zero. without it a windless still is a perfect cone of evenly growing discs, which is what a plume looks like only in a diagram.
 
@@ -2901,7 +2916,7 @@ what changed is the denominator. `archipelago.worldSize` is **1520 m**. the mist
 
 **the deck is offset from the rest by exactly the throw.** the sky reads the bank where it is; the ground reads it `shadowThrow` metres back upsun, which is the same projection the shadow has always used. the mist takes no throw either — fog is the weather, not the shadow of it.
 
-**nothing new went into `STILL`.** the bank has no clock of its own: it drifts on `wind.travel` weighed by `atmosphere.cloudDrag`, and the capture harness already zeroes the wind's strength. `WEATHER_BANK_DRIFT` is in **metres per unit of travel** rather than in tiles, which is the half of the scale rule that is easy to get backwards — a front crossing a coast is a fact about weather, so a world that doubles sees the bank scroll *half* as far per tile rather than racing across it.
+**nothing new went into `STILL`.** the bank has no clock of its own: it drifts on `wind.travel` weighed by `CLOUD_DRAG`, and the capture harness already zeroes the wind's strength. `WEATHER_BANK_DRIFT` is in **metres per unit of travel** rather than in tiles, which is the half of the scale rule that is easy to get backwards — a front crossing a coast is a fact about weather, so a world that doubles sees the bank scroll *half* as far per tile rather than racing across it.
 
 **no tier gate, and that is deliberate.** it is one texture fetch, off a sampler every one of these programs already binds, plus one vertex fetch on a plane of at most 128 segments a side beside the bathymetry fetch that stage already makes. a mobile tier drawing the same cloud sixteen times across the frame is the *broken-looking* cheap version the quality rules exist to avoid, not a cheap one — so `mobile` gets the bank and the capture harness, which pins `--tier mobile`, is what photographed it.
 

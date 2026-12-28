@@ -9,7 +9,8 @@ import {
   Vector2,
 } from 'three'
 import { defineModule } from 'threejs-scene'
-import { CLOUD_CUT, CLOUD_EDGE, drawnDeck, shadowThrow, skyCover } from './cloud-shadow.ts'
+import { CLOUD_DRAG } from './weather-bank.ts'
+import { CLOUD_CUT, CLOUD_DRIFT, CLOUD_EDGE, drawnDeck, shadowThrow, skyCover } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { glareAmount } from './film.ts'
@@ -42,17 +43,6 @@ export interface ShaftsOptions {
   /** The scape's one wind, which is what carries the deck the gaps are in. */
   wind: WindState
 }
-
-/**
- * Cloud-map uv travelled per unit of wind travel.
- *
- * The same number `cloud-shadow.ts` calls `DRIFT`, and it has to be: a beam
- * drifting at a different rate from the shadow it casts would separate from it
- * within a minute of a default wind. It is duplicated rather than exported
- * because the two modules are the two halves of one lookup and the constant is
- * documented where the lookup was first written down.
- */
-const DRIFT = 0.05
 
 /**
  * Where the beam gives out and where the sky is wide open, as distances under
@@ -505,7 +495,7 @@ export function createShaftsLayer ({
       // The deck's own drift, off the scape's one wind, at the rate the shadow
       // drifts at — and the throw is *not* in here, unlike the shadow's single
       // offset, because the throw is what each sheet scales by its own lift.
-      const drift = atmosphere.cloudDrag * wind.travel * DRIFT
+      const drift = CLOUD_DRAG * wind.travel * CLOUD_DRIFT
 
       uniforms.uDrift.value.set(wind.dirX * drift, wind.dirZ * drift)
       uniforms.uThrow.value.set(throwAt.x * tile, throwAt.z * tile)

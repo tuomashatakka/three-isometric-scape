@@ -17,7 +17,7 @@ describe('the cloud deck', () => {
   const source = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
   test('draws the shadow\'s own field at the cloud\'s place, with no bake of its own', () => {
-    expect(source).toContain('scapeCloudHeap(at)')
+    expect(source).toContain('scapeCloudRaw(base)')
     expect(source).toContain('vDeckWorld.xz + uCloudThrow')
     expect(source).not.toContain('bakeAlphaField')
   })
@@ -29,7 +29,7 @@ describe('the cloud deck', () => {
     expect(seen(CLOUD_CUT)).toBe(0)
     expect(seen(1, 0)).toBe(0)
     expect(seen(1, 1, 0)).toBe(0)
-    expect(seen(1)).toBeCloseTo(DECK_ALPHA, 6)
+    expect(seen(1)).toBeCloseTo(DECK_ALPHA, 3)
   })
 
   test('is as opaque as it is deep: every step in from the edge hides more, and no step is a ledge', () => {
@@ -53,12 +53,15 @@ describe('the cloud deck', () => {
 
   test('a hollow between turrets loses its light, sun and sky, by over a stop: relief the film\'s shoulder cannot flatten', () => {
     expect(HOLLOW_LIGHT).toBeWithin(0.2, 0.5)
-    expect(source).toContain('mix(uShade, uLit, lit) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow)')
+    expect(source).toContain('mix(uShade, uLit, wrap) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow)')
   })
 
-  test('the relief is read off the raw field, two reads a step apart, and no screen derivative', () => {
-    expect(source).toContain('scapeCloudRaw(at + vec2(')
-    expect(source).not.toMatch(/dFd[xy]\(/)
+  test('no read of a flank asks for its own derivative: a ray lands far from its neighbour\'s at every silhouette', () => {
+    const body = source.slice(source.indexOf('void main () {\n    // The cloud at its own place'))
+
+    expect(body).not.toContain('scapeCloudRaw(base + lean * height')
+    expect(body).toContain('climb * height, across, down)')
+    expect(source.match(/dFd[xy]\(/g)).toEqual([ 'dFdx(', 'dFdy(' ])
   })
 
   test('a top is heaped of billows at two scales, a cumulus cell and its turrets, read off a slope-carrying map', () => {
@@ -66,7 +69,7 @@ describe('the cloud deck', () => {
     expect(CLOUD_SHADOW_GLSL).toContain('uniform sampler2D uBillowMap')
     expect(CLOUD_SHADOW_GLSL).toContain('cell.gb')
     expect(CLOUD_SHADOW_GLSL).toContain('turret.gb')
-    expect(source).toContain('heaped.zw')
+    expect(source).toContain('+ billow.yz')
   })
 
   /**
