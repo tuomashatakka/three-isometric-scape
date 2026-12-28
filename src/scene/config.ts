@@ -790,7 +790,7 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
    * The wind, and the only one in the scape.
    *
    * Every system that answers to it keeps a dimensionless *response* rather than
-   * a rate of its own — `atmosphere.cloudDrag`,
+   * a rate of its own — `CLOUD_DRAG`,
    * `mill.spin`, the gulls' wingbeat — so one gust is one wave crossing the
    * grass, the mist, the sea and the sky together. See `scene/wind.ts`.
    */
@@ -902,16 +902,6 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
      * See `weather-bank.ts`, which owns the scale, the drift and the arithmetic.
      */
     weatherBank: number
-
-    /**
-     * How hard the cloud answers the wind, 0..1.
-     *
-     * Shared by the deck overhead and the shadow it casts on the ground, which
-     * is the point: before the wind was shared these two scrolled at one speed
-     * along two different headings, and a cloud crossed the sky one way while
-     * its own shadow crossed the island another.
-     */
-    cloudDrag: number
 
     /**
      * Sky-deck opacity when fully zoomed out, 0 disables the deck.
@@ -1468,7 +1458,6 @@ export const SCAPE_CONFIG = {
     // one clears it everywhere, and short of the ±0.5 that would leave half the
     // archipelago under a flat overcast and the other half under a bare sky.
     weatherBank:  0.6,
-    cloudDrag:    0.9,
     cloudCover:   0.5,
     cloudHeight:  150,
     auroraHeight: 52,

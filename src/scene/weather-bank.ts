@@ -78,6 +78,14 @@ export function weatherBankTile (worldSize: number): number {
 }
 
 /**
+ * How hard the cloud answers the wind, 0..1. One number for the bank, the deck,
+ * the shadow under it and the beams between them, so a cloud and its shadow
+ * cross the sky together. It was a config leaf no two readers could disagree
+ * about and nobody had a reason to turn.
+ */
+export const CLOUD_DRAG = 0.9
+
+/**
  * Metres the bank travels per unit of the scape's one wind travel.
  *
  * **Metres, and they stay metres** — how fast a front crosses a coast is a fact
@@ -85,7 +93,7 @@ export function weatherBankTile (worldSize: number): number {
  * grows does not speed this up. It matches the slowest deck's own `DRIFT_SPEED`
  * so that the banks and the lowest cloud in them move together.
  *
- * It is weighed by `atmosphere.cloudDrag` at both readers, which is what lets it
+ * It is weighed by {@link CLOUD_DRAG} at both readers, which is what lets it
  * reach zero: `STILL` zeroes `wind.strength`, the wind then stops travelling,
  * and the bank parks. There is no rate of its own to add to `scape-poses.ts`.
  */
@@ -99,8 +107,8 @@ export const WEATHER_BANK_DRIFT = 2.4
  * module note. The shadow then subtracts its own downsun throw from the result;
  * the deck does not, because the deck *is* the cloud.
  */
-export function weatherBankDrift (drag: number, travel: number, tile: number): number {
-  return drag * travel * WEATHER_BANK_DRIFT / Math.max(1e-6, tile)
+export function weatherBankDrift (travel: number, tile: number): number {
+  return CLOUD_DRAG * travel * WEATHER_BANK_DRIFT / Math.max(1e-6, tile)
 }
 
 /**
@@ -149,39 +157,12 @@ export function bankedField (detail: number, bank: number, strength: number): nu
 }
 
 /**
- * Where the deck's alpha is taken away, as a function of the bank under it.
- *
- * The deck cannot be biased the way the shadow's field is, and the reason is the
- * bake: `clouds.ts` stores the field **already cut** in the texture's alpha, so
- * there is no raw field left up there to move. What the deck can do is thin, so
- * the bank arrives as a mask on the opacity instead — full cloud over a high
- * bank, nothing at all over a low one.
- *
- * The two are therefore not the same arithmetic, and the thing that matters is
- * that they are the same *field*: deck and shadow read one map in world metres
- * at one scale and one offset, so the lane that opens in the sky is the lane the
- * ground brightens under. See the changelog's follow-up — one cut over two
- * bakes was already the wart here, and this is the third reader of it.
- */
-export const WEATHER_BANK_LOW  = 0.3
-export const WEATHER_BANK_HIGH = 0.62
-
-/** How much of the deck survives the bank under it, 0..1. */
-export function bankMask (bank: number, strength: number): number {
-  const span = (bank - WEATHER_BANK_LOW) / (WEATHER_BANK_HIGH - WEATHER_BANK_LOW)
-  const cut  = Math.min(1, Math.max(0, span))
-
-  return 1 + (cut - 1) * Math.min(1, Math.max(0, strength))
-}
-
-/**
  * The world-space bank read, declared once and compiled into five programs.
  *
- * Four ground programs take it through `CLOUD_SHADOW_GLSL`, which biases its
- * field by {@link scapeWeatherBank}; the deck takes it directly and masks its own
- * alpha with {@link bankMask}'s `smoothstep`. `uCloudMap` is declared by the
- * caller, because the shadow already has one and a second `uniform sampler2D` of
- * the same name is a compile error rather than a sharing.
+ * Every reader of the sky takes it through `CLOUD_SHADOW_GLSL`, which biases its
+ * field by `scapeWeatherBank`: the ground, the sea, the deck. `uCloudMap` is
+ * declared by the caller, because the shadow already has one and a second
+ * `uniform sampler2D` of the same name is a compile error rather than a sharing.
  */
 export const WEATHER_BANK_SWELL = 0.85
 
@@ -223,13 +204,4 @@ export const WEATHER_BANK_GLSL = /* glsl */`
     return clamp(1.0 + scapeWeatherBank(ground) * ${WEATHER_BANK_SWELL.toFixed(2)}, 0.25, 1.9);
   }
 
-  float scapeWeatherBankMask (vec2 ground) {
-    float cut = smoothstep(
-      ${WEATHER_BANK_LOW.toFixed(2)},
-      ${WEATHER_BANK_HIGH.toFixed(2)},
-      scapeWeatherBankAt(ground)
-    );
-
-    return mix(1.0, cut, uWeatherBank);
-  }
 `

@@ -68,14 +68,37 @@ export const SURF_MEAN = 0.2
 /** Metres a tile of the lace covers, coarse and fine; the map has five cells to a tile. */
 const LACE_TILES = [ 13, 4.7 ] as const
 
+/**
+ * Metres a tile of the wide tear covers. The lace is under the pixel from two
+ * hundred metres of view, and a crest it had let go of printed as one even
+ * stroke with round ends: a white worm. This one still holds at the archipelago.
+ */
+const TEAR_TILE = 61
+
+/** How much of a crest's length is torn open where only the wide tear shows. */
+const TEAR_REACH = 0.85
+
+/**
+ * How much narrower a crest that has barely broken is than one in full break: a
+ * crest starts to spill at a point and the white runs out both ways from it, so
+ * each length is thick in the middle and drawn to a point at its ends.
+ */
+export const SURF_TAPER = 2.5
+
 /** Crests between the waterline and `metres` of water: the bed's two slopes (`shelf.ts`), one after the other. */
 export function surfTrain (metres: number): number {
   return SURF_INNER / SHELF_FOOT * Math.min(metres, SHELF_FOOT) + SURF_OUTER * Math.max(0, metres - SHELF_FOOT)
 }
 
-/** How white a breaker of `age` 0..1 of a crest spacing is: a roller, then what it leaves. */
-export function surfFoam (age: number): number {
-  return 0.75 * Math.exp(-age * 11) + 0.4 * Math.exp(-age * 3.4)
+/**
+ * How white a breaker of `age` 0..1 of a crest spacing is, `broken` 0..1 of the
+ * way into its break: a roller, then what it leaves, both narrower the less it
+ * has broken ({@link SURF_TAPER}).
+ */
+export function surfFoam (age: number, broken = 1): number {
+  const worn = age * (1 + SURF_TAPER * (1 - broken))
+
+  return broken * (0.75 * Math.exp(-worn * 11) + 0.4 * Math.exp(-worn * 3.4))
 }
 
 /**
@@ -155,16 +178,23 @@ export const WATER_SURF_GLSL = /* glsl */`
     float age   = train - crest;
     vec2 here   = scapeTrip(ground, crest, reach, depth);
 
-    float foam  = 0.75 * exp(-age * 11.0) + 0.4 * exp(-age * 3.4);
+    // surfFoam. A stroke narrower than the pixel is averaged over it, not widened to it.
+    float worn  = max(age, width * 0.35) * (1.0 + ${SURF_TAPER.toFixed(1)} * (1.0 - here.y));
+    float foam  = 0.75 * exp(-worn * 11.0) + 0.4 * exp(-worn * 3.4);
     float drawn = 1.0 - smoothstep(0.3, 0.8, width);
     foam = mix(${SURF_MEAN.toFixed(2)}, foam, drawn) * here.y;
+
+    // Torn along its length, where the lace is too fine to show it.
+    float torn = texture2D(uWaveMap, ground * ${(1 / TEAR_TILE).toFixed(5)}).r;
+    float tear = mix(1.0, smoothstep(0.36, 0.62, torn), ${TEAR_REACH.toFixed(2)} * smoothstep(0.1, 0.5, fwidth(ground.x) + fwidth(ground.y)));
+    foam *= tear;
 
     // The wave under the white (surfSlope): the face belongs to the next crest out.
     float face = clamp((age - ${(1 - SURF_FRONT).toFixed(2)}) * ${(1 / SURF_FRONT).toFixed(2)}, 0.0, 1.0);
     float lift = drawn * min(uSurf, 1.0) * smoothstep(0.02, 0.12, depth);
     if (face > 0.0) {
       vec2 next = scapeTrip(ground, crest + 1.0, reach, depth);
-      foam  = max(foam, 0.75 * next.y * drawn * smoothstep(1.0 - max(width * 2.0, 0.05), 1.0, age));
+      foam  = max(foam, 0.75 * next.y * tear * drawn * smoothstep(1.0 - max(width * 2.0, 0.05), 1.0, age));
       face  = smoothstep(0.0, 0.6, face) * (1.0 - smoothstep(0.7, 1.0, face)) * next.x;
     }
     surfFace = face * lift;

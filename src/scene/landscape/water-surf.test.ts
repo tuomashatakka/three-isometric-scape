@@ -60,4 +60,18 @@ describe('the surf is lines, not a band', () => {
   test('the crests take the swell\'s run and not only the depth, so no skerry wears rings', () => {
     expect(WATER_SURF_GLSL).toContain('- dot(ground, uSwell)')
   })
+
+  // A crest was one width from end to end, with round ends: a worm.
+  test('a crest is drawn to a point: the less it has broken, the narrower and fainter its white', () => {
+    const width = (broken: number): number => Array.from({ length: 1000 }, (_, i) => surfFoam(i / 1000, broken)).filter(foam => foam > 0.1).length
+
+    expect(width(0)).toBe(0)
+    expect(width(0.3)).toBeLessThan(width(1) / 3)
+    for (let broken = 0.1; broken <= 1; broken += 0.1)
+      expect(width(broken)).toBeGreaterThanOrEqual(width(broken - 0.1))
+  })
+
+  test('a frame too wide for the lace still tears the crests', () => {
+    expect(WATER_SURF_GLSL).toContain('foam *= tear')
+  })
 })

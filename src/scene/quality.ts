@@ -1042,20 +1042,6 @@ export function isAtmosphereQualityTier (value: string): value is AtmosphereQual
   return (LADDER as readonly string[]).includes(value)
 }
 
-/**
- * Whichever of the two asks less of the device.
- *
- * Used to let a remembered tier hold a device down without ever letting it push
- * one up: a machine that survived `ultra` last week may be thermally throttled
- * or on battery today, so memory is only ever allowed to argue downward.
- */
-export function cheaperTier (
-  a: AtmosphereQualityTier,
-  b: AtmosphereQualityTier,
-): AtmosphereQualityTier {
-  return LADDER.indexOf(a) <= LADDER.indexOf(b) ? a : b
-}
-
 export function atmosphereQuality (tier: AtmosphereQualityTier): AtmosphereQuality {
   return { tier, ...PRESETS[tier] }
 }

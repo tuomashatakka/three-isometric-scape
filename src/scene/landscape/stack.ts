@@ -2,7 +2,6 @@ import { smoothstep } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
 import { valueNoise } from '../noise.ts'
 import { coastBedAt } from './coast.ts'
-import { hypot } from '../hypot.ts'
 
 
 /**
@@ -270,20 +269,6 @@ export function raiseStack (stack: Stack | null, x: number, z: number, height: n
 
   return heaped + Math.max(0, crown - heaped) * claim
 }
-
-/** How much of the pillar stands at a point, 0..1. The paint and the stats read this. */
-export function stackClaim (stack: Stack | null, x: number, z: number): number {
-  if (!stack)
-    return 0
-
-  const dx       = x - stack.x
-  const dz       = z - stack.z
-  const distance = hypot(dx, dz)
-  const plan     = stack.planAt(Math.atan2(dz, dx))
-
-  return smoothstep(plan, plan * COLUMN, distance)
-}
-
 
 /** What the pillar came out as, for `scape:map` and for the tests. */
 export interface StackReport {

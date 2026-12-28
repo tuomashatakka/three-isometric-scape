@@ -2,6 +2,19 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the clouds stand up off the deck, and the surf is broken water
+
+the opening frame is half cloud, and the cloud was flat cotton cut-outs lying on the sea. under it every coast wore thick white strokes with round ends.
+
+- **clouds with a body** ([`cloud-volume.ts`](src/scene/cloud-volume.ts), [`clouds.ts`](src/scene/clouds.ts)): the eye's ray goes down through the cloud to the first top it meets, so a cumulus has a crown that hides what is behind it, a shaded flank and a grey base. winter's cloud no longer has the value of the snow under it, and a low sun no longer rules the tops in streaks
+- **surf** ([`water-surf.ts`](src/scene/landscape/water-surf.ts)): a crest is thick where it breaks hardest and drawn to a point at its ends, and it is torn at a size the wide frames can show
+- **refactor:** the cloud's height was three unrelated numbers and is one, read by the eye, the sun and the shadow. gone are `atmosphere.cloudDrag` (a constant now), a second copy of the clouds' drift, the deck's unused bank mask in five programs, and two exports nothing called
+- **lesson:** a thing seen from a slant needs a height the eye's ray reads; relief in the shading alone is a drawing on a sheet
+- **not solved:** a cloud's hollows curl like marble at 4×, and its shadow and its image in the sea are still the flat field
+- **cost, phone:** draws and triangles unchanged on the poses shot. no pass, program, texture or uniform added. a cloud fragment takes 28 texture reads where it took 26, clear sky 6 where it took 5, a gap beside a cloud 13; a surf fragment takes one more. frame time was not measured
+- **cost, desktop:** the same terms. draw counts there swing with the shadow map's redraw, so none is quoted
+- **the panel:** unchanged, at its five rows
+
 ## snow has a depth: it buries the turf, drifts with the wind, and prints white
 
 winter was a white tint. grass and a whole barley crop stood up through it, the island kept a summer-green skirt over a frozen sound, and lying snow printed as slate.

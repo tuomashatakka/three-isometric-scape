@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  CLOUD_DRAG,
   WEATHER_BANK_DRIFT,
   WEATHER_BANK_GLSL,
-  WEATHER_BANK_HIGH,
-  WEATHER_BANK_LOW,
   WEATHER_BANK_SWING,
   WEATHER_BANK_WORLD_FRACTION,
-  bankMask,
   bankedField,
   weatherBankDrift,
   weatherBankTile,
@@ -101,34 +99,13 @@ describe('the field, banked', () => {
   })
 })
 
-describe('the deck, masked', () => {
-  test('no banking leaves every deck whole', () => {
-    for (const bank of [ 0, 0.3, 0.5, 1 ])
-      expect(bankMask(bank, 0)).toBe(1)
-  })
-
-  test('it takes the deck away under a low bank and leaves it under a high one', () => {
-    expect(bankMask(WEATHER_BANK_LOW - 0.1, 1)).toBe(0)
-    expect(bankMask(WEATHER_BANK_HIGH + 0.1, 1)).toBe(1)
-  })
-
-  test('it never returns anything a multiply into an alpha could not take', () => {
-    for (const bank of [ -1, 0, 0.45, 1, 2 ])
-      for (const strength of [ 0, 0.6, 1 ]) {
-        expect(bankMask(bank, strength)).toBeGreaterThanOrEqual(0)
-        expect(bankMask(bank, strength)).toBeLessThanOrEqual(1)
-      }
-  })
-})
-
 describe('the drift', () => {
   // The rule every moving thing in this scape is held to: a speed that can reach
   // zero, so a capture can stop it. The bank has no clock of its own — it rides
   // `wind.travel`, which `STILL` parks by zeroing the wind's strength — so this
   // states that there is no second path by which it could keep moving.
   test('a parked wind parks the bank', () => {
-    expect(weatherBankDrift(0.9, 0, weatherBankTile(worldSize))).toBe(0)
-    expect(weatherBankDrift(0, 400, weatherBankTile(worldSize))).toBe(0)
+    expect(weatherBankDrift(0, weatherBankTile(worldSize))).toBe(0)
   })
 
   /**
@@ -139,11 +116,11 @@ describe('the drift', () => {
    * racing across it.
    */
   test('it is metres, so a wider world scrolls fewer tiles for the same travel', () => {
-    const near = weatherBankDrift(1, 100, weatherBankTile(worldSize))
-    const far  = weatherBankDrift(1, 100, weatherBankTile(worldSize * 2))
+    const near = weatherBankDrift(100, weatherBankTile(worldSize))
+    const far  = weatherBankDrift(100, weatherBankTile(worldSize * 2))
 
     expect(near).toBeCloseTo(far * 2, 12)
-    expect(near * weatherBankTile(worldSize)).toBeCloseTo(100 * WEATHER_BANK_DRIFT, 10)
+    expect(near * weatherBankTile(worldSize)).toBeCloseTo(100 * CLOUD_DRAG * WEATHER_BANK_DRIFT, 10)
   })
 })
 
@@ -165,7 +142,5 @@ describe('the lookup both readers compile', () => {
    */
   test('it carries the same constants the module is tested at', () => {
     expect(WEATHER_BANK_GLSL).toContain(WEATHER_BANK_SWING.toFixed(2))
-    expect(WEATHER_BANK_GLSL).toContain(WEATHER_BANK_LOW.toFixed(2))
-    expect(WEATHER_BANK_GLSL).toContain(WEATHER_BANK_HIGH.toFixed(2))
   })
 })
