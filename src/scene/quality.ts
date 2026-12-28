@@ -7,7 +7,6 @@ export type AtmosphereQualityTier = 'minimal' | 'mobile' | 'desktop' | 'ultra'
 export interface AtmosphereQuality {
   tier:          AtmosphereQualityTier
   pixelRatioMax: number
-  antialias:     boolean
 
   /**
    * Whether the renderer builds shadow maps at all.
@@ -35,6 +34,19 @@ export interface AtmosphereQuality {
    * costs is fill rate and nothing else.
    */
   shaftSheets: number
+
+  /**
+   * Coverage samples a pixel, 0 for none. The one antialiasing decision: a tier
+   * with a post chain spends them on the chain's targets, one without spends
+   * them on the canvas ({@link canvasAntialias}), never on both.
+   *
+   * The phone takes four. Its frame is a scatter of things narrower than a
+   * pixel (a rail, a trunk, a stone of a dyke), and with one sample each either
+   * owns the whole pixel or is missing from it, so an island at 140 m printed as
+   * black pepper. A tile-based gpu resolves the samples in tile memory. No
+   * program changes, which is what the devices that lose their context lose it
+   * to; `minimal`, where such a device lands, still takes none.
+   */
   msaaSamples: number
 
   /** The lens pass's halation ring (`lens.ts`): eight fetches a fragment. */
@@ -675,7 +687,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
   // rather than to look like anything in particular.
   minimal: {
     pixelRatioMax:   0.7,
-    antialias:       false,
     shadows:         false,
     shadowMapSize:   512,
     bloom:           false,
@@ -733,13 +744,12 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
   },
   mobile: {
     pixelRatioMax:   1,
-    antialias:       false,
     shadows:         false,
     shadowMapSize:   512,
     bloom:           false,
     grain:           false,
     shaftSheets:     3,
-    msaaSamples:     0,
+    msaaSamples:     4,
     halation:        false,
     auroraLayers:    1,
     starCount:       700,
@@ -807,7 +817,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     // grain. Raise it from the overlay (`runtime.pixelRatio`) when the point is
     // a crisp still rather than a smooth scape.
     pixelRatioMax:   1,
-    antialias:       true,
     shadows:         true,
     shadowMapSize:   2048,
     bloom:           true,
@@ -865,7 +874,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
   },
   ultra: {
     pixelRatioMax:   1,
-    antialias:       true,
     shadows:         true,
     shadowMapSize:   4096,
     bloom:           true,
@@ -1040,6 +1048,11 @@ export const LADDER: readonly AtmosphereQualityTier[] = [ 'minimal', 'mobile', '
 /** Whether an arbitrary string names a tier. For url and storage input. */
 export function isAtmosphereQualityTier (value: string): value is AtmosphereQualityTier {
   return (LADDER as readonly string[]).includes(value)
+}
+
+/** Whether the canvas itself is multisampled: only where the scene is drawn straight into it. */
+export function canvasAntialias ({ post, msaaSamples }: Pick<AtmosphereQuality, 'post' | 'msaaSamples'>): boolean {
+  return !post && msaaSamples > 0
 }
 
 export function atmosphereQuality (tier: AtmosphereQualityTier): AtmosphereQuality {

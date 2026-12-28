@@ -45,6 +45,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - the falu walls and the shingle roofs print near black under overcast: the light on them, not their colour, is the lever
 - a wall's bounce is the island's average floor and half the grey card: weight it by what lies within a few metres, and let the sea be dark
 - the meter reads the deck's *mean* shade: a cpu read of the field at the focus would open the iris as a shadow crosses the yard. a cloudless noon yard still prints darker than one under broken cloud
+- past 90 m of view the phone's sun walk is six taps, up to three metres apart: a lone tree's shadow is soft and broken, where a wood's is whole
 - a crown's shadow on the desktop is the shadow map's, with no flecks; the turf casts none
 - the bow, halo, stars and lamps are not developed by the film
 - a lit window's glow is a hard hexagon on the wall at winter dusk
@@ -74,8 +75,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *ground and what grows*
 
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
-- the corn's ears are speckle seen from 10 m, with no antialiasing on the phone to soften them
-- the breakup is round in plan: on a bank it should run down the fall line
+- the bank's rills are a mid zoom's: at 140 m the bank is still blotched, by the massif rather than the breakup
+- small stones still dot a yard at 140 m, antialiased: they print too dark, and why is not known
 - broadleaf trees hold their leaves all winter; a snowed spruce is white all through where a real one is dark under each bough
 - snow has no lip on an eave and no bank at a wall's foot, nobody has trodden or cleared a path through it, and dark field stones pepper it
 - hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
@@ -99,6 +100,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a phase that depends on one field draws that field's contours. the surf keyed on depth alone drew rings round every rock; add the thing that is travelling
 - check which way a wave runs: `sin(k x + w t)` goes backwards, and no still can show it
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
+- count the samples before the shading: half of what read as black, noisy props on the phone was one sample a pixel, and no material could have fixed it
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour

@@ -23,6 +23,7 @@ import { createShaftsLayer } from './shafts.ts'
 import { createNightSky } from './nightsky.ts'
 import { createAtmospherePost } from './post.ts'
 import type { AtmosphereQuality } from './quality.ts'
+import { canvasAntialias } from './quality.ts'
 import { createHailLayer } from './hail.ts'
 import { createRainLayer } from './rain.ts'
 import { createHalo } from './halo.ts'
@@ -169,7 +170,7 @@ function buildRenderer (
 ): WebGLRenderer {
   const renderer = createRenderer({
     canvas,
-    antialias:           quality.antialias,
+    antialias:           canvasAntialias(quality),
     pixelRatioMax:       quality.pixelRatioMax,
     shadows,
     toneMappingExposure: 0.98,

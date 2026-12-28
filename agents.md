@@ -646,7 +646,7 @@ on the running page — useful on a device you cannot attach a debugger to:
 | `?tier=minimal\|mobile\|desktop\|ultra` | forces a tier past detection *and* past tier memory, which it clears |
 | `?post=0\|1` | forces the optical chain either way |
 | `?ratio=<n>` | caps the pixel ratio at that, over the tier's |
-| `?aa=0\|1` | forces antialiasing either way |
+| `?aa=0\|1` | forces antialiasing either way (`msaaSamples` 0, or at least 4) |
 | `?effects=tier\|all` | `all` builds every effect on whatever tier is pinned — the drawer's switch, from the url |
 | `?set=look.lens=0,daylight.time=0.5` | any dotted config path, comma separated, applied after local storage so the url wins |
 | `?skip=water,mist,beacon,…` | leaves a whole family out — the list is `SCAPE_FAMILIES` in [`audit.ts`](src/scene/audit.ts) |
@@ -689,7 +689,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `vegetation.ts` | marram, cordgrass, reeds, flowers, dead wood, lily pads |
 | `blades.ts` | `bladeTuft` and `cornClump`: what a stand stamps under the camera |
 | `landscape/stand.ts` | the camera-following stand: give it a `Sower` (`grows`, `sow`) and a budget, get one draw. `turf.ts` and `corn.ts` are the two; add a third in `sown.ts` |
-| `breakup.ts` | terrain-variant only: three octaves of relief and tone that follow the frame's width (`breakupWindow` is the cpu twin), frayed turf edges, marram on warm banks. at mid and wide zoom it is the ground's texture |
+| `breakup.ts` | terrain-variant only: three octaves of relief and tone that follow the frame's width (`breakupWindow` is the cpu twin), frayed turf edges, rills down the fall line and marram on warm banks. at mid and wide zoom it is the ground's texture |
 | `woodland.ts` | everything with a leafy crown: spruce, pine, birch, sapling, juniper, heather. a new tree is a `Whorled` or `Massed` spec; every builder takes a `Form` (`near`/`far`), and a new one goes in `FAR_FORMS` in `index.ts` |
 | `spray.ts` | the leafy kite every crown is made of, and `SPRAY_FRAGMENT`, which cuts needles, tufts or leaves out of it. `uv.y` past 1.5 marks a spray, so never give a foliage prop's solid parts a uv over 1. under −0.5 it is bark, in metres up the bole (`BARK_BASE` in `trunk.ts`), which is lit as wood; everything between is lit as leaf |
 | `trunk.ts` | the one bole (`trunk(rng, spec)`): bent, flared, its bark turning from one colour to another over `turn`. use it for anything that stands on a stem |

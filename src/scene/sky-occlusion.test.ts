@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three'
-import { SKY_REACHES, SKY_SLOPES, SKY_WEIGHTS, bakeSky, boxMean, collectSolids, createSkyOcclusion, rasterise, settle, skyGrid } from './sky-occlusion.ts'
+import { CASTER_STRIDE, crownCaster } from './props/casters.ts'
+import { SKY_REACHES, SKY_SLOPES, SKY_WEIGHTS, bakeSky, boxMean, collectSolids, createSkyOcclusion, rasterise, settle, skyGrid, standCrowns } from './sky-occlusion.ts'
 
 
 const grid = skyGrid(64, 64)
@@ -67,6 +68,28 @@ describe('sky occlusion', () => {
 
     expect(into.top[texel(11, 11)]).toBeLessThan(0.05)
     expect(into.top[texel(42, 42)]).toBeGreaterThan(1.5)
+  })
+
+  test('the sun walks a tree at its full height, and the sky under it is unmoved', () => {
+    const { ground, top } = yard()
+    const tall            = top.slice()
+    const spruce          = crownCaster({ at: [ -15.5, -15.5 ], foot: 1, top: 11, radius: 2.4, leaf: 0.9 })
+    const sapling         = crownCaster({ at: [ 15.5, 15.5 ], foot: 0, top: 3, radius: 0.3, leaf: 0.9 })
+
+    standCrowns(grid, new Float32Array([ ...spruce, ...sapling ]), tall)
+
+    expect(spruce).toHaveLength(CASTER_STRIDE)
+    expect(tall[texel(16, 16)]).toBeCloseTo(11, 5)
+    expect(tall[texel(18, 16)]).toBeGreaterThan(1)
+    expect(tall[texel(18, 16)]).toBeLessThan(4)
+    expect(tall[texel(20, 16)]).toBeCloseTo(0, 5)
+    expect(tall[texel(47, 47)]).toBeCloseTo(3, 5)
+
+    const thin = bakeSky(grid, ground, top)
+    const full = bakeSky(grid, ground, top, tall)
+
+    expect(full.hi).toBeCloseTo(11, 5)
+    expect(full.data.filter((_, at) => at % 4 < 2)).toEqual(thin.data.filter((_, at) => at % 4 < 2))
   })
 
   test('a valley floor sees less sky than a plain, a ridge loses none, and nothing near is involved', () => {

@@ -228,6 +228,21 @@ export function crownRadius (t: number, c: ArrayLike<number>): number {
   return c[3] * (1 - (1 - SPIRE_TIP) * t) * (1 + SPIRE_NOTCH * (0.5 - t * SPIRE_BOUGHS % 1))
 }
 
+/**
+ * How high a crown stands over (x, z), the inverse of {@link crownRadius} with
+ * the boughs' notches left out: the top of its ellipse or its cone, or
+ * -Infinity clear of it. What the sky map's sun walk meets at a wide frame.
+ */
+export function crownTop (x: number, z: number, c: ArrayLike<number>, at = 0): number {
+  const out  = hypot(x - c[at], z - c[at + 2]) / c[at + 3]
+  const tall = c[at + 5] - c[at + 1]
+
+  if (out >= 1)
+    return -Infinity
+
+  return c[at + 1] + tall * (c[at + 7] >= ROUND_CROWN ? (1 + Math.sqrt(1 - out * out)) / 2 : Math.min(1, (1 - out) / (1 - SPIRE_TIP)))
+}
+
 /** What a crown leaves of the sky at a point outside it: a ball of its bulk, by {@link capsuleShade}'s law. */
 export function crownShade (point: readonly number[], normal: readonly number[], c: ArrayLike<number>): number {
   const m = [ (c[0] + c[4]) / 2, (c[1] + c[5]) / 2, (c[2] + c[6]) / 2 ]
