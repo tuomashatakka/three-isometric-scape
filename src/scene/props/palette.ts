@@ -1,7 +1,7 @@
 /** The nordic farmstead colour vocabulary. Every prop builder paints from here. */
 export const NORDIC_PALETTE = {
   faluRed:     '#8c3a2b',
-  faluDark:    '#6f2c21',
+  faluDark:    '#7f3527',
   faluWorn:    '#9a4835',
   trimWhite:   '#e8e3d6',
   trimShadow:  '#cfc8b8',

@@ -121,7 +121,10 @@ export function resamplePath (points: readonly FencePoint[], spacing: number, cl
 
 type Post = FencePoint & { y: number }
 
-/** Plumb posts, each standing on its own patch of ground. */
+/**
+ * Plumb posts, each standing on its own patch of ground. Nobody tars a fence:
+ * a few winters of salt and rain take it to silver, and only a new rail is brown.
+ */
 function raisePosts (
   parts:      BufferGeometry[],
   posts:      readonly Post[],
@@ -135,7 +138,7 @@ function raisePosts (
       continue
 
     strut(
-      parts, rng, palette.tarWood,
+      parts, rng, palette.driftwoodDark,
       post.x, post.y - 0.16, post.z,
       post.x, post.y + postHeight, post.z,
       0.075, 0.13,
@@ -169,7 +172,7 @@ function spanRails (
       const lift = postHeight * rail + rng.range(-0.02, 0.02)
 
       strut(
-        parts, rng, rng.next() > 0.6 ? palette.woodDark : palette.wood,
+        parts, rng, rng.next() > 0.6 ? palette.woodDark : palette.driftwoodDark,
         a.x, a.y + lift, a.z,
         b.x, b.y + lift, b.z,
         0.045, 0.15,

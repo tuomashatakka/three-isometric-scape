@@ -87,6 +87,10 @@ and shoot with `--set water.mirror=95 --set look.lens=0`. One shot shows where e
 term acts; it found a surf collar the backlog had down as mirrored cloud.
 Pick a live uniform as the switch (a baked one never fires), and take the line out after.
 
+A dark that survives `look.ao=0` is not shade, it is albedo: look at the kit's
+tints (`props/upright.ts`, `boards.ts`, `weathering.ts`) before the light. Two
+runs blamed the light for red walls the wood grain was painting black.
+
 ## traps
 
 - **`--hide` matches inside words.** `rain` hides `terrain` too, and the land

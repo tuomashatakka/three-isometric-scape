@@ -135,7 +135,7 @@ const SKY_LIGHT = `vec3 getHemisphereLightIrradiance( const in HemisphereLight h
     float skyShare = mix( overcast, clear, share );
     vec3 skyLight  = mix( hemiLight.skyColor, mix( vec3( skyLuma ), hemiLight.skyColor, 0.5 ), upright * share );
     skyLight      *= mix( vec3( 1.0 ), lean > 0.0 ? keyHue : skyHue, 0.4 * abs( lean ) ) * ( 1.0 + ${CLEAR_BAND.toFixed(3)} * lean );
-    return mix( hemiLight.groundColor, skyLight, skyShare );
+    return mix( hemiLight.groundColor * scapeFloor, skyLight, skyShare );
 
   }`
 
@@ -193,6 +193,14 @@ export function skyGloss<M extends Material> (material: M, share: number): M {
  */
 const KEY_PASS_PARS = 'float scapeKeyPass = 1.0;\n'
 
+/**
+ * The ground before this fragment over the mean ground the rig was lit with,
+ * the same way: 1 until a program that knows its place writes it
+ * (`place-light.ts`). Both halves of the sky light read it, so a wet stone
+ * mirrors the yard it lies in.
+ */
+const FLOOR_PARS = 'vec3 scapeFloor = vec3(1.0);\n'
+
 const KEY_LIGHT = 'getDirectionalLightInfo( directionalLight, directLight );'
 
 /** Whether three's light chunks carry the sky light, the key's pass and the mirror yet. */
@@ -209,7 +217,7 @@ export function skyLightInstalled (): boolean {
  */
 export function installSkyLight (): void {
   if (!ShaderChunk.lights_pars_begin.includes('skyShare'))
-    ShaderChunk.lights_pars_begin = KEY_PASS_PARS + POLARISER_GLSL + ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
+    ShaderChunk.lights_pars_begin = KEY_PASS_PARS + FLOOR_PARS + POLARISER_GLSL + ShaderChunk.lights_pars_begin.replace(STOCK, SKY_LIGHT)
   if (!ShaderChunk.lights_fragment_begin.includes('scapeKeyPass'))
     ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(KEY_LIGHT, `${KEY_LIGHT}\n    directLight.color *= scapeKeyPass;`)
   if (!ShaderChunk.lights_fragment_maps.includes('skyRay'))

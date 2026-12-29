@@ -81,16 +81,32 @@ export const INTERREFLECTION_GLSL = /* glsl */`
 `
 
 /**
+ * Before the lights: which way the surface faces, and the ground in front of it,
+ * which the hemisphere's floor is scaled by (`place-light.ts`). `SCAPE_SKY_AT`
+ * is the world position the program supplies.
+ */
+export const FLOOR_FRAGMENT = /* glsl */`
+  vec3 scapeSkyAt   = SCAPE_SKY_AT;
+  vec3 scapeSkyFace = inverseTransformDirection(normal, viewMatrix);
+  vec3 scapeOut     = scapeAhead(scapeSkyAt, scapeSkyFace);
+  scapeFloor        = mix(vec3(1.0), scapeFloorHere(scapeOut), min(uSkyStrength, 1.0));
+  #include <lights_physical_fragment>
+`
+
+/**
  * Where it lands in a standard material: after the lights are summed, where
- * three would apply an `aoMap`. `SCAPE_SKY_AT` is the world position the
- * program supplies.
+ * three would apply an `aoMap`.
+ *
+ * The bake is read out in front of an upright face (`scapeAhead`). Read where
+ * the face stands, half the neighbourhood it averages is the face's own
+ * building, and the half of the sky a wall turns its back on is already gone
+ * from the hemisphere's cosine: every wall stood in its own hollow and printed
+ * near black.
  */
 export const INTERREFLECTION_FRAGMENT = /* glsl */`
   #include <aomap_fragment>
-  vec3 scapeSkyAt    = SCAPE_SKY_AT;
   vec4 scapeSkyTap   = scapeSkyTexel(scapeSkyAt);
-  float scapeSkySeen = scapeSky(scapeSkyAt, scapeSkyTap);
-  vec3 scapeSkyFace  = inverseTransformDirection(normal, viewMatrix);
+  float scapeSkySeen = scapeSky(scapeSkyAt, scapeSkyTexel(scapeOut));
   vec3 scapeToSun    = normalize(uSkySun - scapeSkyAt);
   vec2 scapeTouch    = mix(vec2(1.0), scapeContact(scapeSkyAt, scapeSkyFace, scapeToSun), min(uSkyStrength, 1.0));
 
@@ -102,7 +118,7 @@ export const INTERREFLECTION_FRAGMENT = /* glsl */`
 
   float scapeSunSeen = scapeSunLit(scapeSkyAt, scapeSkyFace) * scapeTouch.y;
   float scapeHidden  = 1.0 - scapeSkySeen;
-  vec3 scapeKin      = mix(vec3(${f(CARD_GREY)}), material.diffuseContribution, ${f(NEIGHBOUR_KIN)});
+  vec3 scapeKin      = mix(scapePlace(scapeSkyAt, 1.0).rgb, material.diffuseContribution, ${f(NEIGHBOUR_KIN)});
   vec3 scapeEchoes   = scapeSkySeen / (1.0 - scapeKin * scapeHidden);
 
   #if NUM_DIR_LIGHTS > 0

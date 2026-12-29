@@ -19,7 +19,7 @@ describe('the sky light', () => {
 
     // Everything outside the one function is three's own.
     const head = before.slice(0, before.indexOf('vec3 getHemisphereLightIrradiance'))
-    expect(once.startsWith(`float scapeKeyPass = 1.0;\n${POLARISER_GLSL}${head}`)).toBe(true)
+    expect(once.startsWith(`float scapeKeyPass = 1.0;\nvec3 scapeFloor = vec3(1.0);\n${POLARISER_GLSL}${head}`)).toBe(true)
   })
 
   it('lets what passes the deck through to the key, and dims nothing of the sky', () => {

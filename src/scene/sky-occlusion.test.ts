@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { CASTER_STRIDE, crownCaster } from './props/casters.ts'
-import { SKY_REACHES, SKY_SLOPES, SKY_WEIGHTS, bakeSky, boxMean, collectSolids, createSkyOcclusion, rasterise, settle, skyGrid, standCrowns } from './sky-occlusion.ts'
+import { boxMean, collectSolids, rasterise, settle, skyGrid, standCrowns } from './height-raster.ts'
+import { SKY_REACHES, SKY_SLOPES, SKY_WEIGHTS, bakeSky } from './sky-bake.ts'
+import { createSkyOcclusion } from './sky-occlusion.ts'
 
 
 const grid = skyGrid(64, 64)

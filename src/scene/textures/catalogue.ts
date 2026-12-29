@@ -30,7 +30,7 @@ export type TextureId =
   'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' |
   'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' | 'water.coastline' |
   'weather.squall' | 'sky.deck' | 'sky.aurora' | 'sky.gradient' |
-  'ground.sky' | 'ground.contact'
+  'ground.sky' | 'ground.place' | 'ground.contact'
 
 /**
  * Where a texture's pixels come from.
@@ -185,6 +185,14 @@ export const TEXTURES: readonly TextureEntry[] = [
     size:      2048,
     module:    'sky-occlusion.ts',
     consumers: [ 'uSkyMap' ],
+  },
+  {
+    id:        'ground.place',
+    origin:    'baked',
+    purpose:   'the colour of the ground from above and of the walls that stand on it, for the light between them, baked with the sky map',
+    size:      512,
+    module:    'place-light.ts',
+    consumers: [ 'uPlaceMap' ],
   },
   {
     id:        'ground.contact',
