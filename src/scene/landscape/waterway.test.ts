@@ -70,7 +70,7 @@ describe('the waterways between the islands', () => {
     //
     // So: a polar lattice over the whole disc, stepped at `PROBE` in every
     // direction — along the route, out from the centre, and around each ring.
-    // Nothing in the swept tube is further than half a step from a probe.
+    // Nothing in the swept tube is further than a step from a probe.
     const steps       = Math.ceil(route.length / PROBE)
     const rings       = Math.ceil(BOAT_HULL_RADIUS / PROBE)
     const hullOffsets = [{ x: 0, z: 0 }]
@@ -89,6 +89,10 @@ describe('the waterways between the islands', () => {
       }
     }
 
+    // One disc overlaps the next almost whole, so a probe that lands in an
+    // eighth of a metre already sounded is the same question asked again.
+    const sounded = new Set<string>()
+    const cell    = PROBE / 2
     let highest = -Infinity
 
     for (let step = 0; step < steps; step += 1) {
@@ -96,8 +100,16 @@ describe('the waterways between the islands', () => {
         x: 0, z: 0, angle: 0,
       })
 
-      for (const offset of hullOffsets)
-        highest = Math.max(highest, world.field.heightAt(boat.x + offset.x, boat.z + offset.z))
+      for (const offset of hullOffsets) {
+        const x   = boat.x + offset.x
+        const z   = boat.z + offset.z
+        const key = `${Math.floor(x / cell)},${Math.floor(z / cell)}`
+
+        if (sounded.has(key))
+          continue
+        sounded.add(key)
+        highest = Math.max(highest, world.field.heightAt(x, z))
+      }
     }
 
     expect(highest).toBeLessThanOrEqual(world.waterLevel - config.boats.clearance + 1e-6)

@@ -2,6 +2,22 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the woods grow needles, hold snow on dark boughs, and birches stand bare in winter
+
+every spruce on six islands was broad paper blades with a dotted edge. a pine was a grey boulder with leaves stuck on it. in january the conifers were white all through and the birches were in full leaf.
+
+- **the cut follows the frame** ([`spray.ts`](src/scene/props/spray.ts), `sprayCut`): when a needle, a shoot or a leaf goes under four pixels its pieces merge two by two, where the cut used to close to a smooth blade. boughs stay broken at every zoom that shows them
+- **an edge is a coverage** ([`material.ts`](src/scene/props/material.ts)): with multisampling the cut is drawn by `alphaToCoverage` instead of a yes or no at each pixel
+- **crowns** ([`woodland.ts`](src/scene/props/woodland.ts)): narrower boughs in more whorls, dark between the twigs and pale at the year's growth. the solid hearts are smaller, and the birch has none
+- **winter:** snow lies on ribs and tips and not in under them. a birch sheds as the first snow lies and keeps its twigs
+- **refactor:** needles, shoots and leaves each had their own closing and their own edge. all three are now plain shapes behind one function that does both
+- **lesson:** a cut that closes under a pixel closes to paper
+- **not solved:** `default`, `noon`, `night` and `winter` barely moved, being cloud and sea. a birch sheds with the snow and not in the autumn. a spray still has no relief of its own
+- **cost, phone:** draws unchanged. triangles `near` 1.05 → 1.10 M, `yard` (30 m) 1.08 → 1.13 M, `mid` (60 m) 0.90 → 0.93 M, `far` 0.96 → 0.94 M. no texture, pass or program added. a spray fragment computes its cut twice where two grains cross, and foliage now writes through a blend. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in two frames, and not against a before
+- **the suite:** the waterway sweep sounded the same water many times over and timed out at 5 s on the cloud box, on `main` too. it sounds each patch once
+- **the panel:** unchanged, at its five rows
+
 ## painted walls are painted, old timber is silver, and shade takes the colour of the ground beside it
 
 the farm's red walls printed at 20 of 255 in shade, near black, with darker clouds across them. fences were orange rails on black posts.

@@ -5,7 +5,7 @@ import { COURSE_FRAGMENT } from './courses.ts'
 import { BREAKUP_FRAGMENT } from './breakup.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
 import { MOTTLE_PARS_FRAGMENT, mottleFragment } from './mottle.ts'
-import { Color, DoubleSide, Vector2 } from 'three'
+import { Color, CustomBlending, DoubleSide, OneFactor, Vector2, ZeroFactor } from 'three'
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { kitMaterial, markShared } from 'threejs-scene/modules/assets'
 import { NOTHING_SKIPPED } from '../audit.ts'
@@ -558,7 +558,7 @@ const GROUND_LIE = 'smoothstep(0.22, 0.72, vScapeFace.x)'
  * view-space normal, which carries the crown's round (`spray.ts`), so foliage
  * still declares no face varying.
  */
-const FOLIAGE_LIE = '(0.12 + 0.72 * smoothstep(0.2, 0.9, dot(normal, viewMatrix[1].xyz)))'
+const FOLIAGE_LIE = 'scapePerch * smoothstep(0.1, 0.7, dot(normal, viewMatrix[1].xyz))'
 
 /** The upright grain the one soil knob implies. */
 /**
@@ -609,6 +609,9 @@ export function createScapeMaterials (
   // The same arrangement for the same reason: the landscape bakes it once the
   // dressing stands, and both materials read the one map.
   occlusion: SkyOcclusion = createSkyOcclusion(),
+
+  /** Coverage samples a pixel in what the scape is drawn to (`quality.msaaSamples`). */
+  samples = 0,
 ): ScapeMaterials {
   // The lite path has one fetch to spend and no relief to march through, so a
   // tier below the full tap budget is a tier with flat soil whatever its relief
@@ -826,6 +829,12 @@ export function createScapeMaterials (
   // A spray is one open sheet, lit from above: its back face is what a shadow
   // map would draw by default, and it has to stop the sun from either side.
   foliage.shadowSide = DoubleSide
+
+  // Its cut is a coverage, not a yes or no (`spray.ts`), so a needle's edge is
+  // as fine as the samples are. The blend is a plain write that leaves the
+  // canvas's own alpha at one, or the page would show through every crown.
+  if (samples > 0)
+    foliage.setValues({ alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor })
 
   // `?skip=detail` keeps the cloud shadow — one texture fetch — and drops the
   // ground grain, which is six. The two halves of the injection cost very

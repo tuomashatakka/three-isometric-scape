@@ -24,13 +24,13 @@ export const NORDIC_PALETTE = {
   spruce:      '#3d5230',
   spruceDeep:  '#2d4129',
   spruceLight: '#4f6636',
-  pine:        '#5a6639',
+  pine:        '#66743f',
   pineBark:    '#93633f',
   birchLeaf:   '#6c7f3e',
 
   /** The shade inside a crown: what shows between the sprays. */
-  spruceCore: '#141f17',
-  leafCore:   '#232b18',
+  spruceCore: '#1c281c',
+  leafCore:   '#2a3319',
 
   /** Juniper needle — the cool, dusty blue-green that sets it apart from the spruce. */
   juniper: '#4a5f52',
