@@ -42,8 +42,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *light*
 
-- the falu walls and the shingle roofs print near black under overcast: the light on them, not their colour, is the lever
-- a wall's bounce is the island's average floor and half the grey card: weight it by what lies within a few metres, and let the sea be dark
+- the ground in front of a shaded wall lies in the building's own shadow, and the light coming up off it (`scapeFloor`) is a sunlit yard's: it wants the sun walk's answer there
+- the place map has no corn, grass or snow drift in it: they are sown after the bake, or lie live
+- tarred timber and pine trunks still print near black under overcast
 - the meter reads the deck's *mean* shade: a cpu read of the field at the focus would open the iris as a shadow crosses the yard. a cloudless noon yard still prints darker than one under broken cloud
 - past 90 m of view the phone's sun walk is six taps, up to three metres apart: a lone tree's shadow is soft and broken, where a wood's is whole
 - a crown's shadow on the desktop is the shadow map's, with no flecks; the turf casts none
@@ -74,6 +75,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *ground and what grows*
 
+- a spruce on the phone at 16 m is broad paper leaves with a dotted edge, not needles
+- smoke from a low chimney hangs before a wall as one soft card
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
 - the bank's rills are a mid zoom's: at 140 m the bank is still blotched, by the massif rather than the breakup
 - small stones still dot a yard at 140 m, antialiased: they print too dark, and why is not known
@@ -87,6 +90,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 **lessons that keep being relearned**
 
+- a material that prints dark is an albedo or a light, and one shot with `look.ao=0` says which. this file had the red walls down as a light problem for months; the wood grain was multiplying the paint by 0.3
+- a tint on an albedo has a mean of one and a span a photograph would show. write the span in stops before choosing it
 - a thing seen from a slant needs a height the *eye's* ray reads. relief in the shading alone is a drawing on a sheet
 - a march that can see detail finer than its step draws the steps. filter the field to the stride, then add the detail back where the ray landed
 - look at a crop at 4×, on **both** tiers, before and after: defects have passed for film grain, fog and style for months

@@ -11,7 +11,7 @@ import { kitMaterial, markShared } from 'threejs-scene/modules/assets'
 import { NOTHING_SKIPPED } from '../audit.ts'
 import type { ScapeSkips } from '../audit.ts'
 import { AIR_SHADE_DEFINE, CLOUD_SHADOW_GLSL, createCloudShadow } from '../cloud-shadow.ts'
-import { INTERREFLECTION_FRAGMENT } from '../interreflection.ts'
+import { FLOOR_FRAGMENT, INTERREFLECTION_FRAGMENT } from '../interreflection.ts'
 import { createSkyOcclusion } from '../sky-occlusion.ts'
 import type { SkyOcclusion } from '../sky-occlusion.ts'
 import type { CloudShadow } from '../cloud-shadow.ts'
@@ -126,7 +126,7 @@ ${CLOUD_SHADOW_GLSL}
  * line does — off `vViewPosition` and the rigid view matrix — so the ground's
  * position costs no third varying component.
  */
-const SKY_FRAGMENT = INTERREFLECTION_FRAGMENT.replace(
+const SKY_FLOOR_FRAGMENT = FLOOR_FRAGMENT.replace(
   'SCAPE_SKY_AT',
   'vec3(vScapeGround.x, cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz), vScapeGround.y)',
 )
@@ -799,7 +799,8 @@ export function createScapeMaterials (
             up ? SWASH_PARS_FRAGMENT : '',
           ].join('\n'))
           .replace('#include <color_fragment>', extra.wind ? CLOUD_FRAGMENT + SPRAY_FRAGMENT : CLOUD_FRAGMENT)
-          .replace('#include <aomap_fragment>', SKY_FRAGMENT)
+          .replace('#include <lights_physical_fragment>', SKY_FLOOR_FRAGMENT)
+          .replace('#include <aomap_fragment>', INTERREFLECTION_FRAGMENT)
 
         if (extra.detail || extra.lie)
           program.fragmentShader = program.fragmentShader

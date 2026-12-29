@@ -46,8 +46,20 @@ export const PROP_RELIEF = 2.6
  */
 export const PIT_TILE = 0.25
 
-/** The bark's stretch: along the run and up the face, per soil tile. A board's figure runs along it. */
-export const BARK_STRETCH = [ 0.7, 0.16 ] as const
+/**
+ * The bark's stretch: along the run and up the face, per soil tile. A board's
+ * figure runs along it. The map tiled every ten metres by forty-seven once, so
+ * its broadest octave lay over a gable as two or three black clouds.
+ */
+export const BARK_STRETCH = [ 2.6, 0.36 ] as const
+
+/**
+ * How far the grain takes an albedo either way at full strength, about a mean
+ * of one. It was 1.5 with a one-sided dulling under it: 0.3 to 1.6 times the
+ * paint, 2.4 stops, where a weathered board spans well under one. No light on
+ * a wall could undo it.
+ */
+export const BARK_TINT = 0.7
 
 /** The power the plane weights are raised to: the blend band between two planes is narrow, not a cross-fade. */
 export const PLANE_SHARPNESS = 4
@@ -116,11 +128,7 @@ export function uprightFragment (relief: boolean): string {
     float scapeBark = clamp((scapeBarkRaw - 0.5) * 2.4 + 0.5, 0.0, 1.0);
   `
   const tint = /* glsl */`
-    diffuseColor.rgb *= 1.0 + scapeSteep * (scapeBark - 0.5) * 1.5;
-
-    // Weathering runs downward. The underside of a course of boards and the foot
-    // of a wall stay damp longest, so the darker half of the grain also dulls.
-    diffuseColor.rgb *= 1.0 - scapeSteep * 0.22 * pow(1.0 - scapeBark, 3.0);
+    diffuseColor.rgb *= 1.0 + scapeSteep * (scapeBark - 0.5) * ${f(BARK_TINT)};
     roughnessFactor   = clamp(roughnessFactor + scapeSteep * (0.5 - scapeBark) * 0.4, 0.05, 1.0);
   `
 

@@ -6,6 +6,7 @@ import {
   RGBAFormat,
   SRGBColorSpace,
   Vector3,
+  Vector4,
 } from 'three'
 import type {
   DirectionalLight,
@@ -23,6 +24,7 @@ import { airBeamShare, airGlow, airLift } from './phase.ts'
 import { airHaze, burnOff, dampAir, groundFogAmount, hazeExtinction, showerExtinction, installAerialPerspective, packFogFar, packFogNear, seaSmokeShare } from './aerial.ts'
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
+import type { FloorState } from './place-light.ts'
 import { groundAlbedo, groundBounce } from './ground-bounce.ts'
 import { luminance } from './white-balance.ts'
 import { airPolarised, planeLevel } from './polariser.ts'
@@ -44,6 +46,9 @@ export interface Atmosphere {
 
   /** Sun position in world space, refreshed every frame. Read it, never write it. */
   sunPosition: Vector3
+
+  /** The ground the rig is lit with, refreshed every frame (`place-light.ts`). Read only. */
+  floor: FloorState
 
   /** Live sky state — what time of day it is, resolved into colours. Read only. */
   daylight: DaylightState
@@ -271,7 +276,7 @@ export function createAtmosphereLayer ({
   const turf        = new Color(authored.palette.meadow)
   const snow        = new Color(authored.palette.snow)
   const floor       = new Color()
-  const ground      = new Color()
+  const lit         = { mean: new Color(), snow: new Vector4() }
   const tallest     = Math.max(
     ...authored.archipelago.landmasses.map(
       landmass => landmassTerrain(authored, landmass).height,
@@ -503,12 +508,13 @@ export function createAtmosphereLayer ({
       keyHeight:    direction.y,
       shade,
     }))
+    lit.snow.set(snow.r, snow.g, snow.b, Math.min(1, lying))
     rig.hemi.intensity = sky.hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil)
     // The meter reads the light, then the ground it is pointed at (`groundKey`).
     metered = meteredExposure(
       incidentLight(rig.sun.color, rig.sun.intensity, direction.y, rig.hemi.color, rig.hemi.intensity, shade),
       sky.day,
-      groundKey(luminance(groundAlbedo(ground, turf, snow, lying)), landShare(viewSize)),
+      groundKey(luminance(groundAlbedo(lit.mean, turf, snow, lying)), landShare(viewSize)),
       lying,
     )
 
@@ -581,7 +587,7 @@ export function createAtmosphereLayer ({
     },
   })
 
-  return { module, sunPosition, daylight: sky }
+  return { module, sunPosition, floor: lit, daylight: sky }
 }
 
 // perf: one sky texture upload while the view changes, one aerial-haze update

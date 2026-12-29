@@ -105,7 +105,7 @@ export function buildHayRack (rng: SeededRng, palette: NordicPalette): BufferGeo
     parts.push(part(cyl(0.07, 0.1, height, 6), {
       at:     [ x, height / 2, 0 ],
       rotate: [ 0, 0, deg(rng.range(-3, 3)) ],
-      color:  palette.tarWood,
+      color:  palette.driftwoodDark,
       jitter: 0.12,
       rng,
     }))
@@ -138,7 +138,7 @@ export function buildLogPile (rng: SeededRng, palette: NordicPalette): BufferGeo
 
   for (const sx of [ -1, 1 ])
     parts.push(part(box(0.12, 1.5, 0.12), {
-      at: [ sx * 1.5, 0.75, 0 ], color: palette.tarWood, jitter: 0.09, rng,
+      at: [ sx * 1.5, 0.75, 0 ], color: palette.driftwoodDark, jitter: 0.09, rng,
     }))
 
   for (let row = 0; row < 4; row += 1) {
@@ -171,7 +171,7 @@ export function buildGate (rng: SeededRng, palette: NordicPalette): BufferGeomet
 
   for (const x of [ -span / 2, span / 2 ])
     parts.push(part(box(0.16, 1.6, 0.16), {
-      at: [ x, 0.8, 0 ], color: palette.tarWood, jitter: 0.1, rng,
+      at: [ x, 0.8, 0 ], color: palette.driftwoodDark, jitter: 0.1, rng,
     }))
   for (const y of [ 0.5, 0.9, 1.3 ])
     parts.push(part(box(span, 0.09, 0.09), {

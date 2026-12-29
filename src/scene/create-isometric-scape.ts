@@ -461,8 +461,9 @@ export function createIsometricScape (
     weather:    landscape.weather,
   })
 
-  // The sky map's shadow walks toward whatever the key light is tonight.
-  landscape.occlusion.follow(atmosphere.sunPosition)
+  // The sky map's shadow walks toward whatever the key light is tonight, and
+  // the place map's colours are shares of the ground the rig is lit with.
+  landscape.occlusion.follow(atmosphere.sunPosition, atmosphere.floor)
 
   const skies = hangSkies({
     camera,

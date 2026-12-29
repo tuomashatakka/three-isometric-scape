@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## painted walls are painted, old timber is silver, and shade takes the colour of the ground beside it
+
+the farm's red walls printed at 20 of 255 in shade, near black, with darker clouds across them. fences were orange rails on black posts.
+
+- **paint and boards** ([`upright.ts`](src/scene/props/upright.ts)): the wood grain multiplied every upright face by 0.3 to 1.6 in patches ten metres wide. it is now an even grain at the size of a board, about a mean of one. it reaches every wall, gable, stone flank and bank
+- **timber** ([`fence.ts`](src/scene/props/fence.ts), [`structures.ts`](src/scene/props/structures.ts)): fences, hay racks, gates and log-pile stakes are weathered silver, with a brown rail here and there
+- **a wall sees what is in front of it** ([`interreflection.ts`](src/scene/interreflection.ts)): the sky's occlusion is read ahead of an upright face, so a building no longer shades its own walls
+- **the ground's own colour** ([`place-light.ts`](src/scene/place-light.ts), new): the light coming up off the ground is the colour of the ground there, where it was one olive for the archipelago. a quiet term: alone it moves 14% of the yard frame's pixels, by one level on average
+- **refactor:** `sky-occlusion.ts` was 681 lines and is three modules: the raster, the bake and the shader
+- **lesson:** the backlog blamed the light for the black walls. one shot with the occlusion at zero said it was the paint
+- **not solved:** the ground before a shaded wall is still lit as if it were in the sun, tarred timber is still very dark, and `default`, `noon` and `night` barely moved, being cloud and sea
+- **cost, phone:** draws and triangles unchanged on `near` and `dry`. one texture more, 507 × 1014, and three more reads a solid fragment. no pass or program. the bake adds about 70 ms for 440 000 triangles on the build box. frame time was not measured
+- **cost, desktop:** the same terms
+- **the panel:** unchanged, at its five rows
+
 ## every edge is resolved, the woods cast shade at every zoom, and the banks run downhill
 
 on the phone an island was black pepper: rails, trunks and stones narrower than a pixel, at one sample each. its woods threw no shadow past 90 m of view, and its banks were smeared watercolour.
