@@ -75,12 +75,12 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 
 *ground and what grows*
 
-- a spruce on the phone at 16 m is broad paper leaves with a dotted edge, not needles
+- a pine's shoots and a crown past 60 m still take no relief from the sun: a spray has a tone between its needles, and no normal
 - smoke from a low chimney hangs before a wall as one soft card
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
 - the bank's rills are a mid zoom's: at 140 m the bank is still blotched, by the massif rather than the breakup
 - small stones still dot a yard at 140 m, antialiased: they print too dark, and why is not known
-- broadleaf trees hold their leaves all winter; a snowed spruce is white all through where a real one is dark under each bough
+- a birch sheds with the first snow, not in the autumn: leaf fall wants the year's own date.
 - snow has no lip on an eave and no bank at a wall's foot, nobody has trodden or cleared a path through it, and dark field stones pepper it
 - hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
 - the far coast's gullies are round, not dendritic, and `paintRing` still decides where its snow lies
@@ -105,6 +105,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a phase that depends on one field draws that field's contours. the surf keyed on depth alone drew rings round every rock; add the thing that is travelling
 - check which way a wave runs: `sin(k x + w t)` goes backwards, and no still can show it
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
+- a cut that closes under a pixel closes to paper. merge the pieces two by two as the frame widens, and let the samples carry the edge
 - count the samples before the shading: half of what read as black, noisy props on the phone was one sample a pixel, and no material could have fixed it
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake

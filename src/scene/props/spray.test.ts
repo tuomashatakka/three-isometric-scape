@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { Vector3 } from 'three'
+import { OneFactor, Vector3, ZeroFactor } from 'three'
 import type { BufferGeometry } from 'three'
 import { createSeededRng } from 'threejs-scene'
+import { NOTHING_SKIPPED } from '../audit.ts'
+import { SCAPE_CONFIG } from '../config.ts'
 import { PROPS, buildFarProp, buildProp, resolvePalette } from './index.ts'
 import type { PropName } from './index.ts'
-import { SEED_STEP, SPRAY_BASE, SPRAY_TRIANGLES, sprays } from './spray.ts'
+import { createScapeMaterials } from './material.ts'
+import { PACK_COVER } from './snowpack.ts'
+import { SEED_STEP, SHED, SPRAY_BASE, SPRAY_TRIANGLES, sprays } from './spray.ts'
+import { buildBirch } from './woodland.ts'
 
 
 const palette = resolvePalette()
@@ -65,6 +70,19 @@ describe('the spray', () => {
   })
 })
 
+describe('the cut', () => {
+  test.each([[ 0, false ], [ 4, true ]] as const)('with %d samples a pixel, coverage is %p, and the canvas keeps its alpha', (samples, covered) => {
+    const materials = createScapeMaterials(() => SCAPE_CONFIG, NOTHING_SKIPPED, 1, undefined, 0, undefined, undefined, samples)
+
+    expect(materials.foliage.alphaToCoverage).toBe(covered)
+    expect(materials.foliage.transparent).toBe(false)
+    if (covered)
+      expect([ materials.foliage.blendSrcAlpha, materials.foliage.blendDstAlpha ]).toEqual([ ZeroFactor, OneFactor ])
+    expect(materials.ground.alphaToCoverage).toBe(false)
+    materials.dispose()
+  })
+})
+
 describe('a crown', () => {
   test.each([ ...CROWNED ])('%s is mostly spray, and its far form is the same plant for less', name => {
     const near = buildProp(name, createSeededRng(11), palette)
@@ -79,6 +97,19 @@ describe('a crown', () => {
     expect(far!.boundingSphere!.radius / near.boundingSphere!.radius).toBeWithin(0.8, 1.25)
     near.dispose()
     far!.dispose()
+  })
+
+  // Leaf is shed and bark is not (`SPRAY_FRAGMENT`); a solid heart would stand there green in the snow.
+  test.each([ 'near', 'far' ] as const)('a birch in its %s form is leaf and wood, and nothing that cannot shed', form => {
+    const birch = buildBirch(createSeededRng(11), palette, form)
+    const at    = birch.getAttribute('position')
+    const uv    = birch.getAttribute('uv')
+
+    for (let index = 0; index < uv.count; index += 1)
+      if (uv.getY(index) >= 0 && uv.getY(index) <= 1.5)
+        expect(Math.hypot(at.getX(index), at.getZ(index))).toBeLessThan(0.9)
+    expect(SHED[1]).toBeLessThan(PACK_COVER[1])
+    birch.dispose()
   })
 
   test('a family with one form has no far one', () => {

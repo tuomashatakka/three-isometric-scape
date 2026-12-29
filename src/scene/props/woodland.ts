@@ -28,7 +28,7 @@ const UP  = new Vector3(0, 1, 0)
 export type Form = 'near' | 'far'
 
 /** The share of a mass's sprays the far form keeps, and how much wider each is to cover the same ground. */
-const FAR_SHARE = 0.24
+const FAR_SHARE = 0.18
 const FAR_WIDEN = 2
 
 type Colors = readonly [inner: ColorRepresentation, outer: ColorRepresentation]
@@ -50,7 +50,7 @@ interface Whorled {
 /** Boughs in whorls up an axis, long and hanging at the foot, short and lifted at the top. */
 function whorled (rng: SeededRng, spec: Whorled, form: Form): BufferGeometry[] {
   const far           = form === 'far'
-  const whorls        = far ? Math.ceil(spec.whorls * 0.4) : spec.whorls
+  const whorls        = far ? Math.ceil(spec.whorls * 0.33) : spec.whorls
   const boughs        = far ? Math.ceil(spec.boughs / 2) : spec.boughs
   const span          = spec.height - spec.foot
   const list: Spray[] = []
@@ -71,7 +71,7 @@ function whorled (rng: SeededRng, spec: Whorled, form: Form): BufferGeometry[] {
         grow:   new Vector3(Math.cos(angle), lift, Math.sin(angle)),
         face:   UP,
         length: run,
-        width:  Math.min(run * 0.9, TAU * run / count * 0.85) * (far ? 1.6 : 1),
+        width:  Math.min(run * 0.66, TAU * run / count * 0.85) * (far ? 1.6 : 1),
         droop:  rng.range(0.1, 0.34) * (1 - rise),
         color:  spec.colors[rng.next() < 0.4 ? 0 : 1],
         depth:  0.3,
@@ -96,7 +96,7 @@ function whorled (rng: SeededRng, spec: Whorled, form: Form): BufferGeometry[] {
   }
 
   return [
-    part(cone(spec.reach * (far ? 0.3 : 0.17), span * 0.94, far ? 5 : 7), {
+    part(cone(spec.reach * (far ? 0.26 : 0.11), span * 0.94, far ? 5 : 7), {
       at: [ 0, spec.foot + span * 0.47, 0 ], color: spec.core, jitter: 0.1, rng,
     }),
     sprays(rng, 'needle', list, at => new Vector3(at.x, spec.reach * 0.45, at.z)),
@@ -127,7 +127,9 @@ interface Massed {
   /** How far they stand off it. */
   flare:  number
   colors: Colors
-  core:   ColorRepresentation
+
+  /** The shade in its middle. Absent on what sheds. */
+  core?: ColorRepresentation
 }
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
@@ -171,12 +173,12 @@ function massed (rng: SeededRng, spec: Massed, form: Form): BufferGeometry[] {
       })
     }
 
-    parts.push(
-      part(far ? new OctahedronGeometry(mass.radius * 0.8) : hedron(mass.radius * 0.74, 0), {
+    // A broadleaf crown has no solid heart: it would stand there green all winter.
+    if (spec.core)
+      parts.push(part(far ? new OctahedronGeometry(mass.radius * 0.68) : hedron(mass.radius * 0.56, 0), {
         at: [ ...mass.at ], scale: [ 1, mass.squash, 1 ], color: spec.core, jitter: 0.1, rng,
-      }),
-      sprays(rng, spec.kind, list, at => at.clone().sub(centre)),
-    )
+      }))
+    parts.push(sprays(rng, spec.kind, list, at => at.clone().sub(centre)))
   }
 
   return parts
@@ -199,8 +201,8 @@ export function buildSpruce (rng: SeededRng, palette: NordicPalette, form: Form 
       height: 4.6,
       foot:   0.55,
       reach:  1.02,
-      whorls: 14,
-      boughs: 8,
+      whorls: 15,
+      boughs: 9,
       colors: [ palette.spruce, palette.spruceLight ],
       core:   palette.spruceCore,
     }, form),
@@ -245,12 +247,12 @@ export function buildPine (rng: SeededRng, palette: NordicPalette, form: Form = 
         })),
         { at: [ 0, height * 0.9, 0 ], radius: 0.82, squash: 0.62 },
       ],
-      density: 8,
+      density: 10,
       spray:   0.54,
       climb:   0.7,
       flare:   0.55,
       colors:  [ palette.pine, palette.spruce ],
-      core:    palette.spruceCore,
+      core:    palette.leafCore,
     }, form),
   ], { grime: 1.8, grimeFloor: 0.5 }), [
     ...crownCaster({ foot: height * 0.55, top: height * 1.03, radius: 1.3, round: true, leaf: 0.6 }),
@@ -276,6 +278,15 @@ export function buildBirch (rng: SeededRng, palette: NordicPalette, form: Form =
     }),
     ...form === 'far'
       ? []
+      : [ 0.4, 2.3, 4.1, 5.4 ].map((angle, index) => part(cyl(0.012, 0.028, 1.1, 3), {
+        at:     [ Math.cos(angle) * 0.34, height * (0.56 + index * 0.06), Math.sin(angle) * 0.34 ],
+        rotate: [ 0, -angle, deg(-38) ],
+        color:  palette.birchScar,
+        jitter: 0.1,
+        rng,
+      })),
+    ...form === 'far'
+      ? []
       : [ 0.14, 0.26, 0.36, 0.45 ].map(y => part(box(0.17, 0.05, 0.12), {
         at: [ 0, height * y, 0 ], rotate: [ 0, deg(rng.range(0, 180)), 0 ], color: palette.birchScar, jitter: 0.1, rng,
       })),
@@ -286,12 +297,11 @@ export function buildBirch (rng: SeededRng, palette: NordicPalette, form: Form =
         { at: [ 0.42, height * 0.62, 0.2 ], radius: 0.66, squash: 0.9 },
         { at: [ -0.38, height * 0.64, -0.24 ], radius: 0.62, squash: 0.95 },
       ],
-      density: 6.5,
+      density: 9,
       spray:   0.58,
       climb:   -0.8,
       flare:   0.35,
       colors:  [ palette.birchLeaf, palette.grass ],
-      core:    palette.leafCore,
     }, form),
   ], { grime: 1.5, grimeFloor: 0.55 }), [
     ...crownCaster({ foot: height * 0.45, top: height * 1.02, radius: 1.1, round: true, leaf: 0.55 }),
@@ -333,7 +343,7 @@ export function buildJuniper (rng: SeededRng, palette: NordicPalette, form: Form
         { at: [ 0.08, 0.2, -0.32 ], radius: 0.25, squash: 0.75 },
         { at: [ -0.12, 0.2, 0.34 ], radius: 0.25, squash: 0.75 },
       ],
-      density: 22,
+      density: 18,
       spray:   0.36,
       climb:   0.6,
       flare:   0.7,
@@ -362,5 +372,5 @@ export function buildHeather (rng: SeededRng, palette: NordicPalette, form: Form
   }, form), { grime: 0.25, grimeFloor: 0.6 })
 }
 
-// perf: `near` is 350–600 triangles a tree and `far` 130–240. Built
+// perf: run `bun run assets` for the counts; `far` is about a quarter of `near`. Built
 // once a family; the scatter draws `far` under `lod.coarse` pixels.
