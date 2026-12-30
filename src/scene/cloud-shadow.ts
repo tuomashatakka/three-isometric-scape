@@ -11,7 +11,7 @@ import type { WindState } from './wind.ts'
 import { hypot } from './hypot.ts'
 import { frontVeil } from './exposure.ts'
 import { airBeamShare } from './phase.ts'
-import { CLOUD_BODY_GLSL, CLOUD_EXTINCTION, columnDepth, multiScatter } from './cloud-volume.ts'
+import { CLOUD_BODY_GLSL, CLOUD_EXTINCTION, columnDepth, diffusePass } from './cloud-volume.ts'
 
 
 // The deck's cover is the sky light's as much as the shadow's: it lives in
@@ -149,15 +149,39 @@ export function coverFade (cover: number): number {
  * It was a fixed 70 % of the albedo wherever the cut field was whole, so a
  * three-hundred-metre core and a ten-metre wisp threw the same shade. The
  * shadow is the beam the column takes, Beer–Lambert through the path the sun
- * takes across it (the column's depth over the sun's sine), with the multiple
- * scattering a droplet cloud does (`multiScatter`): a thin fringe passes half
- * the sun, a core passes a few percent, and a low sun's slant thickens all of it.
+ * takes across it (the column's depth over the sun's sine).
+ *
+ * What comes out underneath is not the beam that is left, it is what the
+ * droplets scattered on down ({@link diffusePass}): a day under a whole deck is
+ * dim and not dark. So a fringe passes most of the sun and the thickest core a
+ * quarter, and a shadow has a middle where it had one flat value.
  */
 export function columnShade (over: number, sunSine: number): number {
-  const tau = columnDepth(over) / Math.max(sunSine, SLANT_FLOOR)
+  const tau = COLUMN_REAL * columnDepth(over) / Math.max(sunSine, SLANT_FLOOR)
 
-  return 1 - multiScatter(tau)
+  return 1 - diffusePass(tau)
 }
+
+/**
+ * How much deeper a real cumulus is than the one drawn: a cell four hundred
+ * metres wide stands about as tall, and the deck's crown stops at 150 so it
+ * does not hide the island behind it. The eye takes the short one; the light
+ * coming down through it takes the whole.
+ */
+export const COLUMN_REAL = 2.5
+
+/**
+ * Metres of penumbra at a cloud shadow's edge, on the ground.
+ *
+ * The sun is half a degree wide, so an edge a kilometre and a half up lands
+ * some fourteen metres soft. The deck here is drawn at a tenth of that height
+ * (`atmosphere.cloudHeight`) and its shadow carried every turret of the crown,
+ * as crisp as a stencil; the blur is the real base's.
+ */
+export const PENUMBRA = 14
+
+/** How far under the cut the shadow starts: a cloud thins past the outline the eye gives it, and the penumbra lies half outside. */
+export const SHADE_SOFT = 0.06
 
 /** The flattest sun the column's slant is taken at: a grazing sun still crosses a finite path. */
 const SLANT_FLOOR = 0.2
@@ -372,56 +396,6 @@ export function deckMeanShade (cover: number): number {
 }
 
 /**
- * The cloud base the sea's mirror reads, in metres over the water
- * (`scapeCloudMirror`, one lookup for any surface that mirrors the deck).
- *
- * Higher than the shadow's \`atmosphere.cloudHeight\` (34 m, the diorama's
- * deck), because what decides how a reflection reads is how far one ripple's
- * tilt drags it: a degree of tilt moves the image \`2 * deck / rise²\` metres
- * along the ray, about three metres at this height and a 40° camera — the
- * wind's streaks at the ripple's own scale. Much higher and the image is noise;
- * much lower and it is a stamp of the shadow beside it.
- */
-export const MIRROR_DECK = 90
-
-/** The lowest the reflected ray is allowed to climb: a grazing ray hits the deck at the horizon, not at infinity. */
-export const MIRROR_RISE_FLOOR = 0.06
-
-/**
- * A cloud base's brightness against the horizon's, and the share of the key
- * light its flanks catch. The sea sees the clouds from below, and a cloud that
- * shades the ground is dark underneath: at 0.92 every bay lay under white.
- */
-export const MIRROR_CLOUD_BASE = 0.5
-export const MIRROR_CLOUD_LIT  = 0.14
-
-/** The share of a broken sky a rough sea finds cloud in, where its slopes average over many. */
-export const MIRROR_MEAN_COVER = 0.5
-
-/**
- * Where a ray leaving a surface at \`rise\` (the sine of its elevation) meets the
- * mirror's deck, as a horizontal distance — the same arithmetic as the glsl.
- */
-export function mirrorReach (rise: number): number {
-  return MIRROR_DECK / Math.max(rise, MIRROR_RISE_FLOOR)
-}
-
-/** The most a glossy read smears the cloud's image along the ray, in metres: past it the deck is its own mean. */
-export const MIRROR_SMEAR_MAX = 140
-
-/**
- * How far a rough sea smears a cloud's image, in metres along the reflected
- * ray. A facet tilted by a slope \`s\` drags the image \`2 * s * reach / rise\`;
- * the pixel averages the slopes it cannot resolve, whose spread is the root of
- * their variance — the glsl's twin.
- */
-export function mirrorSmear (variance: number, rise: number): number {
-  const r = Math.max(rise, MIRROR_RISE_FLOOR)
-
-  return Math.min(MIRROR_SMEAR_MAX, 2 * Math.sqrt(Math.max(variance, 0)) * MIRROR_DECK / (r * r))
-}
-
-/**
  * The lookup, declared once and compiled into four programs.
  *
  * A function rather than a statement because the two callers hold the world
@@ -512,35 +486,18 @@ ${CLOUD_BODY_GLSL}
     return smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x);
   }
 
-  // The light left under the column over \`ground\`: the cut field's soft
-  // edge times the beam the column takes (Beer–Lambert, scattered; the depth
-  // over the sun's sine is in \`uCloudDepth\`), the key's alone.
+  // The light left under the column over \`ground\`: the cut field's edge,
+  // as soft as the sun is wide, times what the column takes (the depth over the
+  // sun's sine is in \`uCloudDepth\`), the key's alone. The billows are read
+  // over the penumbra, so a turret has gone from the edge by the time it lands.
   float scapeCloudShade (vec2 ground) {
-    float heap  = scapeCloudHeap(ground).x;
-    float field = smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
-    float taken = 1.0 - scapeCloudPass(uCloudDepth * scapeCloudTall(heap - ${CLOUD_CUT.toFixed(2)}));
+    vec2 across = dFdx(ground);
+    vec2 down   = dFdy(ground);
+    float blur  = max(1.0, ${PENUMBRA.toFixed(1)} / max(max(length(across), length(down)), 1e-4));
+    float heap  = scapeCloudRaw(ground) + scapeBillowLean() * scapeBillow(ground, ground, across * blur, down * blur).x + uCloudLift;
+    float field = smoothstep(${(CLOUD_CUT - SHADE_SOFT).toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
+    float taken = 1.0 - scapeCloudDiffuse(uCloudDepth * scapeCloudTall(heap - ${CLOUD_CUT.toFixed(2)}));
     return 1.0 - uCloudCover * field * taken;
-  }
-
-  // How much cloud the eye sees over \`ground\`: the field at the sky's own
-  // cover, whatever the light. The sea's mirror reads it where its reflected
-  // ray meets the deck (water-gleam.ts).
-  float scapeCloudCover (vec2 ground) {
-    return scapeCloudField(ground) * uCloudCover;
-  }
-
-  // The cloud a mirror at \`ground\` sees along the world-space ray \`ray\`:
-  // the ray followed up to the deck and the cover read where it arrives, so a
-  // cloud's image lies displaced from its shadow the way a mirror displaces it.
-  // A glossy read: the slopes the pixel cannot resolve (\`variance\`) smear the
-  // image along the ray, so the cover is three taps across that smear — the
-  // swell's folds average inside the pixel instead of ruling bands in it.
-  float scapeCloudMirror (vec2 ground, vec3 ray, float variance) {
-    float rise  = max(ray.y, ${MIRROR_RISE_FLOOR.toFixed(2)});
-    vec2 at     = ground + ray.xz * (${MIRROR_DECK.toFixed(1)} / rise) + uCloudThrow;
-    vec2 along  = normalize(ray.xz + vec2(1e-4, 0.0));
-    vec2 smear  = along * min(${MIRROR_SMEAR_MAX.toFixed(1)}, 2.0 * sqrt(variance) * ${MIRROR_DECK.toFixed(1)} / (rise * rise));
-    return (scapeCloudCover(at - smear) + scapeCloudCover(at) + scapeCloudCover(at + smear)) / 3.0;
   }
 `
 
@@ -646,7 +603,7 @@ export function createCloudShadow (
 
       strength.value = shadeAmount(skyShare, sky.day, sky.moon, frontVeil(fall))
       lift.value     = coverLift(skyShare)
-      depth.value    = CLOUD_EXTINCTION / Math.max(sunSine, SLANT_FLOOR)
+      depth.value    = COLUMN_REAL * CLOUD_EXTINCTION / Math.max(sunSine, SLANT_FLOOR)
       cover.value    = coverFade(skyShare)
       throwBy.value.set(throwAt.x, throwAt.z)
 

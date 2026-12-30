@@ -79,6 +79,26 @@ const TEAR_TILE = 61
 const TEAR_REACH = 0.85
 
 /**
+ * What a wave has left when it reaches the bank, as a share of the depth its
+ * biggest sets break in: the ordinary set, and how rare the big one is. Every
+ * second wave used to break at the depth the biggest one does, a hundred metres
+ * out on these shelves, and the shore itself had nothing left to break on it:
+ * white commas adrift round a bare island.
+ */
+export const SURF_SETS = [ 0.2, 0.42, 0.6 ] as const
+
+/**
+ * How far the wash reaches, as metres of water past the shelf's foot: on a coast
+ * with its back to the swell, and at its longest on one that faces it.
+ *
+ * The bank drops to the foot inside two texels of the mask and the shelf then
+ * falls a few centimetres in ten metres, so the first centimetres past the foot
+ * are the apron the last wave runs over. Measured from the waterline, the wash
+ * was a metre wide on the bank and no frame drew it.
+ */
+export const WASH_REACH = [ -0.35, 0.34 ] as const
+
+/**
  * How much narrower a crest that has barely broken is than one in full break: a
  * crest starts to spill at a point and the white runs out both ways from it, so
  * each length is thick in the middle and drawn to a point at its ends.
@@ -154,7 +174,8 @@ export const WATER_SURF_GLSL = /* glsl */`
   /** How far a crest has come to breaking, for its own height along the coast: x standing up, y broken. */
   vec2 scapeTrip (vec2 ground, float crest, float reach, float depth) {
     float high  = 0.7 * floorNoise(ground * 0.034 + mod(crest, 64.0) * 7.31) + 0.3 * floorNoise(ground * 0.17 - mod(crest, 64.0) * 3.17);
-    float trips = reach * mix(0.2, 1.3, smoothstep(0.3, 0.75, high));
+    float set   = smoothstep(0.3, 0.9, high);
+    float trips = reach * (${SURF_SETS[0].toFixed(2)} + ${SURF_SETS[1].toFixed(2)} * set + ${SURF_SETS[2].toFixed(2)} * set * set * set * set * set);
     return vec2(smoothstep(trips * 2.2, trips, depth), smoothstep(trips, trips * 0.75, depth));
   }
 
@@ -202,6 +223,12 @@ export const WATER_SURF_GLSL = /* glsl */`
       * (${SURF_FACE.toFixed(2)} * face - ${SURF_BACK.toFixed(2)} * here.x * max(0.0, 1.0 - age * 2.0));
 
     // The wash: what every waterline has, lee or not.
+    // Where the coast meets the swell it runs out over the shelf's first metres,
+    // in lengths of its own, off mean water: the tide moves the bank, not the shelf.
+    float runs  = floorNoise(ground * 0.07 + uSurgePhase * 0.15) * 0.6 + torn * 0.55;
+    float lap   = mix(${WASH_REACH[0].toFixed(2)}, ${WASH_REACH[1].toFixed(2)}, smoothstep(0.1, 0.75, exposure) * smoothstep(0.2, 0.75, runs) * min(uSurf, 1.0));
+    float apron = metres - uTide * ${MAX_DEPTH.toFixed(2)} - ${SHELF_FOOT.toFixed(2)};
+    foam = max(foam, 0.9 * (1.0 - smoothstep(lap - 0.24, lap, apron)) * mix(0.55, 1.0, tear));
     foam = max(foam, 0.5 * smoothstep(0.03, 0.006, depth) * mix(0.5, 1.0, exposure));
 
     // Nothing on the last centimetre, where the plane fades into the sand.

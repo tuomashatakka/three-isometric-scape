@@ -232,7 +232,7 @@ src/
     ├── phase.ts                    how air, haze and cloud scatter by angle: rayleigh, henyey–greenstein, the beam's measured share of the air's light, and the air's lean and lift toward the sun
     ├── clouds.ts                   the deck: the shadow's own field at the cloud's place, seen as a body with crown, flank and base, lit by the scene's unveiled sun and sky, opaque cores, a silver lining
     ├── cloud-volume.ts             a cloud as a body: its height, the eye's ray down to it, the sun's from there, Beer–Lambert and three scattering octaves
-    ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudCut`): the shadow, the deck and the sea's mirror read it
+    ├── cloud-shadow.ts             one cloud field (`scapeCloudRaw` → `scapeCloudHeap`): the shadow, the deck and the sea's mirror read it
     ├── contact.ts                  contact shade: every caster (a ball, a fence span, a house, a tree's crown) gathered and binned round the frame, crowns along their shadow
     ├── height-raster.ts            the world drawn from above on the cpu: solids into height grids, crowns at full height, the box mean
     ├── sky-bake.ts                 how much sky each point sees, off those grids, at five reaches
@@ -407,6 +407,7 @@ src/
     │   ├── shore-mask.ts           the baked bathymetry, which way each coast faces, and where the tide is squeezed
     │   ├── water.ts                the lake: its plane, its uniforms, its per-frame state
     │   ├── water-shader.ts         its two stages, in the order the chunks need each other
+    │   ├── water-mirror.ts         the clouds the sea mirrors: the reflected ray's reach and its smear
     │   ├── water-surf.ts           breaking waves that turn from the swell's run to the contour, and the lace all foam at a bank is torn by
     │   ├── swell.ts              the shape of the sea: its dispersion, the fan the wind turns it by, and what a bank does to it
     │   ├── swash.ts              the band the sea wets: hunt's run-up on the ground's own gradient, and the survey of it
@@ -928,7 +929,8 @@ the barns, sheds, boathouses and the chapel were flat painted cards: one colour 
 the shadow was a fixed 70 % multiply wherever the cut field was whole, weighed by an authored darkness and the cover, so a three-hundred-metre core and a ten-metre wisp threw the same shade, and the cover was an *opacity*: a dry week's sky was a front's cells, each half transparent. now [`cloud-shadow.ts`](src/scene/cloud-shadow.ts) does two things, on every ground, foliage and water program, every tier:
 
 - **cover is how much of the sky is cloud.** `coverLift` moves the heaped field against the cut (`COVER_LIFT` 0.6 per unit of cover past the opening 0.5), so a dry week (`skyCover` 0.2) breaks into scattered cumulus with blue between and a front closes the gaps. the deck, the shadow, the mirror and the sunward march all read the lifted heap (`uCloudLift`), so they stay one sky; the cover's only other job is the deck's fade-in (`coverFade`, `DECK_SOLID`).
-- **the shadow is the beam the column takes.** the column over a point is the cloud's height there (`cloudTall`), Beer–Lambert at the cumulus' extinction through the sun's slant (`uCloudDepth`), with the scattering octaves the march uses (`scapeCloudPass`, one glsl for both): a fringe passes half the sun, a core a few percent. `atmosphere.cloudShadow` is retired; the meter's reference (`METER_REF`) is read under the mean shade (`deckMeanShade`).
+- **the shadow is the beam the column takes.** the column over a point is the cloud's height there (`cloudTall`), Beer–Lambert at the cumulus' extinction through the sun's slant (`uCloudDepth`), and what comes out underneath is the diffuse light a cloud that absorbs nothing lets down (`diffusePass`, the two-stream answer): a fringe passes most of the sun and the thickest core about a fifth. it was the scattering octaves the march uses, which light a *flank*, and read as a shadow they put every core at zero: one flat dark blot. the column is `COLUMN_REAL` 2.5 times the drawn one, since the drawn crown stops at 150 m to keep the islands in sight.
+- **and it has a penumbra.** the sun is half a degree wide, so an edge a kilometre and a half up lands some `PENUMBRA` 14 m soft. the billows are read over that footprint, and the cut starts `SHADE_SOFT` earlier, so the shadow has no turrets. `atmosphere.cloudShadow` is retired; the meter's reference (`METER_REF`) is read under the mean shade (`deckMeanShade`).
 - **a cloud takes the sun and leaves the sky.** the shade was multiplied into the *albedo*, so a cloud dimmed the skylight, the lamps and every wall that never saw the sun, and its strength had to be talked down by the beam's share, the hour, the moon and the front to make up for it. it is one global now, `scapeKeyPass` ([`sky-light.ts`](src/scene/sky-light.ts)): 1 in every lit program, written by the programs that stand under the deck, and read by what the key does (the direct light, the bounce off lit neighbours, the light through a crown, the sky's lean toward the sun, the sea's glint and the net on its floor). a shadow is blue because the sky still lights it. only the haze keeps the beam's share (`shadeAmount`), because the air is lit by both.
 
 `--poses shade` carries `shade-dry`, the archipelago on a dry afternoon: before, no cloud shadow at all; now a field of separate dark cumulus shadows on the sound.
@@ -979,6 +981,8 @@ the deck was a flat sheet with a cloud drawn on it. its height was three numbers
 cost: no draw, program, texture or uniform. a cloud fragment takes 28 texture reads where the sheet took 26, and clear sky 6 where it took 5. `atmosphere.cloudDrag` is now the constant `CLOUD_DRAG`.
 
 **and the surf is drawn to a point** ([`water-surf.ts`](src/scene/landscape/water-surf.ts)): past two hundred metres of view the lace is under a pixel, and a crest it had let go of printed as one even stroke with round ends. `SURF_TAPER` narrows a crest by how little it has broken, a wider tear (`TEAR_TILE`, 61 m) opens it at the zooms the lace cannot, and a roller thinner than a pixel is averaged over it. one more read on a fragment inside the surf.
+
+**and the coast wears it.** every second wave broke at the depth the biggest one does, which on these shelves is a hundred metres out, and the shore had no white at all: loose commas adrift round a bare island. two things changed. most sets break on the inner bank and only the rare big one out on the shelf (`SURF_SETS`). and the wash is measured past the shelf's foot (`WASH_REACH`), not from the waterline: the bank drops to its foot inside two texels of the mask, so a wash on the bank alone was a metre wide and no frame drew it. it runs widest where the coast faces the swell, and a lee keeps a thin line. a whitecap goes through the same lace, where the biggest used to be a white egg.
 
 ## one sky: the cloud stands beside its shadow, and the air under it is out of the sun
 

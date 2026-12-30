@@ -1,10 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { CLOUD_CUT } from './cloud-shadow.ts'
-import { CLOUD_TALL, CROWN_OVER, EYE_STEPS, MARCH_STEPS, cloudOpacity, cloudTall, cloudVolumeGlsl, columnDepth, eyeHit, multiScatter, sunwardDepth } from './cloud-volume.ts'
+import { CLOUD_TALL, CROWN_OVER, EYE_STEPS, MARCH_STEPS, cloudOpacity, cloudTall, cloudVolumeGlsl, columnDepth, diffusePass, eyeHit, multiScatter, sunwardDepth } from './cloud-volume.ts'
 
 
 describe('the cloud volume', () => {
+  test('the light under a cloud is the day, dimmed: never brighter for being thicker, never none', () => {
+    expect(diffusePass(0)).toBe(1)
+    expect(diffusePass(10)).toBeGreaterThan(0.4)
+    expect(diffusePass(20)).toBeLessThan(diffusePass(10))
+    expect(diffusePass(40)).toBeGreaterThan(multiScatter(40))
+  })
+
   test('a clear path toward the sun passes the whole key', () => {
     expect(multiScatter(0)).toBeCloseTo(1, 6)
     expect(sunwardDepth(100, MARCH_STEPS.map(() => 0), 0.5)).toBe(0)

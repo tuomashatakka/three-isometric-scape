@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { MIRROR_DECK, MIRROR_RISE_FLOOR, mirrorReach } from '../cloud-shadow.ts'
+import { MIRROR_DECK, MIRROR_RISE_FLOOR, mirrorReach } from './water-mirror.ts'
 import {
   GLINT_CHOP,
   GLINT_NEAR_SHARE,
