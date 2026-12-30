@@ -747,7 +747,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `howe.ts` | the top a barrow stands on — the one search here scored on a *sightline* rather than on ground, swept as a grid rather than as rings, plus `skylineClearance` / `kerbFall` / `HOWE_FOOTING` / `HOWE_RADIUS` / `HOWE_HEIGHT` |
 | `croft.ts` | the free islet a croft is built on — scored on the row home from the harbour, and never the rock the light is already on |
 | `farshore.ts` | the coast on the other side of the water: the ring survey, the periodic `ringNoise` the three fields are read from, and `patchReach` — the support function that is the whole guarantee the far coast never stands inside the archipelago |
-| `skyline.ts` | that coast as one static mesh — fifteen rings a bearing, carved by relief and bays through `sectionAt` (which the shore lights stand on), collapsed to the seabed where the sounds are |
+| `skyline.ts` | that coast as one static mesh — fifteen rings a bearing, carved by relief and bays through `sectionAt` (which the shore lights stand on), collapsed to the seabed where the sounds are, with the sides of a sound cut into arms by `inletAt` |
 | `shore-lights.ts` | the places on that coast and the windows they have lit — a search over the same ring, scored on shelter, nearness to a sound and whether the crest can carry the village's own roofline, plus `ROOFLINE` / `SCATTER` / `roomFor` |
 | `shoal.ts` | the drowned banks trailing off the islands' downdrift flanks — one per island the sound leaves room for, folded into the composite field after the bar and the guard, and drawn by nothing |
 | `wreck.ts` | the *lowest* rock in the ring — the beacon's search inverted — the line a hull came to rest on it along, and `WRECK_FOOTING` / `WRECK_BEARING` |
@@ -764,7 +764,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `water-chop.ts` | the wind sea: three octaves of waves that follow the frame (`chopWindow`, `scapeChop`), on every tier |
 | `water-surf.ts` | breakers as waves (`surfTrain`, `surfFoam`, `surfSlope`), and `scapeLace`, the one tear all foam at a bank goes through (surf and roost) |
 | `swell.ts` | the shape of the sea — the deep-water dispersion, the fan of three trains the wind turns, green's law on the mask's own depth, the integrated clock `water.waveSpeed` drives, and the glsl both stages share |
-| `coastline.ts` | the far coast's waterline per bearing (`farCoastline`), baked as a 720×1 half-float strip (`bakeCoastline`), read by `scapeShore` via `COASTLINE_GLSL` beyond `uCoastNear`; the lesser bed of it and the mask wins |
+| `coastline.ts` | the far coast's waterline per bearing (`farCoastline`), baked as a 720×1 half-float strip (`bakeCoastline`), read by `scapeShore` via `COASTLINE_GLSL` beyond `uCoastNear`; the lesser bed of it and the mask wins. water behind the waterline is an inlet, and deepens inward |
 | `shelf.ts` | the shelf every island stands on: an exact euclidean distance (`distanceField`) from the shallows on the shore mask's depth grid, a width field 30–210 m; only ever shallower (`shelveDepth`) |
 | `water-body.ts` | the water's own colour: the wet bed seen through beer–lambert absorption, against `deepWater`; water's 2 % reflectance |
 | `water-floor.ts` | the floor of the shallows: the bed (sand ripples along the shore, wrack, shingle), the lens that bends it, the cellular net the sun draws on it, and how bright it is today |

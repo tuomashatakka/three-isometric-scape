@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat, RepeatWrapping } from 'three'
 import type { Texture } from 'three'
 import { createNoiseTexture, createSeamlessNoiseTexture } from 'threejs-scene/modules/assets'
+import { HEADS_SIZE, bakeCloudHeads } from './cloud-heads.ts'
 import { normalFromHeight, slopeFromHeight } from './normals.ts'
 
 
@@ -27,9 +28,9 @@ import { normalFromHeight, slopeFromHeight } from './normals.ts'
  * has never heard of.
  */
 export type TextureId =
-  'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' |
+  'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' | 'sky.heads' |
   'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' | 'water.coastline' |
-  'weather.squall' | 'sky.deck' | 'sky.aurora' | 'sky.gradient' |
+  'weather.squall' | 'sky.aurora' | 'sky.gradient' |
   'ground.sky' | 'ground.place' | 'ground.contact'
 
 /**
@@ -107,6 +108,14 @@ export const TEXTURES: readonly TextureEntry[] = [
     consumers: [ 'uCloudMap' ],
   },
   {
+    id:        'sky.heads',
+    origin:    'catalogue',
+    purpose:   'the round heads a cumulus is heaped of, height in r and slope in gb — the deck, its shadow and its image in the sea',
+    size:      HEADS_SIZE,
+    module:    'textures/catalogue.ts',
+    consumers: [ 'uBillowMap' ],
+  },
+  {
     id:        'water.ripple',
     origin:    'catalogue',
     purpose:   'speckled tint on the lake surface — mipmapped, because a sharp one aliases into specks the god rays then smear into streaks',
@@ -145,14 +154,6 @@ export const TEXTURES: readonly TextureEntry[] = [
     size:      128,
     module:    'landscape/shelter.ts',
     consumers: [ 'uShelterMap' ],
-  },
-  {
-    id:        'sky.deck',
-    origin:    'baked',
-    purpose:   'the cloud deck overhead',
-    size:      256,
-    module:    'clouds.ts',
-    consumers: [ 'map' ],
   },
   {
     id:        'weather.squall',
@@ -309,6 +310,13 @@ const BUILDERS: Record<string, (seed: number, catalogue: TextureCatalogue) => Te
 
   'sky.cloudShadow': seed =>
     tiled(createSeamlessNoiseTexture({ size: 256, seed, frequency: 3, octaves: 4 })),
+
+  'sky.heads': seed => {
+    const texture = new DataTexture(bakeCloudHeads(HEADS_SIZE, seed ^ 0x3c6d), HEADS_SIZE, HEADS_SIZE, RGBAFormat)
+
+    texture.colorSpace = NoColorSpace
+    return mipped(texture)
+  },
 
   'water.ripple': seed =>
     mipped(createNoiseTexture({ size: 128, seed: seed ^ 0x2f1a, monochrome: true, lift: 0.1 })),

@@ -83,7 +83,7 @@ export function farCoastline (config: ScapeConfig, shore: FarShore, steps = COAS
   const radius              = new Float32Array(steps).fill(OPEN_SEA)
   const width               = new Float32Array(steps).fill(0)
   const water               = config.terrain.waterLevel
-  const sample: ShoreSample = { bearing: 0, distance: 0, crest: 0, land: 0 }
+  const sample: ShoreSample = { bearing: 0, distance: 0, crest: 0, land: 0, gap: 0 }
   const point: SectionPoint = { x: 0, y: 0, z: 0, radius: 0 }
   const ring                = shore.samples.length
 
@@ -193,10 +193,12 @@ export const COASTLINE_GLSL = /* glsl */`
     if (coastRadius < uCoastNear) return shore;
 
     vec2 coast = texture2D(uCoastline, vec2(atan(ground.y, ground.x) * ${glsl(1 / (Math.PI * 2))} + ${glsl(0.5 / COAST_STEPS)}, 0.5)).rg;
-    float open = coast.r - coastRadius;
+    // Behind the waterline the land hides the sea, so water that is seen there
+    // lies in an inlet, and deepens going in as it does going out.
+    float open = abs(coast.r - coastRadius);
     float beach = clamp(coast.g * 0.1, 3.0, ${glsl(COAST_BEACH)});
     float t = clamp((open - beach) / max(coast.g, 1.0), 0.0, 1.0);
-    float bed = open < beach ? ${glsl(SHELF_FOOT)} * max(open, 0.0) / beach : ${glsl(SHELF_FOOT)} + ${glsl(MAX_DEPTH - SHELF_FOOT)} * pow(t, ${glsl(SHELF_PROFILE)});
+    float bed = open < beach ? ${glsl(SHELF_FOOT)} * open / beach : ${glsl(SHELF_FOOT)} + ${glsl(MAX_DEPTH - SHELF_FOOT)} * pow(t, ${glsl(SHELF_PROFILE)});
     float depth = min(1.0, bed / ${glsl(MAX_DEPTH)});
 
     if (depth >= shore.r) return shore;

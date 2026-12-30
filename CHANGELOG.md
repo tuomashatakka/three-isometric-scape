@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the clouds are heaps of round heads, and the sounds have arms
+
+the opening frame is half cloud, and the cloud curled like marbled paper. behind it, every way out to sea was cut through the mainland with a ruler.
+
+- **cloud heads** ([`cloud-heads.ts`](src/scene/textures/cloud-heads.ts), new): the billows were the sea's own wave map. they are packed hemispheres at three sizes now, creased where they meet, which is what a cumulus is made of. the deck, its shadow and its image in the sea all read them
+- **a turret is a ball** ([`clouds.ts`](src/scene/clouds.ts)): it is looked up square to the eye. looked up where the ray landed, it was sheared by the height under it, and that was the marbling
+- **relief**: facets lean further and creases hold more shade, so a deck has form at noon, at dusk and under the moon
+- **sounds with arms** ([`skyline.ts`](src/scene/landscape/skyline.ts), `inletAt`): the land beside open water gives way in world space, up to 17° in. it only carves
+- **refactor:** the sky no longer borrows a map from the sea, so either can be retuned alone. gone are the turret shear and its constant, and a texture entry for a deck bake that no longer existed
+- **lesson:** a map borrowed from another surface brings that surface's shapes
+- **not solved:** a big cloud's core is still one white from end to end, and an inlet's shore has no surf or shelf of its own. `far` moved only in its cloud shadows, and `near` barely
+- **cost, phone:** draws and triangles unchanged on the poses shot. one 512² texture more, about 1.4 MB with its mips and some 90 ms to bake on the build box. no pass, program, uniform or texture read added. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in `default` and `near`, and not against a before
+- **the panel:** unchanged, at its five rows
+
 ## the woods grow needles, hold snow on dark boughs, and birches stand bare in winter
 
 every spruce on six islands was broad paper blades with a dotted edge. a pine was a grey boulder with leaves stuck on it. in january the conifers were white all through and the birches were in full leaf.

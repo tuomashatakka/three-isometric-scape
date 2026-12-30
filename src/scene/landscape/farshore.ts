@@ -132,7 +132,13 @@ export interface ShoreSample {
    * own depth tint drew as a bar across every sound.
    */
   land: number
+
+  /** Degrees of arc to the nearest open bearing, at most {@link GAP_MAX}: how far an inlet has to cut to reach here. */
+  gap: number
 }
+
+/** The furthest a bearing is said to stand from open water: a closed basin has none, and an infinity cannot be read between samples. */
+const GAP_MAX = 180
 
 /** A contiguous run of the horizon — either land or the water between two of them. */
 export interface ShoreRun {
@@ -365,6 +371,7 @@ export function surveyFarShore (config: ScapeConfig): FarShore {
     return {
       bearing,
       land:     taper,
+      gap:      Math.min(GAP_MAX, gaps[index]),
       // The stand-off is a clearance for the *near toe*, which is half the
       // range's depth in front of the crest line this distance measures — so
       // the floor is divided back out by what the sweep will subtract. Written

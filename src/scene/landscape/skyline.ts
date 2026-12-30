@@ -205,6 +205,32 @@ export function bayAt (x: number, z: number, seed: number): number {
   return smoothstep(0.42, 0.82, valueNoise(x / BAY_SCALE, z / BAY_SCALE, seed - 31.7))
 }
 
+/**
+ * How far an inlet cuts into the land beside a sound, in degrees of arc, and
+ * the feature sizes of the cut in metres.
+ *
+ * A bearing has one share of land from its toe to its rim, so a sound used to
+ * open along a bearing: a kilometre of shore as straight as a ruler on both
+ * sides of every way out to sea. The sides of a fjord are arms and headlands,
+ * so the land gives way in world space. It only ever carves. Neither size goes
+ * under twice the inland ring spacing, for the reason {@link MASSIF_SCALES} does not.
+ */
+const INLET        = 17
+const INLET_SCALES = [ 260, 120 ] as const
+
+/** How much of the land the survey gave a point the inlets have left, 0..1. The seaward foot keeps it all: the sea's strip holds that waterline. */
+export function inletAt (x: number, z: number, u: number, gap: number, taper: number, seed: number): number {
+  const reach = INLET * smoothstep(-0.5, 0.5, u)
+
+  if (gap >= reach + taper)
+    return 1
+
+  const cut = valueNoise(x / INLET_SCALES[0], z / INLET_SCALES[0], seed + 71.3) * 0.65 +
+    valueNoise(x / INLET_SCALES[1], z / INLET_SCALES[1], seed + 88.1) * 0.35
+
+  return smoothstep(0, Math.max(1e-3, taper), gap - reach * smoothstep(0.25, 0.75, cut))
+}
+
 /** One point of the cross-section, in world space. */
 export interface SectionPoint {
   x:      number
@@ -279,7 +305,7 @@ export function sectionAt (
   out.x      = x
   out.z      = z
   out.radius = radius
-  out.y      = seabed + (ground - seabed) * land
+  out.y      = seabed + (ground - seabed) * Math.min(land, inletAt(x, z, u, sample.gap, farShore.taper, seed))
   return out
 }
 
@@ -294,6 +320,7 @@ export function sampleBetween (shore: FarShore, at: number, out: ShoreSample): S
   out.distance = a.distance + (b.distance - a.distance) * blend
   out.crest    = a.crest + (b.crest - a.crest) * blend
   out.land     = a.land + (b.land - a.land) * blend
+  out.gap      = a.gap + (b.gap - a.gap) * blend
   return out
 }
 
@@ -386,7 +413,7 @@ function setTones (config: ScapeConfig): void {
 function sweepRing (config: ScapeConfig, shore: FarShore, bearings: number): Float32Array {
   const rings    = RINGS
   const position = new Float32Array(bearings * rings * 3)
-  const sample   = { bearing: 0, distance: 0, crest: 0, land: 0 }
+  const sample   = { bearing: 0, distance: 0, crest: 0, land: 0, gap: 0 }
   const point    = { x: 0, y: 0, z: 0, radius: 0 }
 
   for (let step = 0; step < bearings; step += 1) {
