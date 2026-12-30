@@ -81,6 +81,12 @@ export function createSpotSampler (
     }
   }
 
+  // A holm is dressed as closely as an islet is: it is small, and it is wild.
+  for (const { x, z, radius } of archipelago.holms.list) {
+    total += radius * radius
+    regions.push({ x, z, radius: radius * 1.1, reach: total })
+  }
+
   return () => {
     const want   = rng.next() * total
     const region = regions.find(candidate => candidate.reach >= want) ?? regions[regions.length - 1]

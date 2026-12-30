@@ -18,7 +18,7 @@ import { hearthStats, windowStats } from './scape-map-steading.ts'
 import type { HearthStats, WindowStats } from './scape-map-steading.ts'
 import { farShoreStats, shoreLightStats } from './scape-map-farshore.ts'
 import type { FarShoreStats, ShoreLightStats } from './scape-map-farshore.ts'
-import { archStats, cragStats, creelStats, duneStats, fjordStats, forceStats, hauloutStats, icecapStats, ledgeStats, packStats, roostStats, saltingsStats, shoalStats, skerryStats, stackStats, strandStats, treelineStats } from './scape-map-landforms.ts'
+import { archStats, cragStats, creelStats, duneStats, fjordStats, forceStats, hauloutStats, icecapStats, ledgeStats, packStats, roostStats, saltingsStats, shoalStats, skerryStats, stackStats, holmStats, treelineStats } from './scape-map-landforms.ts'
 import type { ArchStats, CragStats, DuneStats, FjordStats, ForceStats, IcecapStats, SaltingsStats, ShoalStats, StackStats, TreelineStats } from './scape-map-landforms.ts'
 import { measureDrift } from '../src/scene/landscape/drift.ts'
 import type { DriftSurvey } from '../src/scene/landscape/drift.ts'
@@ -421,23 +421,8 @@ export interface MapStats extends CompositionStats, WeatherStats {
     conflicts:  number
   }
 
-  /**
-   * The bar joining two of the islands, or `null` where there is none.
-   *
-   * The one landform in the scape that cannot be checked from a still. It runs
-   * between two patches at the far south of the world, three hundred metres from
-   * anything the tour aims at, and its whole claim — *these two islands are one
-   * island* — is a fact about the ground rather than about the picture. So the
-   * claim is a number: the lowest the crest gets anywhere along the line, which
-   * is above the waterline or the bar is not a bar.
-   */
-  strand: {
-    between:   [ string, string ]
-    length:    number
-    crest:     number
-    lowest:    number
-    connected: boolean
-  } | null
+  /** The wild islands between the holdings: their count, dry ground, and the least and most a crown stands over the water. */
+  holms: { count: number, hectare: number, lowest: number, highest: number }
 
   /**
    * The rocks out in the open water, and the two things that can go wrong.
@@ -1048,7 +1033,7 @@ export function surveyStats (
     throw new Error('the map could not find the home landmass')
 
   const { id: _id, profile: _profile, origin: _origin, ...legacy } = home
-  const strand                                                     = strandStats(survey, config)
+  const holms                                                      = holmStats(survey, config)
   const { waterways }                                              = survey
   const colonies                                                   = planColonies(survey, config)
   const flocks                                                     = planGrazing(survey, config)
@@ -1081,7 +1066,7 @@ export function surveyStats (
       separation: round(scheduleSeparation, 2),
       conflicts:  scheduleSeparation + 1e-6 < config.boats.separation ? 1 : 0,
     },
-    strand,
+    holms,
     skerries:    skerryStats(survey, config),
     roost:       roostStats(survey, config),
     shelter:     shelterStats(survey, config),

@@ -23,7 +23,7 @@ export interface GuardConfig {
   /**
    * The bare rocks standing out in the open sea.
    *
-   * Build-time like `strand`, `creek` and `layout`, and out of the tuning
+   * Build-time like `creek` and `layout`, and out of the tuning
    * overlay for the same reason: the rocks are folded into the composite height
    * field, baked into the bathymetry mask and drawn into the one terrain
    * geometry, so nothing here can move without the scape being generated again.

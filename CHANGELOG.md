@@ -2,6 +2,15 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## sixteen wild isles stand in the open water, and the bar between the northern islands is gone
+
+- **holms** ([`holm.ts`](src/scene/landscape/holm.ts), [`config-holms.ts`](src/scene/config-holms.ts), new): a crescent of five in the western sound and eleven over the wide water to the east, with coves, beaches, heath and wood. nobody lives on them, so they need no survey
+- **the bar is gone**, and its module, its config section and its strip of geometry with it. the northern islands are two islands, and the ferries' circuit is 2633 m where it was 3521 m
+- **the rocks moved**: the guard keeps off the isles, so its chains fell elsewhere. what is scattered over the six islands is dealt again too
+- **a test's probe moved**: the shelter test's open water had an isle beside it, and reads the western sound now, at the same thresholds
+- **cost, phone:** at the opening frame's zoom, 133 draws as before and 0.29 → 0.37 M triangles, all of it terrain and what grows. the scatter has more ground, so it places more. frame time was not measured
+- **cost, desktop:** not looked at
+
 ## the clouds are heaps of round heads, and the sounds have arms
 
 the opening frame is half cloud, and the cloud curled like marbled paper. behind it, every way out to sea was cut through the mainland with a ruler.

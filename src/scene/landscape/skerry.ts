@@ -1,7 +1,7 @@
 import { createSeededRng } from 'threejs-scene'
 import type { ScapeConfig } from '../config.ts'
 import type { LandmassSurvey } from './archipelago.ts'
-import type { Strand } from './strand.ts'
+import type { Holms } from './holm.ts'
 import { hypot } from '../hypot.ts'
 
 
@@ -14,9 +14,9 @@ import { hypot } from '../hypot.ts'
  * the pulled-out poses is most of the frame and reads as paint.
  *
  * A skerry is the second thing in the scape built in *world* space, and it is
- * built that way for the same reason the strand is: the patches deliberately do
+ * built that way for the same reason a holm is: the patches deliberately do
  * not overlap, so anything between them has to be a term added after the
- * composite field has dispatched. Like the bar it folds in as a **maximum**,
+ * composite field has dispatched. Like a holm it folds in as a **maximum**,
  * never a minimum — a rock may raise the seabed it stands on and must never cut
  * into the island it happens to lie off.
  *
@@ -78,7 +78,7 @@ export interface SkerryGuard {
 /**
  * How much of the outline the two warp lobes may take, as a fraction.
  *
- * Derived rather than authored, like the strand's skirt. A skerry is a lump of
+ * Derived rather than authored, like a holm's shelf. A skerry is a lump of
  * scoured granite; how lumpy is not a thing to tune per scape, and the shape has
  * to stay a closed curve — which is why these are cosines of an integer multiple
  * of the bearing rather than a noise fetch. A 1d noise sampled round a circle
@@ -180,9 +180,9 @@ function skerryHeight (skerry: Skerry, waterLevel: number, seabed: number, x: nu
  * vertex, every placement, every cell of the ferry navigation grid and every
  * texel of the bathymetry mask goes through it, which on this archipelago is
  * millions of calls. A linear scan of thirty rocks per call is thirty times the
- * work for a query that is over open water almost every time, and the strand
- * already measured what that class of mistake costs: sixteen milliseconds to
- * forty-nine seconds.
+ * work for a query that is over open water almost every time, and that
+ * class of mistake has been measured here: sixteen milliseconds to forty-nine
+ * seconds.
  *
  * One bucket lookup answers it instead, and the bucket is empty for the great
  * majority of the sea.
@@ -261,7 +261,7 @@ function patchReach (config: ScapeConfig, landmass: LandmassSurvey): number {
 export function surveySkerries (
   config:     ScapeConfig,
   landmasses: readonly LandmassSurvey[],
-  strand:     Strand | null,
+  holms:      Holms,
 ): SkerryGuard {
   const { chains, perChain, radius, radiusSpread, crest, spacing } = config.skerries
   const halfWorld                                                  = config.archipelago.worldSize * 0.5
@@ -273,7 +273,7 @@ export function surveySkerries (
   const reaches          = landmasses.map(landmass => ({ origin: landmass.origin, reach: patchReach(config, landmass) }))
   const placed: Skerry[] = []
 
-  // Off every island, out of the bar, inside the plane, and not on top of a
+  // Off every island and holm, inside the plane, and not on top of a
   // rock already standing there. Every one of these is a place a rock may not
   // be rather than a place it is drawn to — where the guard ends up is the sea
   // that is left, which is why nothing here says where a reef should go.
@@ -285,9 +285,10 @@ export function surveySkerries (
       if (Math.abs(x - origin.x) < reach + wide && Math.abs(z - origin.z) < reach + wide)
         return false
 
-    // The bar is dry ground in open water and the only other thing out here.
-    if (strand && strand.claimAt(x, z) > 0)
-      return false
+    // A holm is an island, and its shelf is its own.
+    for (const holm of holms.list)
+      if (hypot(x - holm.x, z - holm.z) < holm.reach + wide)
+        return false
 
     for (const other of placed)
       if (hypot(x - other.x, z - other.z) < wide + other.radius)

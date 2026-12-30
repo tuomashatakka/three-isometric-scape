@@ -7,23 +7,20 @@ import { hypot } from '../hypot.ts'
 /**
  * The shingle bar out to the nearest rock, and the tide that takes it back.
  *
- * The scape already had a bar. `strand.ts` joins two *landmasses*, and it has to
- * be built in world space and folded into the composite field after the patch
- * dispatch, because the ground between two patches belongs to neither of them.
- * This one is the opposite case and is built the opposite way: an islet lives
- * inside the home island's own patch, in the frame that island's yard, coast,
+ * Unlike a holm (`holm.ts`), which stands between the patches and is folded in
+ * in world space, an islet lives inside the home island's own patch, in the frame that island's yard, coast,
  * beck and landing all agree about — so the crossing can be *surveyed* rather
  * than merely drawn.
  *
- * That is the whole reason it is a second module and not a second strand:
+ * What being surveyed there buys:
  *
  * - it is sited against the landing and the harbour, so a bar can never be laid
  *   across the water the boats come in on
  * - it is folded into the island's own height field, so the island's terrain
  *   patch draws it at the island's own resolution and needs no geometry, no
  *   material and no draw call of its own
- * - everything downstream inherits it for nothing, exactly as the inlet and the
- *   tombolo do: the bathymetry mask bakes off the field, the shore band paints
+ * - everything downstream inherits it for nothing, exactly as the
+ *   inlet does: the bathymetry mask bakes off the field, the shore band paints
  *   it, the ferry lanes test depth so they round it, and `scape:map` samples it
  *   so the crossing draws in ascii without the script being told
  *
@@ -99,8 +96,7 @@ const WALK_STEP = 0.5
  * How much of the half-width is flat crown. The rest is the skirt.
  *
  * A shingle bar is a heap at its own angle of repose, so this is derived rather
- * than authored — the same decision `strand.ts` made about its own skirt, and
- * for the same reason: a knob for the shape of loose stone is a knob nobody
+ * than authored — a knob for the shape of loose stone is a knob nobody
  * could answer.
  */
 const CROWN_SHARE = 0.42

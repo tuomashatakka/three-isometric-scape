@@ -159,7 +159,7 @@ describe('a bank can be seen', () => {
   })
 })
 
-describe('a bank is folded in like the bar and the guard', () => {
+describe('a bank is folded in like the holms and the guard', () => {
   test('it raises the seabed it lies on and cuts into nothing', () => {
     const bare = surveyShoals(
       { ...SCAPE_CONFIG, shoals: { ...SCAPE_CONFIG.shoals, reach: 0 }},

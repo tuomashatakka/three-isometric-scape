@@ -92,7 +92,7 @@ export function createDressingSampling (
   // for ground the camera rarely reaches.
   const areaScale     = archipelago.landmasses.reduce(
     (total, landmass) => total + landmass.config.terrain.size ** 2 * landmass.detail,
-    0,
+    archipelago.holms.list.reduce((area, { radius }) => area + (radius * 2.2) ** 2, 0),
   ) / homeArea
 
   return {

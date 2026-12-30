@@ -8,7 +8,7 @@ import type { Vec2 } from './path.ts'
 /**
  * The banks the swell trips on.
  *
- * The third thing in this scape built in *world* space, after the bar and the
+ * The third thing in this scape built in *world* space, after the holms and the
  * guard, and folded into the composite field on exactly their terms — as a
  * **maximum**, never a minimum, so a bank may raise the seabed it lies on and
  * can never cut into the island it came off or the rock standing on it.

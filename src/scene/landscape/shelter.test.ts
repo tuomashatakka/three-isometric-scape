@@ -269,6 +269,9 @@ describe('the lee of the real archipelago', () => {
 
   /** Water off the home harbour, a boat's length out from the bank. */
   const COVE    = [ quay.x + Math.cos(quay.angle) * 9, quay.z + Math.sin(quay.angle) * 9 ] as const
+
+  /** The western sound, with no island and no holm near it upwind. */
+  const OPEN    = [ -400, 0 ] as const
   const depth   = bakeDepthGrid(config, survey.field, span, SHELTER_RESOLUTION)
   const field   = surveyShelter(depth, SHELTER_RESOLUTION, span, config.shelter)
   const step    = span / (SHELTER_RESOLUTION - 1)
@@ -285,12 +288,12 @@ describe('the lee of the real archipelago', () => {
    * is sheltered, and the sound outside it is not.
    *
    * The mole stands at (-41.7, -33) and reaches 24 m out; the harbour it closes
-   * is at (-13, -28). The open water south-west of the archipelago is the same
+   * is at (-13, -28). The open water of the western sound is the same
    * sea with nothing between it and the weather.
    */
   test('the harbour is sheltered and the sound outside it is not', () => {
     const harbour = from(field, at(...COVE), upwindX, upwindZ)
-    const sound   = from(field, at(-120, -160), upwindX, upwindZ)
+    const sound   = from(field, at(...OPEN), upwindX, upwindZ)
 
     expect(harbour).toBeGreaterThan(0.75)
     expect(sound).toBeLessThan(0.3)
@@ -299,7 +302,7 @@ describe('the lee of the real archipelago', () => {
 
   test('the swell is shaded in the harbour and not out in the sound', () => {
     expect(field.data[at(...COVE) * 4 + 3]).toBeGreaterThan(0.3)
-    expect(field.data[at(-120, -160) * 4 + 3]).toBeLessThan(0.1)
+    expect(field.data[at(...OPEN) * 4 + 3]).toBeLessThan(0.1)
   })
 
   /**

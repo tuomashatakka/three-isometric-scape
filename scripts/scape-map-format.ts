@@ -888,12 +888,7 @@ export function formatStats (stats: MapStats): string {
       `clearance ${stats.waterways.clearance}m`,
     `boats ${stats.boats.count}  separation ${stats.boats.separation}m  ` +
       `conflicts ${stats.boats.conflicts}`,
-    stats.strand
-      ? `strand ${stats.strand.between[0]}<->${stats.strand.between[1]}  ` +
-        `len ${stats.strand.length}m  crest ${stats.strand.crest}m  ` +
-        `lowest ${stats.strand.lowest}m  ` +
-        `${stats.strand.connected ? 'CONNECTED' : 'DROWNED'}`
-      : 'strand NONE  <- no pair of islands is named, or the crest is zero',
+    `holms ${stats.holms.count}  ${stats.holms.hectare}ha of dry ground  crowns ${stats.holms.lowest}..${stats.holms.highest}m over the water`,
     skerryLine(stats.skerries),
     roostLine(stats.roost),
     shelterLine(stats.shelter),

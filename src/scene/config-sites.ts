@@ -100,8 +100,8 @@ export interface SitesConfig {
    *
    * Four build-time numbers and two the frame reads. The shape of the basin is
    * folded into the composite height field, so `radius`, `depth`, `lift` and
-   * `spread` are absent from the tuning overlay for the reason `creek` and
-   * `strand` are: nothing there can move without the scape being generated
+   * `spread` are absent from the tuning overlay for the reason
+   * `creek` is: nothing there can move without the scape being generated
    * again, and a slider that lies about that is worse than no slider.
    *
    * Where the pool stands is not here and cannot be: the surface is the lowest
@@ -240,56 +240,15 @@ export interface SitesConfig {
   }
 
   /**
-   * The bar of sand and shingle joining the two southern islands.
-   *
-   * Build-time geometry, like `creek` and `layout`, and absent from the tuning
-   * overlay for the same reason: the crest is folded into the composite height
-   * field and baked into the bathymetry mask, so nothing here can move without
-   * the scape being generated again.
-   *
-   * It is the one landform in the scape that is *between* islands rather than
-   * on one. Every local survey happens in a patch's own frame and the patches do
-   * not overlap, so a tombolo has to be a world-space term added after the
-   * composite field has dispatched — see `landscape/strand.ts`.
-   */
-  strand: {
-
-    /**
-     * The two landmasses it joins, by id.
-     *
-     * Named rather than searched for, and that is not laziness: the *closest*
-     * two coasts in this archipelago are the home island's and the ridge's, a
-     * hundred metres apart, and a bar found by proximity would join those and
-     * call it a tombolo. Which two islands are one island is a fact about the
-     * place, so the place says it. An id that no landmass answers to leaves the
-     * scape with no strand rather than throwing — see `landscape/strand.ts`.
-     */
-    between: readonly [string, string]
-
-    /** Half-width of the dry crest, in metres. */
-    width: number
-
-    /**
-     * Metres the crest stands above the waterline.
-     *
-     * The switch, and the only one: 0 drowns the bar and the two islands are two
-     * islands again. There is no separate flag, because this is the flag.
-     */
-    crest: number
-  }
-
-  /**
    * The shingle bar out to the nearest rock, and the tide that takes it back.
    *
-   * The other bar, and the opposite construction. `strand` joins two landmasses
-   * and has to be built in world space because the ground between two patches
-   * belongs to neither of them. This one joins an island to one of its own
-   * islets, which is ground *inside* a patch — so it is surveyed in that
+   * It joins an island to one of its own islets, which is ground *inside* a
+   * patch — so it is surveyed in that
    * island's own frame, sited against the banks the boats use, and folded into
    * that island's height field. See `landscape/causeway.ts`.
    *
-   * Build-time, and out of the tuning overlay for the reason `strand` and
-   * `skerries` are: the crest is in the ground the terrain patch is built from
+   * Build-time, and out of the tuning overlay for the reason
+   * `skerries` is: the crest is in the ground the terrain patch is built from
    * and the bathymetry mask is baked off, so nothing here can move without the
    * scape being generated again.
    *
@@ -794,19 +753,7 @@ export const SCAPE_SITES: SitesConfig = {
     spread: 1.8,
   },
 
-  // 11 metres of half-width is a bar you could drive a cart along, against a
-  // crossing of roughly three hundred — narrow enough at that length to read as
-  // a thread rather than as a causeway. 1.1 m of crest is one storm surge above
-  // the water, which is what keeps it dry at the middle and awash at both ends.
-  strand: {
-    between: [ 'sound', 'fell' ],
-    width:   19,
-    crest:   1.1,
-  },
-
-  // A third of the strand's half-width and a fifth of its crest, because this
-  // one is the other kind of bar: a footway out to a rock rather than the ground
-  // that makes two islands one. 3.4 m of skirt leaves a crown not quite three
+  // A footway out to a rock. 3.4 m of skirt leaves a crown not quite three
   // metres wide, which is a path with room to pass on and still three quads
   // across at desktop detail.
   //

@@ -5,7 +5,7 @@ import { surveySkerries } from './skerry.ts'
 
 
 /**
- * One survey for the whole file, for the reason `strand.test.ts` states: this
+ * One survey for the whole file, because surveying this
  * archipelago is five islands and surveying it is not cheap, so a test that
  * built its own would pay for the whole world to prove one thing about the water
  * between the islands.
@@ -90,19 +90,18 @@ describe('the rocks in the open sea', () => {
         )).toBeGreaterThanOrEqual(Math.max(skerries[a].radius, skerries[b].radius) - 1e-6)
   })
 
-  test('no rock stands on the bar', () => {
-    const { strand } = survey
-
-    expect(strand).not.toBeNull()
+  test('no rock stands on a holm or its shelf', () => {
+    expect(survey.holms.list.length).toBeGreaterThan(0)
 
     for (const rock of survey.skerries.skerries)
-      expect(strand?.claimAt(rock.x, rock.z)).toBe(0)
+      for (const holm of survey.holms.list)
+        expect(Math.hypot(rock.x - holm.x, rock.z - holm.z)).toBeGreaterThanOrEqual(holm.reach)
   })
 
   /**
    * The fold, stated rather than assumed.
    *
-   * The composite field takes a maximum over the patch, the bar and the guard,
+   * The composite field takes a maximum over the patch, the holms and the guard,
    * and a minimum anywhere in that chain would cut a rock into the seabed
    * silently — the picture would be unchanged and the stats line would still
    * read the survey's own numbers.
@@ -126,7 +125,7 @@ describe('the rocks in the open sea', () => {
   })
 
   test('the same seed deals the same rocks, byte for byte', () => {
-    const again = surveySkerries(SCAPE_CONFIG, survey.landmasses, survey.strand)
+    const again = surveySkerries(SCAPE_CONFIG, survey.landmasses, survey.holms)
 
     expect(JSON.stringify(again.skerries)).toBe(JSON.stringify(survey.skerries.skerries))
   })
@@ -135,7 +134,7 @@ describe('the rocks in the open sea', () => {
     const other = surveySkerries(
       { ...SCAPE_CONFIG, seed: SCAPE_CONFIG.seed + 1 },
       survey.landmasses,
-      survey.strand,
+      survey.holms,
     )
 
     expect(JSON.stringify(other.skerries)).not.toBe(JSON.stringify(survey.skerries.skerries))
@@ -152,7 +151,7 @@ describe('the rocks in the open sea', () => {
     const none = surveySkerries(
       { ...SCAPE_CONFIG, skerries: { ...SCAPE_CONFIG.skerries, crest: 0 }},
       survey.landmasses,
-      survey.strand,
+      survey.holms,
     )
 
     expect(none.skerries).toHaveLength(0)

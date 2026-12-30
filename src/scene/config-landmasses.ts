@@ -80,8 +80,8 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
   // than a bigger version of the same one: a farm on either of these is a
   // holding on a landmass, with fell and forest it will never touch.
   //
-  // Their patches sit 600 m apart on x and their coastlines about 300 m,
-  // which is the water the strand crosses. Both clear `halfWorld` at 760
+  // Their patches sit 600 m apart on x and their coastlines about 300 m, open
+  // water all the way across. Both clear `halfWorld` at 760
   // with 52 m to spare, and neither overlaps anything: `assertSeparate`
   // checks both rules and `archipelago.test.ts` states them as facts.
   //
@@ -168,8 +168,8 @@ export const SCAPE_LANDMASSES: readonly LandmassSpec[] = [
       // with a bay in it.
       //
       // It opens at 135°, which is the corner of this island facing the
-      // middle of the archipelago and 45° clear of both the strand's
-      // landfall to the west and the harbour bank to the north-east. The
+      // middle of the archipelago and 45° clear of both the open
+      // water to the west and the harbour bank to the north-east. The
       // bend is turned the other way from the sound's on purpose — two
       // inlets curving the same way read as one shape stamped twice.
       //
