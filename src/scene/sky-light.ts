@@ -184,7 +184,7 @@ export function skyGloss<M extends Material> (material: M, share: number): M {
 /**
  * How much of the key reaches this fragment through the deck, 0..1: one global
  * in every lit program, 1 until a program that stands under the clouds writes
- * it (`scapeCloudPass`'s callers, the kit's materials and the lake).
+ * it (`scapeCloudShade`'s callers, the kit's materials and the lake).
  *
  * Everything the key does reads it (the direct light, the bounce off lit
  * neighbours, the light through a crown, the sky's lean toward the sun) and

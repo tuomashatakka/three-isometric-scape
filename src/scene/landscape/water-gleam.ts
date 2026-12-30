@@ -33,7 +33,7 @@
 
 import { SWELL_STEP, SWELL_TILT } from './swell.ts'
 import { WATER_INDEX } from '../polariser.ts'
-import { MIRROR_MEAN_COVER, MIRROR_CLOUD_BASE, MIRROR_CLOUD_LIT, MIRROR_RISE_FLOOR } from '../cloud-shadow.ts'
+import { MIRROR_MEAN_COVER, MIRROR_CLOUD_BASE, MIRROR_CLOUD_LIT, MIRROR_RISE_FLOOR } from './water-mirror.ts'
 
 /**
  * How much of a noon sun's worth of moonlight washes the fire out of the water.

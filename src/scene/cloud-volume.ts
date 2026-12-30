@@ -115,6 +115,21 @@ export function multiScatter (tau: number): number {
   return OCTAVES.reduce((sum, b) => sum + b * Math.exp(-b * tau), 0) / OCTAVE_SUM
 }
 
+/** The share of light a droplet sends forward: its asymmetry, for a cumulus in sunlight. */
+export const FORWARD = 0.85
+
+/**
+ * The share of the sun that comes out underneath a cloud of optical depth
+ * `tau`, 0..1: the two-stream answer for a cloud that absorbs nothing. A
+ * photon is turned back only after some `1 / (1 - g)` scatterings, so a cloud
+ * ten times too thick to see through still lets a third of the day down. It
+ * was {@link multiScatter}, which is the light on a shaded *flank*; read as a
+ * shadow it put every core at zero.
+ */
+export function diffusePass (tau: number): number {
+  return 1 / (1 + 0.75 * (1 - FORWARD) * Math.max(0, tau))
+}
+
 /**
  * The optical depth toward the sun from a point `height` metres over the base,
  * given how tall the cloud is where the march asks (`tops`, metres, one per
@@ -139,13 +154,17 @@ const f = (n: number): string => n.toFixed(4)
 /**
  * What every reader of a cloud's body shares: `scapeCloudTall(over)`, its height
  * over the base, and `scapeCloudPass(tau)`, the share of the beam an optical
- * depth lets through, scatterings and all. The deck reads both, and so does the
- * shadow the column throws on the ground (`cloud-shadow.ts`).
+ * depth lets through to a flank (the deck's), and `scapeCloudDiffuse(tau)`, the
+ * share that comes out under it (the shadow on the ground, `cloud-shadow.ts`).
  */
 export const CLOUD_BODY_GLSL = /* glsl */`
   float scapeCloudTall (float over) {
     float x = clamp(over * ${f(1 / CROWN_OVER)}, 0.0, 1.0);
     return ${f(CLOUD_TALL)} * x * (2.0 - x);
+  }
+
+  float scapeCloudDiffuse (float tau) {
+    return 1.0 / (1.0 + ${f(0.75 * (1 - FORWARD))} * tau);
   }
 
   float scapeCloudPass (float tau) {

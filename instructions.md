@@ -54,6 +54,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *sea*
 
 - the mirror's cloud colour is its own constant, not `deckLight` (a units job first); with the deck hidden the desktop sea shows a sawtooth in the mirror
+- the wash is a still apron: it has no run-up of its own on the sand, and its outer edge steps where the mask's byte does on the widest shelves
 - a breaker's foam is one flat white at 16 m: it has no relief or bubbles of its own, and its face takes the sky where a real one is dark. the swell under it is still not the train that breaks
 - the archipelago frame (1400 m) shows none of the waves: the longest are under its pixel, and only the slicks draw there
 - a mid zoom's glitter keeps one grain from the near edge to the far one
@@ -64,7 +65,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 *air and cloud*
 
 - the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); nor the mist cards, now gone; the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
-- the `far` sea still carries big soft cloud shadows with one dark value; a real one has a penumbra that widens with the cloud's height
+- the meter's mean shade (`deckMeanShade`) still takes the whole key under a cloud, where a shadow now passes a fifth or more of it: `METER_REF` moves with it
+- `far` in the opening shower is a low-contrast grey (1st to 99th percentile 49 to 152): the fog and the lens were each zeroed and neither is it
 - a big cloud's core is one white from end to end: its cells have no shade as broad as they are
 - the clouds' shadows and the sea's image of them are still the flat field: neither knows the crowns lean
 - the mid zoom's winter sky is a flat mauve
@@ -109,6 +111,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - count the samples before the shading: half of what read as black, noisy props on the phone was one sample a pixel, and no material could have fixed it
 - a map borrowed from another surface brings that surface's shapes. ask what makes the thing (a rising bubble, a wave, a crack) and bake that
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
+- plot the profile a term reads along one line before tuning its threshold: the wash took three tries by eye, and a row of depths said at once that the bank is a cliff and the shelf is flat
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour
 - the phone's film packs its strengths above the exposure in one float: widen what the meter may ask for and `EXPOSURE_SPAN` goes with it, or the frame prints black

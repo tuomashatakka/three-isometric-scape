@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
-import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, COVER_REF, DECK_SOLID, MIRROR_SMEAR_MAX, cloudField, columnShade, coverLift, deckMeanShade, mirrorSmear, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, COVER_REF, DECK_SOLID, cloudField, columnShade, coverLift, deckMeanShade, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_MIRROR_GLSL, MIRROR_SMEAR_MAX, mirrorSmear } from './landscape/water-mirror.ts'
 import { airBeamShare } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 import { KEY_FLOOR } from './daylight.ts'
@@ -118,9 +119,14 @@ describe('and how dark it is allowed to be', () => {
 })
 
 describe('a cloud\'s shadow is its column', () => {
-  test('a thin fringe passes much of the sun, a core almost none', () => {
-    expect(columnShade(0.005, 0.7)).toBeLessThan(0.5)
-    expect(columnShade(0.15, 0.7)).toBeGreaterThan(0.95)
+  test('a thin fringe passes most of the sun, and the thickest core a share of it', () => {
+    expect(columnShade(0.005, 0.7)).toBeLessThan(0.3)
+    expect(columnShade(0.4, 0.7)).toBeGreaterThan(0.55)
+    expect(columnShade(0.4, 0.7)).toBeLessThan(0.8)
+  })
+
+  test('a shadow has a middle: a core is well darker than the cloud halfway in to it', () => {
+    expect(columnShade(0.4, 0.7) - columnShade(0.08, 0.7)).toBeGreaterThan(0.15)
   })
 
   test('the shade only deepens as the column thickens', () => {
@@ -136,9 +142,9 @@ describe('a cloud\'s shadow is its column', () => {
     expect(columnShade(0.01, 0.25)).toBeGreaterThan(columnShade(0.01, 0.9))
   })
 
-  test('the glsl reads the column through the scattered pass', () => {
-    expect(CLOUD_SHADOW_GLSL).toContain('float scapeCloudPass (float tau)')
-    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudPass(uCloudDepth * scapeCloudTall(heap')
+  test('the glsl reads the column through what comes out under it', () => {
+    expect(CLOUD_SHADOW_GLSL).toContain('float scapeCloudDiffuse (float tau)')
+    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudDiffuse(uCloudDepth * scapeCloudTall(heap')
   })
 })
 
@@ -279,6 +285,6 @@ describe('the glossy mirror', () => {
   })
 
   test('the glsl caps at the same figure', () => {
-    expect(CLOUD_SHADOW_GLSL).toContain(`min(${MIRROR_SMEAR_MAX.toFixed(1)}`)
+    expect(CLOUD_MIRROR_GLSL).toContain(`min(${MIRROR_SMEAR_MAX.toFixed(1)}`)
   })
 })

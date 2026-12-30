@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the coast wears its surf, and a cloud's shadow has a soft edge and a middle
+
+from island height the sea was strewn with loose white worms a hundred metres out, the shores had no white on them, and every cloud laid a flat near-black blot with a stencil's edge.
+
+- **surf** ([`water-surf.ts`](src/scene/landscape/water-surf.ts)): most waves break on the inner bank, and only the rare big set out on the shelf. a torn white wash lies along every shore and round every rock, widest where it faces the swell
+- **whitecaps** ([`water-caps.ts`](src/scene/landscape/water-caps.ts)): torn by the same lace as the surf. the biggest was a solid white egg
+- **cloud shadows** ([`cloud-shadow.ts`](src/scene/cloud-shadow.ts), [`cloud-volume.ts`](src/scene/cloud-volume.ts)): a penumbra 14 m wide, and the light a real cloud lets down. a core is dim and not black. it reaches the ground, the leaves and the sea
+- **refactor:** the clouds' image in the sea is a module of its own ([`water-mirror.ts`](src/scene/landscape/water-mirror.ts)), so the ground and foliage programs no longer compile a reflection only water draws. `cloud-shadow.ts` was at the line ceiling and is under it
+- **lesson:** plot the profile a term reads before tuning its threshold
+- **not solved:** `default` and `winter` barely moved. `far` in the opening shower is still a low-contrast grey; the change shows most in dry weather. the planned work on the regular ranks of the wide swell was not done
+- **cost, phone:** draws and triangles unchanged on `default` (134, 0.37 M), `far` (121, 1.20 M) and `winter` (138, 0.37 M). no texture, pass, program or uniform added. a whitecap's fragment takes two more reads. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in two dry frames, and not against a before
+- **the panel:** unchanged, at its five rows
+
 ## sixteen wild isles stand in the open water, and the bar between the northern islands is gone
 
 - **holms** ([`holm.ts`](src/scene/landscape/holm.ts), [`config-holms.ts`](src/scene/config-holms.ts), new): a crescent of five in the western sound and eleven over the wide water to the east, with coves, beaches, heath and wood. nobody lives on them, so they need no survey

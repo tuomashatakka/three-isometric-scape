@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { SCAPE_CONFIG } from '../config.ts'
 import { WATER_ROOST_GLSL } from './roost.ts'
+import { SHELF_FOOT, shelfDepth } from './shelf.ts'
 import { MAX_DEPTH } from './shore-mask.ts'
-import { SURF_BACK, SURF_FACE, SURF_FRONT, SURF_MEAN, WATER_LACE_GLSL, WATER_SURF_GLSL, surfFoam, surfReach, surfSlope, surfTrain } from './water-surf.ts'
+import { SURF_BACK, SURF_FACE, SURF_FRONT, SURF_MEAN, SURF_SETS, WASH_REACH, WATER_LACE_GLSL, WATER_SURF_GLSL, surfFoam, surfReach, surfSlope, surfTrain } from './water-surf.ts'
 
 
 describe('the surf is lines, not a band', () => {
@@ -33,6 +34,27 @@ describe('the surf is lines, not a band', () => {
     const mean  = Array.from({ length: steps }, (_, i) => surfFoam((i + 0.5) / steps)).reduce((a, b) => a + b, 0) / steps
 
     expect(SURF_MEAN).toBeCloseTo(mean, 1)
+  })
+
+  test('the ordinary set breaks on the inner bank, and only the biggest out on the shelf', () => {
+    const [ least, most, rare ] = SURF_SETS
+
+    expect(reach * (least + most * 0.5)).toBeLessThan(SHELF_FOOT)
+    expect(reach * (least + most + rare)).toBeGreaterThan(2 * SHELF_FOOT)
+  })
+
+  test('the wash covers the first metres of the shelf where the swell comes in, and none of it in the lee', () => {
+    const out = (metres: number): number => {
+      let distance = 0
+
+      while (shelfDepth(distance, 120, MAX_DEPTH) < SHELF_FOOT + metres)
+        distance += 0.1
+      return distance
+    }
+
+    expect(WASH_REACH[0]).toBeLessThan(0)
+    expect(out(WASH_REACH[1])).toBeGreaterThan(4)
+    expect(out(WASH_REACH[1])).toBeLessThan(30)
   })
 
   test('a flat sea breaks on nothing', () => {

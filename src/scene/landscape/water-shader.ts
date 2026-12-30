@@ -11,6 +11,7 @@ import { WATER_CAPS_GLSL } from './water-caps.ts'
 import { WATER_CHOP_GLSL } from './water-chop.ts'
 import { WATER_FLOOR_FRAGMENT, WATER_FLOOR_GLSL } from './water-floor.ts'
 import { WATER_FLOES_GLSL, WATER_ICE_GLSL } from './water-ice.ts'
+import { CLOUD_MIRROR_GLSL } from './water-mirror.ts'
 import { RIPPLE_REPEATS, SLICK_BODY_GLSL, SLICK_RIPPLE_GLSL } from './water-slick.ts'
 import { WATER_LACE_GLSL, WATER_SURF_GLSL } from './water-surf.ts'
 import { BOAT_WAKE_GLSL } from './water-wake.ts'
@@ -145,6 +146,7 @@ const CHOP_SHADE = 1.5
 
 export const WATER_PARS_FRAGMENT = /* glsl */`
 ${CLOUD_SHADOW_GLSL}
+${CLOUD_MIRROR_GLSL}
 ${UNTILE_GLSL}
   uniform vec3 uSkyHorizon;
   uniform vec3 uSkyTop;

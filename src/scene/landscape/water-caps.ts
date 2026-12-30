@@ -298,7 +298,12 @@ export const WATER_CAPS_GLSL = /* glsl */`
       0.3,
       0.9
     );
-    float caps = smoothstep(cut, cut + 0.03, texture2D(uWaveMap, rows).r) * ${CAP_TORN.toFixed(2)};
+    float caps = smoothstep(cut, cut + 0.09, texture2D(uWaveMap, rows).r) * ${CAP_TORN.toFixed(2)};
+
+    // A cap is torn water, like everything else that breaks: solid, the biggest
+    // of them was a white egg lying on the sound.
+    if (caps > 0.0)
+      caps = scapeLace(ground, caps);
 
     // Where the frame is too wide to hold a cap, the same water is its own
     // average: the share the streaks cover, at the white they carry, so the
