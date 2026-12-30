@@ -3,7 +3,7 @@ import { MeshStandardMaterial, Vector3 } from 'three'
 import { SCAPE_CONFIG } from '../config.ts'
 import type { ScapeConfig } from '../config.ts'
 import { SHORE_STEPS, patchReach, surveyFarShore } from './farshore.ts'
-import { SKYLINE_RINGS, SPLASH_ZONE, createFarShore, littoral, plateauAt, sectionAt, skylineSubdivision } from './skyline.ts'
+import { SKYLINE_RINGS, SPLASH_ZONE, createFarShore, inletAt, littoral, plateauAt, sectionAt, skylineSubdivision } from './skyline.ts'
 
 
 const material = new MeshStandardMaterial()
@@ -143,6 +143,37 @@ describe('the far coast, as geometry', () => {
     }
 
     expect(Math.max(...crossings) - Math.min(...crossings)).toBeGreaterThan(0.2)
+  })
+
+  test('the side of a sound is arms and headlands, not a cut along a bearing', () => {
+    // Across one sound's land side, the bearing at which the ground leaves the
+    // water, ring by ring inland. A ruler has one answer for every ring.
+    const spans = shore.headlands.map(run => {
+      const first = Math.round(run.from)
+      const edges = Array.from({ length: 8 }, (_, step) => {
+        const ring = RINGS - 9 + step
+
+        for (let along = 0; along < run.arc; along += 1)
+          if (position.getY((first + along) % SHORE_STEPS * RINGS + ring) > terrain.waterLevel)
+            return along
+        return run.arc
+      })
+
+      return Math.max(...edges) - Math.min(...edges)
+    })
+
+    expect(Math.max(...spans)).toBeGreaterThan(5)
+  })
+
+  test('an inlet only carves, never at the seaward foot, and never far from a sound', () => {
+    for (let step = 0; step < 200; step += 1) {
+      const x = 700 + step * 9
+      const z = step * 13 - 900
+
+      expect(inletAt(x, z, 1, step % 30, farShore.taper, 7)).toBeWithin(0, 1 + 1e-9)
+      expect(inletAt(x, z, -1, farShore.taper, farShore.taper, 7)).toBe(1)
+      expect(inletAt(x, z, 2, 40, farShore.taper, 7)).toBe(1)
+    }
   })
 
   test('the toe is under water at the bottom of a spring tide', () => {

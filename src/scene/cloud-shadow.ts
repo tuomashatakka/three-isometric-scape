@@ -197,9 +197,9 @@ export const CLOUD_EDGE = 0.22
 export const CLOUD_REPEATS = [ 6, 16 ] as const
 
 /**
- * The billows a cloud is heaped of, as the metres one tile of the billow map
- * (the sea's slope-carrying `water.wave`) spans: a cumulus cell, and the
- * turrets on it.
+ * The billows a cloud is heaped of, as the metres one tile of the heads
+ * (`sky.heads`, `textures/cloud-heads.ts`) spans: a cumulus cell some 120 m
+ * across, and the turrets on it.
  *
  * They were the deck's alone. The shadow on the ground and the image in the sea
  * read the bank cut with a wide soft spread, so the wide frames drew a crisp,
@@ -208,7 +208,7 @@ export const CLOUD_REPEATS = [ 6, 16 ] as const
  * heap is in the shared field now: every cloud, its shadow and its image are
  * the same cells and turrets in three places.
  */
-export const BILLOW_TILES = [ 340, 117 ] as const
+export const BILLOW_TILES = [ 610, 227 ] as const
 
 /** The share of each billow scale in the heap. */
 export const BILLOW_MIX = [ 0.64, 0.36 ] as const
@@ -222,7 +222,7 @@ export const BILLOW_WIDE = 0.34
 export const BILLOW_NEAR = 0.16
 
 /** How much one unit of billow slope tilts a cloud top's facet: the turrets' relief (the deck's light). */
-export const BILLOW_RELIEF = [ 6, 6 ] as const
+export const BILLOW_RELIEF = [ 9, 15 ] as const
 
 /**
  * The heaped field, for the raw field, the heap of billows on it (`billow`,
@@ -473,12 +473,14 @@ ${CLOUD_BODY_GLSL}
   // (centred on zero), yz its slope weighted by the relief. Mipmapped off the
   // caller's own footprint, so a turret the frame cannot resolve averages to
   // nothing rather than to grit, and a ray's march asks for no derivative of
-  // where it landed. \`climb\` moves the turrets alone: a flank stands over one
-  // place all the way up, and unmoved they would run down it in streaks.
-  vec3 scapeBillow (vec2 ground, vec2 climb, vec2 across, vec2 down) {
-    vec2 drift  = ground + uCloudOffset / uCloudScale;
-    vec4 cell   = textureGrad(uBillowMap, drift * ${CELL}, across * ${CELL}, down * ${CELL});
-    vec4 turret = textureGrad(uBillowMap, (drift + climb) * ${TURRET} + vec2(0.37, 0.71), across * ${TURRET}, down * ${TURRET});
+  // where it landed. The turrets have a place of their own (\`heads\`): a turret
+  // is a ball, round from wherever it is seen, so the deck lays them square to
+  // the eye. Read where the ray landed they were sheared by the height under
+  // them, and that shear was the marbling.
+  vec3 scapeBillow (vec2 ground, vec2 heads, vec2 across, vec2 down) {
+    vec2 drift  = uCloudOffset / uCloudScale;
+    vec4 cell   = textureGrad(uBillowMap, (ground + drift) * ${CELL}, across * ${CELL}, down * ${CELL});
+    vec4 turret = textureGrad(uBillowMap, (heads + drift) * ${TURRET} + vec2(0.37, 0.71), across * ${TURRET}, down * ${TURRET});
     return vec3(
       2.0 * (${BILLOW_MIX[0].toFixed(2)} * cell.r + ${BILLOW_MIX[1].toFixed(2)} * turret.r - 0.5),
       (cell.gb - 0.5) * ${BILLOW_RELIEF[0].toFixed(2)} + (turret.gb - 0.5) * ${BILLOW_RELIEF[1].toFixed(2)}
@@ -499,7 +501,7 @@ ${CLOUD_BODY_GLSL}
 
   // The heap: x the heaped, lifted field, yzw the billow.
   vec4 scapeCloudHeap (vec2 ground) {
-    vec3 billow = scapeBillow(ground, vec2(0.0), dFdx(ground), dFdy(ground));
+    vec3 billow = scapeBillow(ground, ground, dFdx(ground), dFdy(ground));
     return vec4(scapeCloudRaw(ground) + scapeBillowLean() * billow.x + uCloudLift, billow);
   }
 
@@ -584,7 +586,7 @@ export function createCloudShadow (
     uCloudThrow:        throwBy,
     uCloudLift:         lift,
     uCloudDepth:        depth,
-    uBillowMap:         { value: textures.get('water.wave') },
+    uBillowMap:         { value: textures.get('sky.heads') },
     uWeatherBankOffset: bankOffset,
     uWeatherBankScale:  bankScale,
     uWeatherBank:       bank,
@@ -657,8 +659,7 @@ export function createCloudShadow (
 
 // perf: five texture fetches per fragment on four programs — two for the
 // detail, because a single read of it is a lattice (see `textures/untile.ts`),
-// skipped in the wide frame, the bank, and two billow reads off the sea's own
-// wave map (already uploaded, so the extra reads cost fetches and no upload) — and nothing per frame but two `Vector2`s, four floats and one
+// skipped in the wide frame, the bank, and two reads of the cloud heads — and nothing per frame but two `Vector2`s, four floats and one
 // allocation-free sky sample. The map itself belongs to the catalogue, so
 // nothing here is uploaded or freed. Ungated on every tier on purpose: a mobile
 // sky that repeats sixteen times across the frame is the broken-looking cheap

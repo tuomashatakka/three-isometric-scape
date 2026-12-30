@@ -100,9 +100,6 @@ export const TOP_STEP = 40
 /** The most a billow stands over its own mean: past it a ray through clear sky has nothing to ask. */
 const BILLOW_REACH = 0.7
 
-/** Metres the turrets move sideways for each metre they climb, over the eye's own lean. */
-const TURRET_CLIMB = 0.6
-
 /** The footprint the eye's march filters the billows over, in strides between two slices. */
 const SLICE_BLUR = 0.8
 
@@ -207,7 +204,6 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     // level for each metre up. A steep floor keeps a low camera's ray in reach.
     vec3 toEye = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
     vec2 lean  = toEye.xz / max(toEye.y, 0.4);
-    vec2 climb = vec2(-lean.y, lean.x) * ${TURRET_CLIMB.toFixed(2)};
 
     // The field under the billows is wide and smooth, so along so short a ray it
     // is a line: read at the ends. Clear sky leaves here.
@@ -243,8 +239,9 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     }
     if (deep <= 0.0) discard;
 
-    // And there the turrets themselves: what they add to the top, and to its light.
-    vec3 billow = scapeBillow(base + lean * height, climb * height, across, down);
+    // And there the turrets themselves: what they add to the top, and to its
+    // light. They face the eye, at the height of a middling flank.
+    vec3 billow = scapeBillow(base + lean * height, base + lean * ${(CLOUD_TALL / 2).toFixed(1)}, across, down);
     float over  = mix(low, high, height * ${(1 / CLOUD_TALL).toFixed(6)});
     float lift  = scapeCloudTall(over + swing * billow.x) - scapeCloudTall(over + swing * soft);
     deep        = deep + lift;
@@ -274,7 +271,7 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     // hold shade, from the sky as much as from the sun.
     float up     = height * ${(1 / CLOUD_TALL).toFixed(6)};
     float depth  = smoothstep(0.0, ${(EDGE_DEPTH * 2).toFixed(1)}, deep);
-    float hollow = smoothstep(-0.6, 0.6, billow.x);
+    float hollow = smoothstep(-0.55, 0.3, billow.x);
     vec3 colour  = mix(uShade, uLit, wrap) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow) * mix(${BASE_LIGHT.toFixed(2)}, 1.0, smoothstep(0.0, 0.7, up));
 
     // The fringe is thin enough to see the sun through: an eye looking into

@@ -59,13 +59,13 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a mid zoom's glitter keeps one grain from the near edge to the far one
 - a floe throws no shadow on the lead beside it, and the shore-fast ice is still pale and even beside land snow that has drifts
 - a hull or a skerry darkens no water
-- the far coast's waterline is a polygon at mid zoom; the skerries still wear a dark outline
+- the far coast's waterline is a polygon at mid zoom, and an inlet's shore has no surf or shelf of its own: the strip holds one waterline a bearing; the skerries still wear a dark outline
 
 *air and cloud*
 
 - the desktop's wide frames are still hazier than the phone's. it is not the bloom or the halation (their thresholds at 1.8 moved no pixel); nor the mist cards, now gone; the veil, measured off the frame's mean on the desktop and off the grey card on the phone, is the next suspect
 - the `far` sea still carries big soft cloud shadows with one dark value; a real one has a penumbra that widens with the cloud's height
-- a cloud's hollows curl like marble at 4×: the turrets are one map, sheared, where a real heap has round heads at every scale
+- a big cloud's core is one white from end to end: its cells have no shade as broad as they are
 - the clouds' shadows and the sea's image of them are still the flat field: neither knows the crowns lean
 - the mid zoom's winter sky is a flat mauve
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
@@ -107,6 +107,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - measure the print before the scene: the 1st and 99th percentile of a frame say in one line whether it has a black and a white in it. every daylight frame sat between 24 and 221 for months while the runs worked on the light
 - a cut that closes under a pixel closes to paper. merge the pieces two by two as the frame widens, and let the samples carry the edge
 - count the samples before the shading: half of what read as black, noisy props on the phone was one sample a pixel, and no material could have fixed it
+- a map borrowed from another surface brings that surface's shapes. ask what makes the thing (a rising bubble, a wave, a crack) and bake that
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake
 - a frame that prints flat may be a stop short: read what the meter asks for against its ceiling before touching a colour

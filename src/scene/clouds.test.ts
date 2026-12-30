@@ -60,8 +60,14 @@ describe('the cloud deck', () => {
     const body = source.slice(source.indexOf('void main () {\n    // The cloud at its own place'))
 
     expect(body).not.toContain('scapeCloudRaw(base + lean * height')
-    expect(body).toContain('climb * height, across, down)')
+    expect(body).toMatch(/scapeBillow\(base \+ lean \* height, base \+ lean \* [^h]*, across, down\)/)
     expect(source.match(/dFd[xy]\(/g)).toEqual([ 'dFdx(', 'dFdy(' ])
+  })
+
+  test('a turret is a ball: its place is square to the eye, and never sheared by the height under it', () => {
+    expect(source).toContain('base + lean * ${(CLOUD_TALL / 2).toFixed(1)}, across, down)')
+    expect(CLOUD_SHADOW_GLSL).toContain('(heads + drift)')
+    expect(CLOUD_SHADOW_GLSL).not.toContain('climb')
   })
 
   test('a top is heaped of billows at two scales, a cumulus cell and its turrets, read off a slope-carrying map', () => {
