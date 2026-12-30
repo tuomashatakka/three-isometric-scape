@@ -1,7 +1,7 @@
 import { BufferAttribute, Color, Mesh, PlaneGeometry } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { hash2, smoothstep } from 'threejs-scene'
-import { createSurfaceRibbon, mergeGeometryList } from 'threejs-scene/modules/assets'
+import { mergeGeometryList } from 'threejs-scene/modules/assets'
 import type { ScapeConfig } from '../config.ts'
 import type { ArchipelagoSurvey } from './archipelago.ts'
 import { dampBand, faceAmount, shadeDirection } from './aspect.ts'
@@ -19,13 +19,12 @@ import type { Footpaths } from './footpath.ts'
 import { latticeField } from './lattice.ts'
 import { surfaceQueries } from './height.ts'
 import type { GroundNormal, HeightField } from './height.ts'
+import type { Holm } from './holm.ts'
 import { crevasseAt, iceCapOf, iceClaim } from './icecap.ts'
 import { distanceToTrack, pastureInfluence, plotInfluence } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
-import type { Vec2 } from './path.ts'
 import type { PeatBank } from './peat.ts'
 import { courseRigs, rigGeometry } from './rigs.ts'
-import type { Strand } from './strand.ts'
 import { hypot } from '../hypot.ts'
 import { gradientNoise } from '../noise.ts'
 
@@ -694,74 +693,54 @@ function terrainMesh (geometry: BufferGeometry, material: Material): Mesh {
   return terrain
 }
 
+/** How coarsely a holm is drawn, against an island's own density: the outer fells' answer, a little finer. */
+const HOLM_DETAIL = 0.6
+
+/** No path has been worn on a holm. */
+const UNTRODDEN: Footpaths = { paths: [], wearAt: () => 0 }
+
 /**
- * The bar between two patches, as geometry.
- *
- * The height field has it — `createCompositeField` folds it in as a maximum —
- * but nothing *draws* it: the terrain is one patch per island, the patches stop
- * at their own edges by construction, and between them is the seabed quad nine
- * metres down. So the crest is a strip of its own, draped on the composite field
- * the same way the cart ruts are draped on the ground they run over, and merged
- * into the same single terrain draw.
- *
- * Five edges rather than three. The outer pair sit out where the skirt has
- * already fallen back to the seabed, which is what puts the seam under several
- * metres of water instead of along the waterline where it would be read as a
- * cut edge.
- *
- * Sampled from the composite field rather than from a drawn surface, and that is
- * the one place in this scape where those two are the same thing: over the gap
- * there is no drawn terrain for the strip to stand off from.
+ * One holm's patch, by the island painter: beach, meadow, heath and scree fall
+ * where they do on any island. The painter wants a layout, and nobody has laid
+ * anything out here, so its yard and track are off the edge of the world.
  */
-/**
- * One island's local field, with the bar's own claim folded into it.
- *
- * Local coordinates in and local heights out, so the patch sampler is unchanged
- * — the translation to world space and back happens here, in the one place that
- * knows the patch has an origin at all.
- */
-function withStrand (field: HeightField, strand: Strand, origin: Vec2): HeightField {
-  const heightAt = (x: number, z: number): number =>
-    Math.max(field.heightAt(x, z), strand.heightAt(x + origin.x, z + origin.z))
+function holmGeometry (
+  config:       ScapeConfig,
+  holm:         Holm,
+  field:        HeightField,
+  baseSegments: number,
+): BufferGeometry {
+  const size              = holm.reach * 2
+  const away              = config.archipelago.worldSize * 4
+  const wild: ScapeLayout = {
+    yard:       { x: away, z: away, radius: 1, level: 0 },
+    track:      { points: [{ x: away, z: away }, { x: away + 1, z: away }], width: 1 },
+    plots:      [],
+    ridges:     [],
+    pasture:    null,
+    mill:       null,
+    chapel:     null,
+    creek:      null,
+    extent:     holm.reach,
+    landRadius: holm.radius,
+    waterLevel: config.terrain.waterLevel,
+    shoreBand:  config.terrain.shoreBand,
+  }
+  const heightAt = (x: number, z: number): number => field.heightAt(x + holm.x, z + holm.z)
+  const segments = patchSegments(config.terrain.size, size, baseSegments, HOLM_DETAIL)
+  const geometry = terrainGeometry(
+    { ...config, terrain: { ...config.terrain, size }},
+    wild,
+    latticeField({ heightAt, ...surfaceQueries(heightAt) }, size / segments, -holm.reach, -holm.reach),
+    UNTRODDEN,
+    segments,
+    null,
+    null,
+    null,
+    null,
+  )
 
-  return { heightAt, ...surfaceQueries(heightAt) }
-}
-
-function strandGeometry (config: ScapeConfig, strand: Strand, field: HeightField): BufferGeometry | null {
-  const { width }      = config.strand
-  const { waterLevel } = config.terrain
-  const sand           = new Color(config.palette.shore)
-  const silt           = new Color(config.palette.silt)
-  const shingle        = new Color(config.palette.scree)
-
-  return createSurfaceRibbon({
-    path:   strand.points,
-    across: [ -2.4, -1.15, 0, 1.15, 2.4 ].map(edge => edge * width),
-    step:   3,
-
-    // Lifted by a hand's breadth. Both ends overlap the island patch they run
-    // into, which draws its own copy of the bar's rounded root — the two agree
-    // about the height to the millimetre, and two coplanar surfaces are a
-    // z-fight that flickers as the camera moves.
-    heightAt: (x, z) => field.heightAt(x, z) + 0.05,
-
-    colorAt: ({ x, z, u }, target) => {
-      const depth = waterLevel - field.heightAt(x, z)
-
-      // Shingle along the dry crown, sand at the waterline, silt out on the
-      // drowned skirt. The crown reads as coarser than the beach on purpose: a
-      // bar is what the sea could not carry any further.
-      target.copy(depth > 0 ? silt : sand)
-
-      if (depth <= 0)
-        target.lerp(shingle, (1 - Math.abs(u - 0.5) * 2) * 0.45)
-      else
-        target.lerp(silt, Math.min(1, depth * 0.4))
-
-      const grain = hash2(x * 0.09, z * 0.09) * 0.16
-      target.multiplyScalar(0.9 + grain)
-    },
-  })
+  return geometry.translate(holm.x, 0, holm.z)
 }
 
 /**
@@ -796,7 +775,7 @@ function skerrySegments (config: ScapeConfig, side: number, baseSegments: number
 /**
  * The rocks in the open sea, as geometry.
  *
- * Same standing as the bar: the composite field has them — `surveySkerries` is
+ * Same standing as a holm: the composite field has them — `surveySkerries` is
  * folded in as a maximum — but nothing *draws* them, because the terrain is one
  * patch per island and between the patches is the seabed quad. So each rock gets
  * a small patch of its own, sampled from the composite field and merged into the
@@ -811,7 +790,7 @@ function skerrySegments (config: ScapeConfig, side: number, baseSegments: number
  * bands by height above *its* waterline and would put meadow on anything with a
  * metre of freeboard; a rock that the sea washes over has no soil on it at all.
  * So it is bare stone, wet to the tideline and bleached above it, with the same
- * hashed grain the bar uses so the two read as the same world.
+ * kind of hashed grain the islands carry.
  *
  * All four colours are already in the palette and none of them is new. The
  * tideline is `streambed`, which the beck's channel already uses and which the
@@ -887,8 +866,8 @@ function skerryGeometry (
 }
 
 /**
- * One seabed, every island's patch, the bar between two of them and the rocks in
- * the water between all of them, merged into one draw. Each patch keeps its own
+ * One seabed, every island's patch, the holms and the rocks in the water
+ * between them, merged into one draw. Each patch keeps its own
  * metres-per-segment density.
  */
 export function createArchipelagoTerrain (
@@ -925,15 +904,8 @@ export function createArchipelagoTerrain (
       landmass.detail,
     )
 
-    // The patch draws its own share of the bar. A strand's rounded root reaches
-    // a couple of dozen metres inland of the shore it starts at, and a patch
-    // sampled from its local field alone would draw the island the bar is *not*
-    // joined to — with the strip then hovering over ground that had never heard
-    // of it.
-    const exact  = archipelago.strand
-      ? withStrand(landmass.survey.field, archipelago.strand, landmass.origin)
-      : landmass.survey.field
-    const size   = landmass.config.terrain.size
+    const exact = landmass.survey.field
+    const size  = landmass.config.terrain.size
 
     // Read through a lattice on the mesh's own vertices: each vertex asks the
     // field once, and the slope and normal the painter wants come off its
@@ -975,13 +947,7 @@ export function createArchipelagoTerrain (
     }
   }
 
-  if (archipelago.strand) {
-    const bar = strandGeometry(config, archipelago.strand, archipelago.field)
-
-    if (bar)
-      pieces.push(bar)
-  }
-
+  pieces.push(...archipelago.holms.list.map(holm => holmGeometry(config, holm, archipelago.field, baseSegments)))
   pieces.push(...skerryGeometry(config, archipelago, baseSegments))
 
   const merged = mergeGeometryList(pieces, false)

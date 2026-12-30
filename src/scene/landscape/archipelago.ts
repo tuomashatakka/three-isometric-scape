@@ -8,6 +8,8 @@ import type { ShoreLighting } from './shore-lights.ts'
 import type { Footpath, Footpaths } from './footpath.ts'
 import { surfaceQueries } from './height.ts'
 import type { HeightField } from './height.ts'
+import { assertHolmsClear, createHolms } from './holm.ts'
+import type { Holms } from './holm.ts'
 import { createPathQuery } from './path.ts'
 import type { Vec2 } from './path.ts'
 import { surveySkerries } from './skerry.ts'
@@ -16,8 +18,6 @@ import { surveyShoals } from './shoal.ts'
 import type { ShoalBanks } from './shoal.ts'
 import { surveyScape } from './survey.ts'
 import type { ScapeSurvey } from './survey.ts'
-import { surveyStrand } from './strand.ts'
-import type { Strand } from './strand.ts'
 import { BOAT_HULL_RADIUS, createWaterways, createWorldPort } from './waterway.ts'
 import type { WaterwayNetwork, WorldPort } from './waterway.ts'
 
@@ -58,18 +58,17 @@ export interface ArchipelagoSurvey {
   home:       LandmassSurvey
 
   /**
-   * The bar joining two of the islands, or `null` on an archipelago with none.
+   * The wild islands between the patches, always present and sometimes empty.
    *
-   * Published rather than kept inside the field, because the terrain has to
-   * *draw* it: the patches stop at their own edges and there is nothing between
-   * them but the seabed quad nine metres down. See `landscape/terrain.ts`.
+   * Published because the terrain has to draw them and the scatter has to aim at
+   * them: no patch covers the water they stand in. See `landscape/holm.ts`.
    */
-  strand: Strand | null
+  holms: Holms
 
   /**
    * The rocks out in the open water, always present and sometimes empty.
    *
-   * Published for the same reason the bar is: the terrain has to *draw* them,
+   * Published for the same reason the holms are: the terrain has to *draw* them,
    * because the patches stop at their own edges and between them is one seabed
    * quad nine metres down. See `landscape/skerry.ts`.
    */
@@ -79,7 +78,7 @@ export interface ArchipelagoSurvey {
    * The banks out in the sounds, always present and sometimes empty.
    *
    * Published for the report rather than for the terrain, which is the one
-   * thing that separates it from the bar and the guard: a bank is never drawn.
+   * thing that separates it from the holms and the guard: a bank is never drawn.
    * See `landscape/shoal.ts`.
    */
   shoals: ShoalBanks
@@ -149,10 +148,29 @@ function assertSeparate (config: ScapeConfig): void {
     }
 }
 
+/** The holms, checked against the islands they stand between. */
+function surveyHolms (config: ScapeConfig): Holms {
+  const holms = createHolms(config)
+
+  assertHolmsClear(config, holms, config.archipelago.landmasses.map(spec => {
+    const { size, islandOuter, isles } = landmassTerrain(config, spec)
+
+    // An island with islets of its own fills its patch; another ends at its
+    // falloff, and a quarter more for the headlands the coast warp puts out.
+    return {
+      id:    spec.id,
+      x:     spec.origin[0],
+      z:     spec.origin[1],
+      clear: size * 0.5 * (isles.length ? 1 : islandOuter * 1.25),
+    }
+  }))
+  return holms
+}
+
 function createCompositeField (
   config:     ScapeConfig,
   landmasses: readonly LandmassSurvey[],
-  strand:     Strand | null,
+  holms:      Holms,
   skerries:   SkerryGuard,
   shoals:     ShoalBanks,
 ): ArchipelagoField {
@@ -178,19 +196,13 @@ function createCompositeField (
       ? landmass.survey.field.heightAt(x - landmass.origin.x, z - landmass.origin.z)
       : seabed
 
-    // A maximum, never a minimum, and never conditional on which patch answered.
-    // The bar may raise the seabed it lies on and must not lower the island it
-    // runs into — which is also what lets both of its ends simply vanish under
-    // the rising shore instead of needing a join. Off the bar `heightAt` returns
-    // the seabed, so this is already the no-op a branch would have been.
-    //
-    // The guard folds in on exactly the same terms, and after the bar for the
-    // same reason: both are world-space terms over ground that has already been
-    // dispatched, and a rock is not allowed to cut into anything either.
-    const raised = strand ? Math.max(ground, strand.heightAt(x, z)) : ground
+    // A maximum, never a minimum, and never conditional on which patch answered:
+    // a holm and a rock may raise the seabed they stand on and must not lower an
+    // island they lie off. Away from both the answer is the seabed.
+    const raised = Math.max(ground, holms.heightAt(x, z))
 
     // The banks fold in last and on the same terms again. Last because they are
-    // the only one of the three that is never drawn: a bar and a rock both have
+    // the only one of the three that is never drawn: a holm and a rock both have
     // geometry which has to agree with the field, and a bank has none, so
     // nothing downstream can be surprised by it arriving after them.
     return Math.max(Math.max(raised, skerries.heightAt(x, z)), shoals.heightAt(x, z))
@@ -360,18 +372,12 @@ function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
   if (!home)
     throw new Error('the archipelago has no home landmass')
 
-  // Surveyed before the field, because the field is what they are folded into —
-  // and surveyed from the landmasses' own local fields, so the shore the bar
-  // starts at is the shore that island's coast warp actually put there.
-  //
-  // The guard comes after the bar and before the field, which settles the one
-  // ordering question the two of them have: a rock may not stand on the bar, so
-  // the bar has to exist to be asked. And both are in the field before the
-  // ferry network is planned over it, which is what makes the boats route round
-  // the rocks by the clearance test they were already running rather than by a
-  // second rule written for skerries.
-  const strand   = surveyStrand(config, landmasses)
-  const skerries = surveySkerries(config, landmasses, strand)
+  // Before the field, because the field is what they are folded into, and the
+  // holms before the rocks, because a rock may not stand on one. Both are in it
+  // before the ferry network is planned, so the boats round them by the clearance
+  // test they already run.
+  const holms    = surveyHolms(config)
+  const skerries = surveySkerries(config, landmasses, holms)
   const shoals   = surveyShoals(config, landmasses)
 
   // Last of the surveys and dependent on none of them: the far coast is solved
@@ -383,7 +389,7 @@ function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
   // before anything that is about the islands. The one survey in here that
   // depends on another survey's output rather than on the config.
   const shoreLights = surveyShoreLights(config, farShore)
-  const field       = createCompositeField(config, landmasses, strand, skerries, shoals)
+  const field       = createCompositeField(config, landmasses, holms, skerries, shoals)
   const paths       = createWorldPaths(landmasses)
   const ports       = projectPorts(config, field, landmasses)
 
@@ -396,7 +402,7 @@ function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
   return {
     landmasses,
     home,
-    strand,
+    holms,
     skerries,
     shoals,
     farShore,

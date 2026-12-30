@@ -164,7 +164,7 @@ fell/fell @ (300,-480)  land 13.9% peak 14.94m  paths 15  jetty (322,-393)  mill
 shield/shield @ (0,520)  land 16.5% peak 22.85m  paths 13  jetty (-50,557)  mill (17,555.9)  peat NONE
 waterways 5 legs 2515.5m  connected OK  wet OK  clearance 0.55m
 boats 5  separation 115.79m  conflicts 0
-strand sound<->fell  len 450m  crest 1.1m  lowest 0.4m  CONNECTED
+holms 16  12.5ha of dry ground  crowns 3.2..12.5m over the water
 skerries 59 in 16 guards  widest 23.7m  lowest 0.8m over the water  nearest island 76.4m
 roost 16 gates  tightest 6.1m  widest 37.9m  6.2% of the water  nearest 53.6m out  springs 0.72
 seals 246 on 23/59 rocks in 13 guards  ashore 246 low / 189 high  ledges 0.21..1.4m over mean  springs ±0.4m
@@ -749,6 +749,7 @@ the primitives themselves — `box`, `cyl`, `cone`, `ball`, `hedron`, `plank`, `
 | `farshore.ts` | the coast on the other side of the water: the ring survey, the periodic `ringNoise` the three fields are read from, and `patchReach` — the support function that is the whole guarantee the far coast never stands inside the archipelago |
 | `skyline.ts` | that coast as one static mesh — fifteen rings a bearing, carved by relief and bays through `sectionAt` (which the shore lights stand on), collapsed to the seabed where the sounds are, with the sides of a sound cut into arms by `inletAt` |
 | `shore-lights.ts` | the places on that coast and the windows they have lit — a search over the same ring, scored on shelter, nearness to a sound and whether the crest can carry the village's own roofline, plus `ROOFLINE` / `SCATTER` / `roomFor` |
+| `holm.ts` | the wild islands between the holdings, off `archipelago.holms` in world metres: `createHolms` folds them into the composite field, `assertHolmsClear` throws where one would touch an island or leave the world. add one by adding a row to `config-holms.ts` |
 | `shoal.ts` | the drowned banks trailing off the islands' downdrift flanks — one per island the sound leaves room for, folded into the composite field after the bar and the guard, and drawn by nothing |
 | `wreck.ts` | the *lowest* rock in the ring — the beacon's search inverted — the line a hull came to rest on it along, and `WRECK_FOOTING` / `WRECK_BEARING` |
 | `mill.ts` | the exposed shoulder a windmill stands on, and the doorstep at the foot of its stair |

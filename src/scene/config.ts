@@ -19,6 +19,8 @@ import { SCAPE_GUARD } from './config-guard.ts'
 import type { GuardConfig } from './config-guard.ts'
 import { SCAPE_CREEL } from './config-creel.ts'
 import type { CreelConfig } from './config-creel.ts'
+import { SCAPE_HOLMS } from './config-holms.ts'
+import type { HolmSpec } from './config-holms.ts'
 import { SCAPE_LANDMASSES } from './config-landmasses.ts'
 import { SCAPE_PALETTE } from './config-palette.ts'
 import type { ScapePalette } from './config-palette.ts'
@@ -611,6 +613,9 @@ export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, 
   archipelago: {
     worldSize:  number
     landmasses: readonly LandmassSpec[]
+
+    /** The wild islands between them. An empty list is open water. */
+    holms: readonly HolmSpec[]
   }
 
   /**
@@ -1254,6 +1259,7 @@ export const SCAPE_CONFIG = {
   archipelago: {
     worldSize:  1_520,
     landmasses: SCAPE_LANDMASSES,
+    holms:      SCAPE_HOLMS,
   },
   boats: {
     speed:         4.2,

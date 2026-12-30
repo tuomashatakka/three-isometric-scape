@@ -113,8 +113,9 @@ export function createGroundContact (
       const landmass = field.landmassAt(x, z)
       const patch    = landmass && drawn.get(landmass.id)
 
+      // A holm may stand in the empty corner of a patch, and is drawn over it.
       return patch && landmass
-        ? patch(x - landmass.origin.x, z - landmass.origin.z)
+        ? Math.max(patch(x - landmass.origin.x, z - landmass.origin.z), archipelago.holms.heightAt(x, z))
         : field.heightAt(x, z)
     },
 

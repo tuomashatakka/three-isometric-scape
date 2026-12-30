@@ -279,7 +279,7 @@ export function creelStats (survey: ArchipelagoSurvey, config: ScapeConfig): Map
  * deepest water is not on the straight line between the ends.
  *
  * Sampled off the *island's own* field rather than the composite one, which is
- * the opposite of what {@link strandStats} does and for a reason worth writing
+ * the opposite of what {@link holmStats} does and for a reason worth writing
  * down: `createCompositeField` folds the guard in as a maximum, and the guard
  * answers with the seabed wherever it has no rock — so the composite is floored
  * at `waterLevel - seabedDrop` and cannot report anything deeper than nine
@@ -287,7 +287,7 @@ export function creelStats (survey: ArchipelagoSurvey, config: ScapeConfig): Map
  * mask saturates at `MAX_DEPTH`, well above the floor, and the ferry planner
  * only ever wants to know whether there is *enough* water), but a trench is
  * precisely the thing it cannot measure. The patch geometry is built from the
- * island's local field — see `withStrand` in `landscape/terrain.ts` — so that is
+ * island's local field — see `landscape/terrain.ts` — so that is
  * also the ground the scape actually draws.
  */
 export function fjordStats (survey: ArchipelagoSurvey): FjordStats[] {
@@ -355,52 +355,27 @@ export function fjordStats (survey: ArchipelagoSurvey): FjordStats[] {
   })
 }
 
-/**
- * The bar, walked end to end.
- *
- * Sampling the *composite* field rather than the strand's own profile, and that
- * is the whole point of the check: what a walker meets is the maximum of the bar
- * and whatever patch it is over, which is the thing the rest of the scape
- * actually reads. Asking the strand what it thinks it is would answer a question
- * nobody had.
- */
-export function strandStats (survey: ArchipelagoSurvey, config: ScapeConfig): MapStats['strand'] {
-  const { strand } = survey
+/** The holms: how many, how much dry ground they add, and the lowest and highest of their crowns. */
+export function holmStats (survey: ArchipelagoSurvey, config: ScapeConfig): MapStats['holms'] {
+  const water  = config.terrain.waterLevel
+  const step   = 2
+  const crowns = survey.holms.list.map(() => -Infinity)
+  let dry      = 0
 
-  if (!strand)
-    return null
+  for (const [ index, { x, z, reach }] of survey.holms.list.entries())
+    for (let dx = -reach; dx <= reach; dx += step)
+      for (let dz = -reach; dz <= reach; dz += step) {
+        const over = survey.field.heightAt(x + dx, z + dz) - water
 
-  const steps = 240
-  const from  = strand.points[0]
-  const to    = strand.points[strand.points.length - 1]
-  let lowest   = Infinity
-
-  for (let step = 0; step <= steps; step += 1) {
-    const t = step / steps
-    const x = from.x + (to.x - from.x) * t
-    const z = from.z + (to.z - from.z) * t
-
-    // Widthwise as well as lengthwise: the centreline wanders, so a straight
-    // walk between the anchors leaves it and comes back. The best the bar offers
-    // across a few metres either side is what a walker would find.
-    let best = -Infinity
-
-    for (let across = -3; across <= 3; across += 1) {
-      const dx = -(to.z - from.z) / strand.length * across * config.strand.width * 0.5
-      const dz = (to.x - from.x) / strand.length * across * config.strand.width * 0.5
-
-      best = Math.max(best, survey.field.heightAt(x + dx, z + dz))
-    }
-
-    lowest = Math.min(lowest, best)
-  }
+        crowns[index] = Math.max(crowns[index], over)
+        dry          += over > 0 ? step * step : 0
+      }
 
   return {
-    between:   [ ...config.strand.between ] as [ string, string ],
-    length:    round(strand.length),
-    crest:     config.strand.crest,
-    lowest:    round(lowest - config.terrain.waterLevel),
-    connected: lowest > config.terrain.waterLevel,
+    count:   crowns.length,
+    hectare: round(dry / 10_000),
+    lowest:  crowns.length ? round(Math.min(...crowns)) : 0,
+    highest: crowns.length ? round(Math.max(...crowns)) : 0,
   }
 }
 

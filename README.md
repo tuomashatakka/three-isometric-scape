@@ -243,11 +243,12 @@ src/
     ├── weather-bank.ts             the one world-sized field: what stops every frame-sized tile reading as wallpaper
     ├── config.ts                   the public tuning surface
     ├── config-landmasses.ts        the six islands, as a table rather than as schema
+    ├── config-holms.ts             the sixteen wild islands between them: place, size, crown and lean
     ├── config-guard.ts             the guard's own slice of the schema: rocks, weed, seals
     ├── config-haar.ts              the night bank's own slice: the top, the band, and what takes it away
     ├── config-halo.ts              the ring's own slice: the lead ahead of the fall, the dogs, the shaft
     ├── config-shafts.ts            the beams' own slice: the brightness, the reach up the deck, the taper
-    ├── config-sites.ts             every holding's surveyed sites: creek, beck, tarn, peat, strand, causeway, paths, mill, chapel, smokehouse, pier, croft, beacon
+    ├── config-sites.ts             every holding's surveyed sites: creek, beck, tarn, peat, causeway, paths, mill, chapel, smokehouse, pier, croft, beacon
     ├── config-sea.ts               the sea surface and the tide
     ├── config-lights.ts            the cursor lamp, the hearths and the windows
     ├── config-swash.ts             the wash's own slice: the run-up, the ceiling, and what the lee keeps
@@ -343,6 +344,7 @@ src/
     │   ├── tarn-water.ts           the still sheet lying in that basin, and the winter it gets first
     │   ├── peat.ts                 the turf cutting on the moor: where it is dug, and the step it leaves
     │   ├── causeway.ts             the bar out to the nearest rock, and the tide that takes it back
+    │   ├── holm.ts                 the wild islands between the holdings: a coast, a crown and a shelf each, in world space
     │   ├── skerry.ts               the bare rocks standing in the water between the islands
     │   ├── shoal.ts                the drowned banks trailing off the islands' downdrift flanks
     │   ├── fjord.ts                the drowned valley cut through one island's coast
@@ -814,7 +816,6 @@ the opening frame had no blue anywhere in it. the sea was a khaki plate (≈ rgb
 - **the water has a body.** [`landscape/water-body.ts`](src/scene/landscape/water-body.ts) replaces the two grey stops with beer–lambert: the beach's own sand, wetted (`BED_WET`), seen down and back up through `WATER_ABSORPTION` per metre (red 1.2, green 0.42, blue 0.55: coastal water, peat-stained, so the shelves go green-turquoise and not caribbean cyan), against `deepWater`, which is now the colour a deep body scatters back. `palette.shallowWater` is gone.
 - **every island stands on its shelf.** the height field is islands on a bathtub — the bed falls from a metre under the waterline to the flat floor nine metres down in one survey cell — so the body above only ever saw deep water and the wide frames' islands read as stickers on a plate. [`landscape/shelf.ts`](src/scene/landscape/shelf.ts) lays a shelf over the shore mask's depth grid: an exact euclidean distance from the shallows (`distanceField`; the chamfer it replaced had octagons for level sets, so every seaward bearing baked off it took one of eight values), `SHELF_FOOT` (0.9 m) at the coast to the mask's saturation a shelf's width out, the width a world field from 30 m (steep-to rock) to 210 m (a planed bank), the profile convex (`SHELF_PROFILE` 1.15) so the bank runs shallow and breaks at its edge. it only ever makes water shallower, never dry; the body, the surf band, the shallows that freeze first and the caustics all read it, because they are one bed. the roost and the shelter keep the raw plan — a gate is where the *land* pinches the water. no draw, uniform or fetch: one more pass over a grid the bake already holds.
 - **so does the far coast.** the bathymetry mask covers the inhabited square and the far coast stands outside it, so the largest coast in every wide frame met black water along a knife line. [`coastline.ts`](src/scene/landscape/coastline.ts) solves each half-degree bearing's waterline off the coast's own section (`sectionAt`, marched and bisected) and bakes it, with the shelf's width there, into a 720×1 half-float strip; `scapeShore` reads it by the fragment's bearing beyond the nearest the coast comes and takes the shallower bed, seaward bearing and all — so the tint, the alpha ramp, the surf, the caustics and the ice reach the far coast with no new term. a beach a tenth of the shelf wide lets the sheet thin out over the coast's toe instead of ending at a guess.
-- **the bar between the northern islands bows.** a tombolo is built where the refracted swell meets in the lee of two islands, so [`strand.ts`](src/scene/landscape/strand.ts) lays it as one arc (`BOW`, 13% of its span) under the wander; the ruled causeway the `noon` frame drew is gone.
 - **distance takes the blue first.** [`aerial.ts`](src/scene/aerial.ts) mixes each channel by its own optical depth, `AIR_SPECTRUM` (0.85, 1, 1.4), weighted to unit luminance so the haze is exactly as strong as before and only its hue moved. the sky and haze palette (`sky`, `fog`, `skyTop`) moved from grey-green to the blue-grey of a northern overcast.
 
 the full and lite lake fragments were two near-copies kept in step by hand. they are one generator now, `waterColorFragment(full)`, and differ only in the glitter: the two reads the phone cannot afford. they live in [`water-shader.ts`](src/scene/landscape/water-shader.ts); [`water.ts`](src/scene/landscape/water.ts) builds the lake and drives it.
@@ -1374,13 +1375,24 @@ their profile is a **plateau with a skirt, not a dome**, and that decides whethe
 
 there are fifteen, grouped rather than evenly spread — a close western pair, a southern chain thinning as it runs out, one substantial north-eastern outlier, skerries filling the gaps — because a ring of like-sized islets at even bearings reads as decoration however well each one is modelled. each clears the mainland's *warped* shore and its neighbours' skirts, which is the difference between an archipelago and a reef. they get the same coast warp the mainland does, sampled in each islet's own frame seven times tighter: at world scale the warp is nearly constant across a disc eight metres wide and would only nudge the whole islet sideways.
 
+## holms: wild islands in the open water
+
+an island in `config-landmasses.ts` is a holding: a farm, a jetty, a mill, a chapel and a survey to site them. the water between the six had nothing in it but rocks. a **holm** ([`holm.ts`](src/scene/landscape/holm.ts), placed by [`config-holms.ts`](src/scene/config-holms.ts)) is an island nobody lives on: four metres' to a dozen metres' crown, beach, heath and wood, and no survey.
+
+- **in world space.** it stands between the patches, so it is folded into the composite field as a maximum, like the rocks. the sea's bed and surf, the ferry routes, the shelter map and the scatter read it there and were told nothing.
+- **a coast sized on itself.** the shore wanders by three octaves of noise whose sizes are shares of the holm's radius, so the smallest has headlands and coves as the largest does.
+- **the island painter draws it** with a layout whose yard and track are off the edge of the world, into the one terrain mesh. trees and stones land on it because it is a region of the spot sampler, area-weighted.
+- **it keeps clear.** `assertHolmsClear` throws where a shelf would run up an island's shore or off the world. rocks keep off its shelf.
+
+the bar of shingle that joined the two northern islands is gone, and they are two islands again. the ferries' circuit is a quarter shorter for it.
+
 ## the guard out in the open sea
 
 `terrain.isles` belong to an island: they are raised inside one patch's own frame, out of that patch's own falloff, and every one of them is authored as a position and a radius in that island's config. the water *between* the islands had nothing in it at all. the archipelago is fifteen hundred metres across, five patches of it are inhabited, and the rest was one flat seabed quad nine metres down with a lake drawn over it — which at both pulled-out poses is most of the frame and reads as paint.
 
 `config.skerries` is a **guard**: chains of bare rock standing out in that water, in [`landscape/skerry.ts`](src/scene/landscape/skerry.ts).
 
-**it is the second landform built in world space, and the second for the same reason.** the patches deliberately do not overlap — `assertSeparate` is what keeps a height query dispatching to exactly one of them — so anything between them has to be a term added *after* the composite field has dispatched, exactly as the strand is. it folds in as a **maximum**, never a minimum: a rock may raise the seabed it stands on and must never cut into an island it happens to lie off.
+**it is the second landform built in world space, and the second for the same reason.** the patches deliberately do not overlap — `assertSeparate` is what keeps a height query dispatching to exactly one of them — so anything between them has to be a term added *after* the composite field has dispatched, exactly as a holm is. it folds in as a **maximum**, never a minimum: a rock may raise the seabed it stands on and must never cut into an island it happens to lie off.
 
 **almost none of what a skerry does is written in `skerry.ts`.** the guard is in the one height field, and every reader of that field picks it up for nothing:
 
@@ -1438,11 +1450,11 @@ the guard had rocks, a weed band round the bottom of them and a lichen crust on 
 
 fifteen islets stood off the home island and every one of them was reached by boat. the nearest of them — the broad north-eastern outlier the light already stands on — is **thirteen metres of water** from the mainland's own warped coast, which is a distance people walk rather than row. `config.causeway` is the shingle bar across it, in [`landscape/causeway.ts`](src/scene/landscape/causeway.ts).
 
-**it is the third bar in the scape and the first one built inside a patch.** [`strand.ts`](src/scene/landscape/strand.ts) joins two *landmasses* and [`skerry.ts`](src/scene/landscape/skerry.ts) stands rocks between them, and both have to be world-space terms folded into the composite field after the dispatch, because the ground between two patches belongs to neither of them. an islet is not between patches — it is raised inside one, in the frame that island's yard, coast, beck and landing all agree about. so the crossing can be **surveyed** rather than merely drawn, and that buys three things a world-space bar could not have had:
+**it is built inside a patch.** [`holm.ts`](src/scene/landscape/holm.ts) and [`skerry.ts`](src/scene/landscape/skerry.ts) stand ground between the islands, and both have to be world-space terms folded into the composite field after the dispatch, because the ground between two patches belongs to neither of them. an islet is not between patches — it is raised inside one, in the frame that island's yard, coast, beck and landing all agree about. so the crossing can be **surveyed** rather than merely drawn, and that buys three things a world-space bar could not have had:
 
 - it is sited *against the boats*. the landing and the harbour are found first, on the island as it is, and the search is told to keep `causeway.clear` metres away from both. a bar laid across the water the jetty stands in is a bar the ferry cannot get past, and the fleet finds that out by failing to route rather than by looking wrong.
 - it is folded into that island's **own** height field, so the island's terrain patch draws it at the island's own resolution. no geometry, no material and no draw call of its own — the crossing is a handful of quads of a patch that already existed.
-- everything downstream inherits it for nothing, exactly as the inlet and the tombolo do. the bathymetry mask bakes off the field so the water knows the bar is there, the altitude bands paint it as shore because that is the height it is, the ferry lanes test depth so they round it, and `scape:map` samples it so the crossing draws in ascii without the script being told.
+- everything downstream inherits it for nothing, exactly as the inlet does. the bathymetry mask bakes off the field so the water knows the bar is there, the altitude bands paint it as shore because that is the height it is, the ferry lanes test depth so they round it, and `scape:map` samples it so the crossing draws in ascii without the script being told.
 
 **the crest is measured against the tide, not chosen.** `causeway.crest` is 0.22 m over mean water at the lowest point of the bar. half the spring range is 0.4 m, so the springs close over the middle of the crossing for a little under a third of every cycle; half the *neap* range is 0.18 m, so at the quarters of the month the sea never reaches it at all. that band is the whole design — a crossing the sea covers twice a day is a ford, and one it never covers is a mole — and the two numbers that define it live in different sections, which is why `causeway.test.ts` states the band as a fact rather than the readme stating it as a claim.
 

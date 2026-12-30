@@ -14,7 +14,7 @@ import type { Vec2 } from './path.ts'
  * ground — otherwise a farm gets sited in the middle of it.
  *
  * Which is why this is a term in the raw ground rather than a landform folded
- * into the composite field the way `strand.ts` and `skerry.ts` are. Those two
+ * into the composite field the way `holm.ts` and `skerry.ts` are. Those two
  * are between the islands, where nothing is ever surveyed; this one is *in* one,
  * where everything is. `baseAt` in `layout.ts` is the one place the raw ground
  * is read — by the height field the terrain is built from and by every placement
