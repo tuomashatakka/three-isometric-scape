@@ -984,6 +984,16 @@ cost: no draw, program, texture or uniform. a cloud fragment takes 28 texture re
 
 **and the coast wears it.** every second wave broke at the depth the biggest one does, which on these shelves is a hundred metres out, and the shore had no white at all: loose commas adrift round a bare island. two things changed. most sets break on the inner bank and only the rare big one out on the shelf (`SURF_SETS`). and the wash is measured past the shelf's foot (`WASH_REACH`), not from the waterline: the bank drops to its foot inside two texels of the mask, so a wash on the bank alone was a metre wide and no frame drew it. it runs widest where the coast faces the swell, and a lee keeps a thin line. a whitecap goes through the same lace, where the biggest used to be a white egg.
 
+## a cloud is a hill before it is a heap: lit flanks and blue lees
+
+every turret had its light and the cloud had none. the facet's broad slope was read across the *eye's* bearing over 40 m, a few hundredths against a billow's own slope of one or more, so a cloud half a kilometre wide printed one white from end to end.
+
+- **the flank faces the sun** ([`clouds.ts`](src/scene/clouds.ts), `flankSlope`): one read of the raw field, `FLANK_STEP` (110 m) toward the sun, against the middle of the eye's ray. the light asks for no other bearing, so the read across the eye is gone and the count is the same. the slope saturates at `FLANK_STEEP`, so a steep side keeps its turrets.
+- **a crown has a summit** (`CROWN_OVER` 0.55): at 0.4 every wide cloud reached the 150 m ceiling a little way in and was a plateau from there.
+- **the lee is lit by the zenith** (`LEE_HUE`): the hemisphere light is averaged with its hazy rim, and a crown stands above the haze. luminance of one, so the hue moves and the depth of the shade does not.
+
+no draw, pass, program, uniform or texture read was added. `scapeCloudOver` is the field over its cut, lifted by the cover, and the deck's rays, the shadow's column and the heap all start from it.
+
 ## one sky: the cloud stands beside its shadow, and the air under it is out of the sun
 
 three readers of one sky disagreed about its shape. the deck drew turreted cumulus; the shadow on the ground and the sea's mirror read the weather bank cut with a wide soft spread — a blurred grey blot under a crisp cloud. and the shadow was thrown from the deck's drawn 34 m, seventy metres at the tour's hours, a few pixels of a 1400 m frame: it lay under its own cloud, and the deck hid it. zeroing `atmosphere.cloudShadow` moved **0.3 %** of the archipelago frame.

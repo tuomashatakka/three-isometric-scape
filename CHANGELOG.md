@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the clouds have a lit side and a shaded one, and the shade is the sky's blue
+
+the opening frame is half cloud, and every big cloud in it was one even white from end to end.
+
+- **flanks** ([`clouds.ts`](src/scene/clouds.ts), `flankSlope`): a cloud is lit as a hill before it is lit as a heap of turrets. its slope is read toward the sun over 110 m, where it was read across the eye over 40 m and lost under the turrets' own. crowns glow, and their lee falls into shade as broad as they are
+- **towers** ([`cloud-volume.ts`](src/scene/cloud-volume.ts)): a crown reaches its full height deeper into the cloud (`CROWN_OVER` 0.4 → 0.55). a wide cloud used to be a plateau at the ceiling
+- **blue shade** (`LEE_HUE`): a lee faces the clear sky overhead, not the hazy rim the shared dome is averaged with. it moves the hue and not the light
+- **the farmhouse's dormer has its roof** ([`timber.ts`](src/scene/props/timber.ts)): `gabledRoof` always built at the middle of the house, so the attic window stood open and its red cheeks stuck through the shingles. a roof takes a place along its ridge now (`at`)
+- **refactor:** one `scapeCloudOver` (the lifted field over its cut) where five places wrote the sum out, the heap is a number and not a `vec4`, and the deck's glsl is a constant where it was a function
+- **the full gate deals the tests out to two processes**, by file
+- **not solved:** the phone's `far` does not move, since that zoom is under the deck. the sea's image of the clouds keeps its own colour
+- **cost, phone:** draws and triangles unchanged on `default` (134, 0.37 M), `far` (121, 1.20 M) and `winter` (138, 0.37 M). no texture, texture read, pass, program or uniform added. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in `default`, and not against a before
+- **the panel:** unchanged, at its five rows
+
 ## the coast wears its surf, and a cloud's shadow has a soft edge and a middle
 
 from island height the sea was strewn with loose white worms a hundred metres out, the shores had no white on them, and every cloud laid a flat near-black blot with a stencil's edge.

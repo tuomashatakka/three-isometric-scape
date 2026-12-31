@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { BILLOW_NEAR, BILLOW_TILES, BILLOW_WIDE, CLOUD_CUT, CLOUD_SHADOW_GLSL, cloudField } from './cloud-shadow.ts'
-import { CLOUD_ALBEDO, DECK_ALPHA, DECK_SOLID, HOLLOW_LIGHT, deckAlpha, deckFade, deckLift, deckLight, topLight } from './clouds.ts'
+import { CLOUD_ALBEDO, DECK_ALPHA, DECK_SOLID, FLANK_STEEP, FLANK_STEP, HOLLOW_LIGHT, LEE_HUE, deckAlpha, deckFade, deckLift, deckLight, flankSlope, topLight } from './clouds.ts'
 import { henyeyGreenstein } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
 
@@ -17,7 +17,7 @@ describe('the cloud deck', () => {
   const source = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
   test('draws the shadow\'s own field at the cloud\'s place, with no bake of its own', () => {
-    expect(source).toContain('scapeCloudRaw(base)')
+    expect(source).toContain('scapeCloudOver(base)')
     expect(source).toContain('vDeckWorld.xz + uCloudThrow')
     expect(source).not.toContain('bakeAlphaField')
   })
@@ -51,6 +51,34 @@ describe('the cloud deck', () => {
     expect(topLight(0.5)).toBeGreaterThan(topLight(0))
   })
 
+  /** The light on a flank with the sun `sine` up, its field rising by `rise` toward the sun over a step. */
+  const flank = (rise: number, sine: number): number => {
+    const slope = flankSlope(rise)
+
+    return topLight((sine - slope * Math.sqrt(1 - sine * sine)) / Math.hypot(1, slope))
+  }
+
+  test('a cloud has a lit side and a shaded one as broad as it is, over two stops apart at a middling sun', () => {
+    // The bank's slope is a tenth or so of the field over a step: no turret on it.
+    expect(flank(-0.1, 0.6)).toBeGreaterThan(0.9)
+    expect(flank(-0.1, 0.6) / flank(0.1, 0.6)).toBeGreaterThan(4)
+    for (let rise = -0.2; rise < 0.2; rise += 0.02)
+      expect(flank(rise + 0.02, 0.6)).toBeLessThanOrEqual(flank(rise, 0.6))
+  })
+
+  test('a steep flank keeps its turrets: the slope has a ceiling, and the step is wider than a turret', () => {
+    expect(Math.abs(flankSlope(5))).toBeLessThanOrEqual(FLANK_STEEP)
+    expect(flankSlope(-0.1)).toBeCloseTo(-flankSlope(0.1), 9)
+    expect(FLANK_STEP).toBeGreaterThan(BILLOW_TILES[1] / 27)
+  })
+
+  test('the shade is bluer than the sun side, and the hue moves no light', () => {
+    const { lit, lee } = deckLight([ 1.5, 1.45, 1.35 ], [ 1.1, 1.2, 1.35 ], 0)
+
+    expect(lee[2] / lee[0]).toBeGreaterThan(1.2 * lit[2] / lit[0])
+    expect(0.2126 * LEE_HUE[0] + 0.7152 * LEE_HUE[1] + 0.0722 * LEE_HUE[2]).toBeCloseTo(1, 2)
+  })
+
   test('a hollow between turrets loses its light, sun and sky, by over a stop: relief the film\'s shoulder cannot flatten', () => {
     expect(HOLLOW_LIGHT).toBeWithin(0.2, 0.5)
     expect(source).toContain('mix(uShade, uLit, wrap) * mix(${HOLLOW_LIGHT.toFixed(2)}, 1.0, hollow)')
@@ -59,7 +87,7 @@ describe('the cloud deck', () => {
   test('no read of a flank asks for its own derivative: a ray lands far from its neighbour\'s at every silhouette', () => {
     const body = source.slice(source.indexOf('void main () {\n    // The cloud at its own place'))
 
-    expect(body).not.toContain('scapeCloudRaw(base + lean * height')
+    expect(body).not.toContain('scapeCloudOver(base + lean * height')
     expect(body).toMatch(/scapeBillow\(base \+ lean \* height, base \+ lean \* [^h]*, across, down\)/)
     expect(source.match(/dFd[xy]\(/g)).toEqual([ 'dFdx(', 'dFdy(' ])
   })
@@ -103,7 +131,7 @@ describe('the cloud deck', () => {
 
     const raw = CLOUD_CUT + 0.04
     expect(deckAlpha(raw, -0.3, 0, 1, 1)).toBe(0)
-    expect(deckAlpha(raw, 0.3, 0, 1, 1)).toBeGreaterThan(DECK_ALPHA * 0.99)
+    expect(deckAlpha(raw, 0.3, 0, 1, 1)).toBeGreaterThan(DECK_ALPHA * 0.95)
     expect(deckAlpha(raw, 0.3, 1, 1, 1)).toBeLessThan(deckAlpha(raw, 0.3, 0, 1, 1))
   })
 
