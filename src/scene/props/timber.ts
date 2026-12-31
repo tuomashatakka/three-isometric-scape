@@ -170,6 +170,9 @@ export interface RoofOptions extends RoofPlane {
 
   /** @defaultValue `'x'` */
   ridge?: Ridge
+
+  /** Where the middle of the ridge stands, along the ridge. @defaultValue 0 */
+  at?: number
 }
 
 /**
@@ -187,14 +190,14 @@ export function gabledRoof (
   ridgeColor: string,
   options:    RoofOptions,
 ): void {
-  const { length, overhang = 0.4, thickness = 0.24, ridge = 'x' } = options
-  const plane                                                     = options as RoofPlane
-  const slope                                                     = roofSlope(plane)
-  const lift                                                      = roofRise(plane, thickness) / 2
-  const run                                                       = plane.halfDepth + overhang
-  const span                                                      = run / Math.cos(slope) * 1.02
-  const mid                                                       = run / 2
-  const midY                                                      = roofUnderside(plane, mid) + lift
+  const { length, overhang = 0.4, thickness = 0.24, ridge = 'x', at = 0 } = options
+  const plane                                                             = options as RoofPlane
+  const slope                                                             = roofSlope(plane)
+  const lift                                                              = roofRise(plane, thickness) / 2
+  const run                                                               = plane.halfDepth + overhang
+  const span                                                              = run / Math.cos(slope) * 1.02
+  const mid                                                               = run / 2
+  const midY                                                              = roofUnderside(plane, mid) + lift
 
   // Rotating about x sends a point at +z to y = -z*sin(theta), so the slab on
   // the +z side needs a POSITIVE angle for its eave to fall away from the
@@ -203,7 +206,7 @@ export function gabledRoof (
     parts.push(part(
       ridge === 'x' ? box(length, thickness, span) : box(span, thickness, length),
       {
-        at:     ridge === 'x' ? [ 0, midY, side * mid ] : [ side * mid, midY, 0 ],
+        at:     ridge === 'x' ? [ at, midY, side * mid ] : [ side * mid, midY, at ],
         rotate: ridge === 'x' ? [ side * slope, 0, 0 ] : [ 0, 0, -side * slope ],
         color,
         jitter: 0.08,
@@ -216,7 +219,7 @@ export function gabledRoof (
   parts.push(part(
     ridge === 'x' ? box(length * 1.02, cap, 0.5) : box(0.5, cap, length * 1.02),
     {
-      at:     [ 0, plane.peakY + lift * 2, 0 ],
+      at:     ridge === 'x' ? [ at, plane.peakY + lift * 2, 0 ] : [ 0, plane.peakY + lift * 2, at ],
       color:  ridgeColor,
       jitter: 0.05,
       rng,
@@ -491,5 +494,6 @@ export function dormer (
     overhang:  0.16,
     thickness: 0.12,
     ridge:     'z',
+    at,
   })
 }

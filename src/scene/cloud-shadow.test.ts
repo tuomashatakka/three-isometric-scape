@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
-import { CLOUD_CUT, CLOUD_EDGE, CLOUD_SHADOW_GLSL, COVER_REF, DECK_SOLID, cloudField, columnShade, coverLift, deckMeanShade, shadeAmount, shadowThrow } from './cloud-shadow.ts'
+import { CLOUD_EDGE, CLOUD_SHADOW_GLSL, COVER_REF, DECK_SOLID, cloudField, columnShade, coverLift, deckMeanShade, shadeAmount, shadowThrow } from './cloud-shadow.ts'
 import { CLOUD_MIRROR_GLSL, MIRROR_SMEAR_MAX, mirrorSmear } from './landscape/water-mirror.ts'
 import { airBeamShare } from './phase.ts'
 import { SCAPE_CONFIG } from './config.ts'
@@ -144,7 +144,7 @@ describe('a cloud\'s shadow is its column', () => {
 
   test('the glsl reads the column through what comes out under it', () => {
     expect(CLOUD_SHADOW_GLSL).toContain('float scapeCloudDiffuse (float tau)')
-    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudDiffuse(uCloudDepth * scapeCloudTall(heap')
+    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudDiffuse(uCloudDepth * scapeCloudTall(over)')
   })
 })
 
@@ -192,10 +192,10 @@ describe('the lookup itself', () => {
   test('the deck draws the field the shadow is cut from, at the shadow\'s own cut', () => {
     const deck = readFileSync(new URL('clouds.ts', import.meta.url).pathname, 'utf8')
 
-    expect(CLOUD_SHADOW_GLSL).toContain(`smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x)`)
-    expect(CLOUD_SHADOW_GLSL).toContain('+ uCloudLift, billow)')
+    expect(CLOUD_SHADOW_GLSL).toContain(`smoothstep(0.0, ${CLOUD_EDGE.toFixed(2)}, scapeCloudHeap(ground))`)
+    expect(CLOUD_SHADOW_GLSL).toContain('scapeCloudRaw(ground) + uCloudLift')
     expect(deck).toContain('CLOUD_SHADOW_GLSL')
-    expect(deck).toContain('scapeCloudRaw(base)')
+    expect(deck).toContain('scapeCloudOver(base)')
     expect(deck).toMatch(/import \{[^}]*CLOUD_CUT, CLOUD_SHADOW_GLSL[^}]*\} from '.\/cloud-shadow.ts'/)
     expect(deck).not.toMatch(/CLOUD_CUT\s*=/)
   })

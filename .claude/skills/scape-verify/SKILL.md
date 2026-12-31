@@ -26,9 +26,8 @@ One line per check; only a failure prints its output; exit 1 on any failure.
   dressing, props) — CI runs it anyway, but a red CI costs a round trip.
 - The gate never runs more than two processes at once; do not run it alongside
   a `scape:diff`, a `setup` prewarm or a studio scene build on a four-core box.
-- The whole suite in two processes is 67 s on four cores: `git ls-files '*.test.ts'`
-  dealt out by odd and even lines, each half to its own `bun test` (prefix `./`).
-  Stop the studio first.
+- `--full` deals the test files out to two processes, so the report has two `test`
+  lines (67 s on four cores). Stop the studio first.
 - `bun run gate --help` has no help: it runs the gate.
 
 ## the pieces, on their own

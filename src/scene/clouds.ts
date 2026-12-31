@@ -8,7 +8,7 @@ import type { CloudShadow } from './cloud-shadow.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import { SKY_FILL } from './sky-light.ts'
-import { CLOUD_TALL, EDGE_DEPTH, EYE_STEPS, cloudOpacity, cloudTall, cloudVolumeGlsl } from './cloud-volume.ts'
+import { CLOUD_TALL, CLOUD_VOLUME_GLSL, EDGE_DEPTH, EYE_STEPS, cloudOpacity, cloudTall } from './cloud-volume.ts'
 import { deckReveal, deckViewSize } from './sky-deck.ts'
 import { LAYER } from './layers.ts'
 
@@ -56,6 +56,14 @@ export const LEE_SKY = 0.6
 export const LEE_KEY = 0.14
 
 /**
+ * The hue of the sky a lee is lit by, against the dome's mean. The dome every
+ * lit surface shares is averaged down to its hazy rim; a crown stands above the
+ * haze and its lee faces the clear blue overhead. Luminance (rec. 709) of one,
+ * so it moves the hue of a cloud's shade and not the depth of it.
+ */
+export const LEE_HUE = [ 0.89, 1.01, 1.22 ] as const
+
+/**
  * The silver lining: light scattered forward through a cloud's thin fringe
  * toward an eye looking into the sun (Henyey–Greenstein, `LINING_G` the
  * asymmetry of cloud droplets' scattering, as a share of the key).
@@ -78,12 +86,12 @@ export interface DeckLight {
 export function deckLight (key: readonly number[], dome: readonly number[], toward: number): DeckLight {
   const k       = CLOUD_ALBEDO / Math.PI
   const forward = Math.max(0, henyeyGreenstein(toward, LINING_G) - 1) * LINING_GAIN
-  const each    = (f: (key: number, dome: number) => number): [number, number, number] =>
-    [ 0, 1, 2 ].map(i => f(key[i], dome[i])) as [number, number, number]
+  const each    = (f: (key: number, dome: number, hue: number) => number): [number, number, number] =>
+    [ 0, 1, 2 ].map(i => f(key[i], dome[i], LEE_HUE[i])) as [number, number, number]
 
   return {
     lit:    each((s, d) => k * (s + d)),
-    lee:    each((s, d) => k * (LEE_SKY * d + LEE_KEY * s)),
+    lee:    each((s, d, hue) => k * (LEE_SKY * d * hue + LEE_KEY * s)),
     lining: each(s => k * s * forward),
   }
 }
@@ -94,8 +102,23 @@ export function deckLight (key: readonly number[], dome: readonly number[], towa
  */
 export const BASE_LIGHT = 0.42
 
-/** The step a heap's broad slope is read over, in metres: a cell of a cumulus field. */
-export const TOP_STEP = 40
+/**
+ * The step toward the sun a heap's broad slope is read over, in metres, and the
+ * metres of crown a unit of the field is worth to it. A cloud is a hill before
+ * it is a heap of turrets: over 40 m, across the eye and not the sun, the slope
+ * was lost in the billows' own, and a big cloud printed one white from end to end.
+ * The slope saturates at {@link FLANK_STEEP}, so a steep flank keeps its turrets.
+ */
+export const FLANK_STEP = 110
+export const FLANK_RISE = 1500
+export const FLANK_STEEP = 1.1
+
+/** The slope of a flank toward the sun, for the field's rise over {@link FLANK_STEP}: the glsl's twin. */
+export function flankSlope (rise: number): number {
+  const slope = rise * FLANK_RISE / FLANK_STEP
+
+  return slope / Math.sqrt(1 + (slope / FLANK_STEEP) ** 2)
+}
 
 /** The most a billow stands over its own mean: past it a ray through clear sky has nothing to ask. */
 const BILLOW_REACH = 0.7
@@ -191,7 +214,7 @@ ${CLOUD_SHADOW_GLSL}
   uniform vec3 uSunDir;
   uniform float uDeckAlpha;
   varying vec3 vDeckWorld;
-${cloudVolumeGlsl(CLOUD_CUT)}
+${CLOUD_VOLUME_GLSL}
 
   void main () {
     // The cloud at its own place: the shadow's lookup is the cloud upsun of the
@@ -207,8 +230,8 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
 
     // The field under the billows is wide and smooth, so along so short a ray it
     // is a line: read at the ends. Clear sky leaves here.
-    float low   = scapeCloudRaw(base) + uCloudLift - ${CLOUD_CUT.toFixed(2)};
-    float high  = scapeCloudRaw(base + lean * ${CLOUD_TALL.toFixed(1)}) + uCloudLift - ${CLOUD_CUT.toFixed(2)};
+    float low   = scapeCloudOver(base);
+    float high  = scapeCloudOver(base + lean * ${CLOUD_TALL.toFixed(1)});
     float swing = scapeBillowLean();
     if (max(low, high) + swing * ${BILLOW_REACH.toFixed(2)} < 0.0) discard;
 
@@ -249,23 +272,24 @@ ${cloudVolumeGlsl(CLOUD_CUT)}
     float body  = scapeCloudOpacity(deep);
     if (body < ${CLEAR.toFixed(2)}) discard;
 
-    // The facet the eye landed on: the broad slope of the heap, off the ray's two
-    // ends and one read across it, and the billows' own, which the map carries
-    // in green and blue. None of the three jumps between neighbouring pixels.
-    float run   = max(length(lean), 1e-3);
-    vec2 away   = lean / run;
-    vec2 aside  = vec2(-away.y, away.x);
-    float side  = scapeCloudRaw(base + lean * ${(CLOUD_TALL / 2).toFixed(1)} + aside * ${TOP_STEP.toFixed(1)}) + uCloudLift - ${CLOUD_CUT.toFixed(2)} - (low + high) * 0.5;
-    vec2 slope  = away * (high - low) / run + aside * side * ${(CLOUD_TALL / TOP_STEP).toFixed(2)} + billow.yz;
-    vec3 n      = normalize(vec3(-slope.x, 1.0, -slope.y));
+    // The facet the eye landed on: the cloud's own flank, off the ray's middle
+    // and one read toward the sun (the light asks for no other bearing), and the
+    // billows', which the map carries in green and blue. Neither jumps between
+    // neighbouring pixels.
+    vec3 sun     = normalize(uSunDir);
+    vec2 bearing = sun.xz / max(length(sun.xz), 1e-4);
+    float sunny  = scapeCloudOver(base + lean * ${(CLOUD_TALL / 2).toFixed(1)} + bearing * ${FLANK_STEP.toFixed(1)});
+    float flank  = (sunny - (low + high) * 0.5) * ${(FLANK_RISE / FLANK_STEP).toFixed(3)};
+    flank       /= sqrt(1.0 + flank * flank * ${(1 / FLANK_STEEP ** 2).toFixed(4)});
+    vec2 slope   = bearing * flank + billow.yz;
+    vec3 n       = normalize(vec3(-slope.x, 1.0, -slope.y));
 
     // Lit where it faces the sun, wrapped round the curve because a cloud
     // scatters light round itself, by what the volume lets through: at a low sun
     // a turret shades the one behind it.
-    vec3 sun     = normalize(uSunDir);
     float facing = dot(n, sun);
     float wrap   = clamp((facing + ${TOP_WRAP.toFixed(2)}) / ${(1 + TOP_WRAP).toFixed(2)}, 0.0, 1.0);
-    wrap        *= scapeCloudSunward(base + lean * height, height, sun);
+    wrap        *= scapeCloudSunward(base + lean * height, height, sun, bearing);
 
     // The crown is bright and the base grey, and the hollows between turrets
     // hold shade, from the sky as much as from the sun.
@@ -382,6 +406,6 @@ export function createCloudLayer ({ camera, config, daylight, shadow }: CloudOpt
 // it, with no bake and no texture of its own. In texture reads (a raw field is
 // three: the untiled lookup and the bank; a heap is five): clear sky is two raw
 // fields, 6; a gap beside a cloud adds the seven cells of the march, 13; a cloud
-// adds the turrets where the eye landed, one raw field across and two heaps
+// adds the turrets where the eye landed, one raw field and two heaps, all three
 // toward the sun, 28, where the flat deck took 26. Per frame two colours, a
 // direction and an alpha.

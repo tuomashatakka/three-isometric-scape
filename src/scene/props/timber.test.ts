@@ -170,6 +170,21 @@ describe('a dormer', () => {
     expect(lowest).toBeGreaterThan(front - 0.15)
   })
 
+  test('its own roof stands over it, and not over the middle of the house', () => {
+    const parts: BufferGeometry[] = []
+
+    dormer(parts, rng(), palette.faluDark, palette.shingleWorn, palette.shingle, palette.trimWhite, palette.glass, {
+      roof, at: 1.5, width: 1.5, depth: 1.2, height: 0.75, rise: 0.5,
+    })
+
+    // The cap and the two slabs are what a gabled roof adds last.
+    for (const slab of parts.slice(-3)) {
+      const along = positions(slab).map(([ , , z ]) => z)
+
+      expect((Math.min(...along) + Math.max(...along)) / 2).toBeCloseTo(1.5, 1)
+    }
+  })
+
   test('it never out-tops the roof it is set into, however greedy the ask', () => {
     // A dormer whose ridge clears the main ridge is a second storey. The clamp
     // has to cover the dormer's own shingles and cap too, not just the ridge

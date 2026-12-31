@@ -442,6 +442,13 @@ ${CLOUD_BODY_GLSL}
     return clamp(detail + scapeWeatherBank(ground), 0.0, 1.0);
   }
 
+  // The field with the sky's cover in it, over the cut: above zero is cloud,
+  // before the billows are heaped on it. The deck's rays and the shadow's column
+  // both start here.
+  float scapeCloudOver (vec2 ground) {
+    return scapeCloudRaw(ground) + uCloudLift - ${CLOUD_CUT.toFixed(2)};
+  }
+
   // The billows, at the cloud's own drift (\`ground\` already carries the throw
   // the offset takes off, so they ride with the field they heap): x the billow
   // (centred on zero), yz its slope weighted by the relief. Mipmapped off the
@@ -473,17 +480,16 @@ ${CLOUD_BODY_GLSL}
     return mix(${BILLOW_WIDE.toFixed(2)}, ${BILLOW_NEAR.toFixed(2)}, scapeCloudKeep());
   }
 
-  // The heap: x the heaped, lifted field, yzw the billow.
-  vec4 scapeCloudHeap (vec2 ground) {
-    vec3 billow = scapeBillow(ground, ground, dFdx(ground), dFdy(ground));
-    return vec4(scapeCloudRaw(ground) + scapeBillowLean() * billow.x + uCloudLift, billow);
+  // The heap over the cut: the field with its billows on.
+  float scapeCloudHeap (vec2 ground) {
+    return scapeCloudOver(ground) + scapeBillowLean() * scapeBillow(ground, ground, dFdx(ground), dFdy(ground)).x;
   }
 
   // The cloud standing over \`ground\`, 0..1: the heap cut into cloud. Where
   // the cloud *is* rather than where its shadow lies — the deck draws it at
   // its own place with \`uCloudThrow\` added back (clouds.ts).
   float scapeCloudField (vec2 ground) {
-    return smoothstep(${CLOUD_CUT.toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, scapeCloudHeap(ground).x);
+    return smoothstep(0.0, ${CLOUD_EDGE.toFixed(2)}, scapeCloudHeap(ground));
   }
 
   // The light left under the column over \`ground\`: the cut field's edge,
@@ -494,9 +500,9 @@ ${CLOUD_BODY_GLSL}
     vec2 across = dFdx(ground);
     vec2 down   = dFdy(ground);
     float blur  = max(1.0, ${PENUMBRA.toFixed(1)} / max(max(length(across), length(down)), 1e-4));
-    float heap  = scapeCloudRaw(ground) + scapeBillowLean() * scapeBillow(ground, ground, across * blur, down * blur).x + uCloudLift;
-    float field = smoothstep(${(CLOUD_CUT - SHADE_SOFT).toFixed(2)}, ${(CLOUD_CUT + CLOUD_EDGE).toFixed(2)}, heap);
-    float taken = 1.0 - scapeCloudDiffuse(uCloudDepth * scapeCloudTall(heap - ${CLOUD_CUT.toFixed(2)}));
+    float over  = scapeCloudOver(ground) + scapeBillowLean() * scapeBillow(ground, ground, across * blur, down * blur).x;
+    float field = smoothstep(${(-SHADE_SOFT).toFixed(2)}, ${CLOUD_EDGE.toFixed(2)}, over);
+    float taken = 1.0 - scapeCloudDiffuse(uCloudDepth * scapeCloudTall(over));
     return 1.0 - uCloudCover * field * taken;
   }
 `

@@ -75,13 +75,22 @@ const lint    = changed === 'all'
   ? [ 'bun', 'run', 'lint' ]
   : [ 'bunx', 'eslint', '--max-warnings', '0', '--cache', '--cache-location', 'node_modules/.cache/eslint/', '--no-warn-ignored', ...fix ? [ '--fix' ] : [], ...changed ]
 
+/** Every test file, dealt into two hands: two processes share the suite, and each surveys the world once. */
+function testHalves (): string[][] {
+  const files = [ ...new Bun.Glob('{src,scripts}/**/*.test.ts').scanSync('.') ].sort().map(file => `./${file}`)
+
+  return [ 0, 1 ].map(hand => files.filter((_, index) => index % 2 === hand))
+}
+
 /** Each stage runs its checks side by side; the stages run in order. */
 const STAGES: Check[][] = [
   [
     { name: 'lint', argv: changed === 'all' || changed.length > 0 ? lint : [ 'true' ]},
     { name: 'typecheck', argv: [ 'bun', 'run', 'typecheck' ]},
   ],
-  [{ name: 'test', argv: full ? [ 'bun', 'test', '--only-failures' ] : [ 'bun', 'test', `--changed=${base}`, '--only-failures' ]}],
+  full
+    ? testHalves().map(files => ({ name: 'test', argv: [ 'bun', 'test', '--only-failures', ...files ]}))
+    : [{ name: 'test', argv: [ 'bun', 'test', `--changed=${base}`, '--only-failures' ]}],
   [{ name: 'build', argv: full ? [ 'bun', 'run', 'build' ] : [ 'bunx', 'vite', 'build', '--logLevel', 'warn' ]}],
   [{ name: 'prop:audit', argv: [ 'bun', 'run', 'prop:audit' ]}],
 ]

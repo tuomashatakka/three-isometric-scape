@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { CLOUD_CUT } from './cloud-shadow.ts'
-import { CLOUD_TALL, CROWN_OVER, EYE_STEPS, MARCH_STEPS, cloudOpacity, cloudTall, cloudVolumeGlsl, columnDepth, diffusePass, eyeHit, multiScatter, sunwardDepth } from './cloud-volume.ts'
+import { CLOUD_TALL, CLOUD_VOLUME_GLSL, CROWN_OVER, EYE_STEPS, MARCH_STEPS, cloudOpacity, cloudTall, columnDepth, diffusePass, eyeHit, multiScatter, sunwardDepth } from './cloud-volume.ts'
 
 
 describe('the cloud volume', () => {
@@ -32,11 +31,11 @@ describe('the cloud volume', () => {
   })
 
   test('the deck marches its own heaped field, billows and all — the raw field alone is the smooth bank in the wide frame', () => {
-    const glsl = cloudVolumeGlsl(CLOUD_CUT)
+    const glsl = CLOUD_VOLUME_GLSL
     expect(glsl).toContain('scapeCloudHeap(')
     expect(glsl).not.toContain('scapeCloudRaw(')
     expect(glsl.match(/scapeCloudHeap\(/g)?.length).toBe(MARCH_STEPS.length)
-    expect(readFileSync(new URL('./clouds.ts', import.meta.url), 'utf8')).toContain('scapeCloudSunward(base + lean * height, height, sun)')
+    expect(readFileSync(new URL('./clouds.ts', import.meta.url), 'utf8')).toContain('scapeCloudSunward(base + lean * height, height, sun, bearing)')
   })
 
   test('is deterministic', () => {
@@ -55,7 +54,7 @@ describe('the cloud volume', () => {
 
   test('the shadow is the column of the cloud the eye sees: one height for both', () => {
     expect(columnDepth(0.2) / columnDepth(0.05)).toBeCloseTo(cloudTall(0.2) / cloudTall(0.05), 9)
-    expect(readFileSync(new URL('./cloud-shadow.ts', import.meta.url), 'utf8')).toContain('scapeCloudTall(heap')
+    expect(readFileSync(new URL('./cloud-shadow.ts', import.meta.url), 'utf8')).toContain('scapeCloudTall(over)')
   })
 })
 

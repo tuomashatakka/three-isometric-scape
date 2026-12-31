@@ -22,7 +22,7 @@
 export const CLOUD_TALL = 150
 
 /** The heap over the cut at which a crown is as tall as it gets. */
-export const CROWN_OVER = 0.4
+export const CROWN_OVER = 0.55
 
 /**
  * How tall the cloud stands over its base, in metres, where its heap is `over`
@@ -177,30 +177,29 @@ export function columnDepth (over: number): number {
   return CLOUD_EXTINCTION * cloudTall(over)
 }
 
-/**
- * The deck's two rays. `scapeCloudOpacity(deep)` is {@link cloudOpacity};
- * `scapeCloudSunward(at, height, sun)` the multiply-scattered share of the key
- * that reaches a point `height` metres over the base at `at`, `sun` the
- * normalised direction to it. Needs `CLOUD_SHADOW_GLSL`.
- */
-export function cloudVolumeGlsl (cut: number): string {
-  const reads = MARCH_STEPS.map((d, i) => /* glsl */`
-      tall = scapeCloudTall(scapeCloudHeap(at + bearing * ${f(d)}).x - ${f(cut)});
+/** The two asks of the sun's ray, unrolled: one heap a step. */
+const SUNWARD_READS = MARCH_STEPS.map((d, i) => /* glsl */`
+      tall = scapeCloudTall(scapeCloudHeap(at + bearing * ${f(d)}));
       tau += clamp((tall - height - ${f(d)} * tanE) / ${f(EDGE_DEPTH)}, 0.0, 1.0) * ${f(d - (i === 0 ? 0 : MARCH_STEPS[i - 1]))};`).join('')
 
-  return /* glsl */`
-    float scapeCloudOpacity (float deep) {
-      float edge = clamp(deep, 0.0, ${f(EDGE_DEPTH)});
-      return 1.0 - exp(-${f(CLOUD_EXTINCTION)} * (edge * edge / ${f(2 * EDGE_DEPTH)} + max(deep - ${f(EDGE_DEPTH)}, 0.0)));
-    }
+/**
+ * The deck's two rays. `scapeCloudOpacity(deep)` is {@link cloudOpacity};
+ * `scapeCloudSunward(at, height, sun, bearing)` the multiply-scattered share of
+ * the key that reaches a point `height` metres over the base at `at`, `sun` the
+ * normalised direction to it and `bearing` its unit bearing on the level. Needs
+ * `CLOUD_SHADOW_GLSL`.
+ */
+export const CLOUD_VOLUME_GLSL = /* glsl */`
+  float scapeCloudOpacity (float deep) {
+    float edge = clamp(deep, 0.0, ${f(EDGE_DEPTH)});
+    return 1.0 - exp(-${f(CLOUD_EXTINCTION)} * (edge * edge / ${f(2 * EDGE_DEPTH)} + max(deep - ${f(EDGE_DEPTH)}, 0.0)));
+  }
 
-    float scapeCloudSunward (vec2 at, float height, vec3 sun) {
-      float cosE   = max(${f(COS_FLOOR)}, length(sun.xz));
-      float tanE   = max(sun.y, 0.0) / cosE;
-      vec2 bearing = sun.xz / max(length(sun.xz), 1e-4);
-      float tau    = 0.0;
-      float tall;${reads}
-      return scapeCloudPass(tau * ${f(CLOUD_EXTINCTION)} / cosE);
-    }
-  `
-}
+  float scapeCloudSunward (vec2 at, float height, vec3 sun, vec2 bearing) {
+    float cosE = max(${f(COS_FLOOR)}, length(sun.xz));
+    float tanE = max(sun.y, 0.0) / cosE;
+    float tau  = 0.0;
+    float tall;${SUNWARD_READS}
+    return scapeCloudPass(tau * ${f(CLOUD_EXTINCTION)} / cosE);
+  }
+`
