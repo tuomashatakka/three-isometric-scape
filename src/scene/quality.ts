@@ -204,9 +204,8 @@ export interface AtmosphereQuality {
   /**
    * Fish hanging on the drying racks, over the whole archipelago.
    *
-   * A count for the *world* rather than per island, like the pack's and for the
-   * pack's reason: the racks stand on whichever harbours have open ground, and
-   * which of the seats they offer are actually stamped is `planHjellCatch`'s own
+   * A count for the *world* rather than per island: the racks stand on whichever
+   * harbours have open ground, and which of their seats are actually stamped is `planHjellCatch`'s own
    * deal — so a phone's coast is a thinning of a workstation's rather than two
    * full racks and four bare ones.
    *
@@ -233,39 +232,6 @@ export interface AtmosphereQuality {
    * steading and stay. A six-part cloth per instance in one shared draw.
    */
   washCloths: number
-
-  /**
-   * Plates of pack ice on the whole archipelago. 0 is a sound that freezes flat.
-   *
-   * A count for the *world* rather than per island, and the one place it differs
-   * from `cliffBirds`: the pack lies on the sea between the islands rather than
-   * on any one of them, and there is no per-feature cap underneath it — the
-   * search offers thousands of seats and the tier decides how many of them carry
-   * ice. Which seats, at any budget, is `planPackIce`'s own deal, so a phone's
-   * field is a thinning of a workstation's rather than a raft on one shore.
-   *
-   * Zero is a graceful absence and a cheap one: the ice *sheet* is the water
-   * surface's own shading and stays at every tier, so a mobile sound still reads
-   * as frozen — what a plate buys is the edge and the shadow on it.
-   *
-   * It is a budget of *seats*, and how many of them are standing in any week is
-   * the year's — the same split `cliffBirds` has. At the authored `season.snow`
-   * the deepest week of the winter stands a little over two thirds of them, and
-   * the rest are the outer pack, which wants a harder freeze than this coast's
-   * year reaches. A harder winter (`season.snow` toward 1) brings them in.
-   *
-   * At the authored `pack.spacing` the search offers 627 seats in the whole
-   * archipelago, so the two top tiers both take the field entire and only the
-   * phone is actually thinned. The headroom on `ultra` is deliberate rather than
-   * decorative: `pack.spacing` is the density knob, and a run that tightens it
-   * should find the top tier already able to draw what it offers.
-   *
-   * The cost is instances in one shared draw, not draws: a four-part plate of
-   * 80 triangles, stamped once per floe, with one sine and one matrix per plate
-   * per frame — and none of that in the three seasons the pack does not exist,
-   * because the placement stops at the first plate whose week has not come.
-   */
-  floeCount: number
 
   /**
    * How many of the archipelago's cart tracks have a cart on them.
@@ -706,7 +672,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     cliffBirds:      0,
     hjellFish:       0,
     washCloths:      0,
-    floeCount:       0,
     carterRounds:    0,
     beaconBlades:    0,
     lampSpill:       0,
@@ -763,7 +728,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     cliffBirds:      14,
     hjellFish:       260,
     washCloths:      42,
-    floeCount:       420,
     carterRounds:    3,
     beaconBlades:    1,
     lampSpill:       2,
@@ -836,7 +800,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     cliffBirds:      30,
     hjellFish:       680,
     washCloths:      64,
-    floeCount:       580,
     carterRounds:    6,
     beaconBlades:    2,
     lampSpill:       3,
@@ -893,7 +856,6 @@ const PRESETS: Record<AtmosphereQualityTier, Omit<AtmosphereQuality, 'tier'>> = 
     cliffBirds:      44,
     hjellFish:       960,
     washCloths:      64,
-    floeCount:       900,
     carterRounds:    6,
     beaconBlades:    3,
     lampSpill:       4,
@@ -967,7 +929,6 @@ const UNLOCKED_FLOOR = {
   cliffBirds:   30,
   hjellFish:    680,
   washCloths:   42,
-  floeCount:    580,
   carterRounds: 6,
   beaconBlades: 1,
   lampSpill:    2,
@@ -1020,7 +981,6 @@ export function unlockEffects (quality: AtmosphereQuality): AtmosphereQuality {
     cliffBirds:   Math.max(quality.cliffBirds, UNLOCKED_FLOOR.cliffBirds),
     hjellFish:    Math.max(quality.hjellFish, UNLOCKED_FLOOR.hjellFish),
     washCloths:   Math.max(quality.washCloths, UNLOCKED_FLOOR.washCloths),
-    floeCount:    Math.max(quality.floeCount, UNLOCKED_FLOOR.floeCount),
     carterRounds: Math.max(quality.carterRounds, UNLOCKED_FLOOR.carterRounds),
     beaconBlades: Math.max(quality.beaconBlades, UNLOCKED_FLOOR.beaconBlades),
     lampSpill:    Math.max(quality.lampSpill, UNLOCKED_FLOOR.lampSpill),

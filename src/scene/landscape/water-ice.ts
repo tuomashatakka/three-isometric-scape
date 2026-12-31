@@ -1,136 +1,16 @@
 import { smoothstep } from 'threejs-scene'
-import { MAX_DEPTH } from './shore-mask.ts'
+import { WAVE_RELIEF } from '../textures/normals.ts'
 
 
 /**
- * Where the winter shuts the water, as one answer two things read.
+ * The winter on the water: where it shuts, and what the ice there is.
  *
  * Its own file rather than a chunk of `water.ts`, for the reason
- * `water-caps.ts` is its own file — and then for a second reason that file does
- * not have. The freeze is no longer only a shader effect. The sheet the lake
- * paints on itself decides where the *pack* stands: `landscape/packice.ts` puts
- * geometry on the water, and the one thing it must never do is stand a floe on
- * open sea.
- *
- * So the ice front is written once, here, in two forms of the same arithmetic —
- * {@link WATER_ICE_GLSL} for the surface and {@link iceCover} for the survey —
- * and the pair is what makes "the pack stops where the sheet stops" a fact
- * about the data rather than two numbers somebody keeps in step by hand. The
- * test beside this file holds them to it at the thresholds that matter.
- *
- * `water.ts` keeps the uniforms, because the uniforms are the lake's.
+ * `water-caps.ts` is. `water.ts` keeps the uniforms, because they are the
+ * lake's. The front is one field both stages read, and the ice is all shading:
+ * a pack of four hundred rafted meshes used to lie on top of it, and from every
+ * zoom that could see them they were boxes on a sheet of paper.
  */
-
-/**
- * The floe field, on the cpu.
- *
- * The same three sines the chunk below carries, to the digit. Not a noise
- * lookup and not an approximation of one: a survey that agreed with the shader
- * to within a few per cent would put a plate of ice on water the surface draws
- * as open, at the one place — the edge of the pack — where the eye is looking.
- */
-export function floeField (x: number, z: number, scale: number): number {
-  const qx = x * scale
-  const qz = z * scale
-
-  return 0.5 + 0.34 * Math.sin(qx * 0.0545 + qz * 0.029) +
-    0.26 * Math.sin(qz * 0.0788 - qx * 0.035) +
-    0.16 * Math.sin((qx - qz) * 0.1394)
-}
-
-/**
- * How much of the authored pattern's world the scape is using.
- *
- * `terrain.size / archipelago.worldSize`, and it is the uniform's own
- * expression rather than a second opinion about it — see `uFloeScale` in
- * `water.ts`. Carried as a function so a caller with a config in hand cannot
- * get the ratio upside down.
- */
-export function floeScale (terrainSize: number, worldSize: number): number {
-  return worldSize > 0 ? terrainSize / worldSize : 1
-}
-
-/** Metres of water, as the shore mask's depth channel reads it: 0..1. */
-export function depthUnit (metres: number): number {
-  return Math.min(1, Math.max(0, metres / MAX_DEPTH))
-}
-
-/**
- * How much ice is lying on the water at a point, 0..1.
- *
- * The mirror of `scapeIce`, and the reason both are in this file. Depth is the
- * whole physics of it: a bank a foot deep gives its heat up in a week and a
- * sound five metres deep takes the season, so the freeze starts at the
- * shoreline and walks outward as the year deepens rather than arriving
- * everywhere at once.
- *
- * Monotone in `freeze` and nowhere else — which is what lets
- * {@link freezeToClose} run a bisection over it rather than a search.
- *
- * @param depth Water over the bed, 0..1, through {@link depthUnit}. The tide
- *   goes in here on the shader side; the survey asks about mean water, because
- *   a pack that reshuffled itself twice a day is not a survey.
- */
-export function iceCover (
-  x:      number,
-  z:      number,
-  depth:  number,
-  freeze: number,
-  reach:  number,
-  broken: number,
-  scale:  number,
-): number {
-  const shelter = 1 - reach * smoothstep(0, 0.55, depth)
-  const local   = freeze * shelter * 1.7 + (floeField(x, z, scale) - 0.5) * broken
-
-  return smoothstep(0.45, 0.85, local)
-}
-
-/**
- * The week of the winter at which the sheet over a point reaches a cover.
- *
- * Returned as a freeze, 0..1, because that is the quantity the year publishes
- * and the quantity every consumer of this already holds — and `Infinity` where
- * even a fully committed winter never gets there, which is the pack's own
- * refusal. Water too deep and too broken for the sheet to close is water no
- * floe stands on, at any week, and there is no flag anywhere saying so.
- *
- * Bisected rather than solved. `smoothstep` is invertible and the shelter term
- * is not the interesting part; twenty-four halvings land inside a ten-thousandth
- * of a year, which is finer than the season clock is ever sampled at, and the
- * whole search runs once at build.
- */
-export function freezeToClose (
-  x:      number,
-  z:      number,
-  depth:  number,
-  cover:  number,
-  reach:  number,
-  broken: number,
-  scale:  number,
-): number {
-  const at = (freeze: number): number => iceCover(x, z, depth, freeze, reach, broken, scale)
-
-  if (at(1) < cover)
-    return Infinity
-
-  if (at(0) >= cover)
-    return 0
-
-  let low  = 0
-  let high = 1
-
-  for (let step = 0; step < 24; step += 1) {
-    const mid = (low + high) * 0.5
-
-    if (at(mid) >= cover)
-      high = mid
-    else
-      low = mid
-  }
-
-  return high
-}
 
 /**
  * The freeze, shared verbatim by both stages of the lake's program.
@@ -140,7 +20,9 @@ export function freezeToClose (
  * approximations of the same ice front would show up as a swell running under a
  * shelf that is not rising with it.
  *
- * The 1.7 is what lets a fully committed winter push past the upper threshold
+ * Depth is the physics: a bank a foot deep gives its heat up in a week and a
+ * sound takes the season, so the freeze starts at the shore and walks out. The
+ * 1.7 is what lets a fully committed winter push past the upper threshold
  * in the shallows while the middle is still open. `uFloeScale` grows the
  * authored 196-metre pattern with the inhabited world; without
  * it the old lobes repeat 2.65 times more often across the archipelago and read
@@ -171,7 +53,10 @@ export const WATER_ICE_GLSL = /* glsl */`
 `
 
 /** Metres across a wide frame's floe and the brash between them. */
-export const FLOE_CELLS = [ 58, 17 ] as const
+export const FLOE_CELLS = [ 74, 19 ] as const
+
+/** How far, in cells, a floe's own size pushes its edge out: a pack is a few great floes and many small ones, never a tiling. */
+export const FLOE_SPREAD = 0.42
 
 /** Metres in from its edge a floe's pressure ridge runs. */
 export const FLOE_RIDGE = 3.4
@@ -185,27 +70,57 @@ export const FLOE_FOOT = 1.6
 /** The most of the open sound drift ice covers: wind and tide keep leads open where the water is deep. */
 export const DRIFT_COVER = 0.62
 
+/** The shares of ice between which a lead stays open water, and has skinned over with young ice. */
+export const YOUNG_SHARE = [ 0.62, 0.95 ] as const
+
+/** The snow on the ice comes in drifts this many frame widths across, held between these metres. */
+export const ICE_DRIFT      = 0.5
+export const ICE_DRIFT_SPAN = [ 16, 900 ] as const
+
+/** The slope a drift on the ice leans by, and how far its hollow darkens and goes blue. */
+export const ICE_DRIFT_SLOPE = 1.5
+export const ICE_DRIFT_TONE  = 0.48
+
+/** Metres a ridge thrown up across a floe is wide, and the tile of the field whose contour it runs along. */
+export const PRESSURE_WIDTH = 2.6
+export const PRESSURE_TILE  = 164
+
+/** Height a metre, per unit of slope the wave map stores for that tile (`WAVE_RELIEF`, over its 256 texels). */
+const PRESSURE_GRADE = 256 / (WAVE_RELIEF * PRESSURE_TILE)
+
 /** The share of a place the floes cover, 0..1, for the front's cover and the depth unit there: shut fast at the bank, drift ice off it. */
 export function floeShare (cover: number, depth: number): number {
   return cover * (1 + (DRIFT_COVER - 1) * smoothstep(0.35, 0.9, depth))
 }
 
+/** How far a lead has skinned over with young ice, 0..1, for the share of ice round it. */
+export function youngIce (share: number): number {
+  return smoothstep(YOUNG_SHARE[0], YOUNG_SHARE[1], share)
+}
+
 /**
  * The sheet, broken into floes. Fragment only.
  *
- * The front above is a smooth field, and painted as one it was a blurred grey
- * veil in diamonds: three sines, from the archipelago. Ice breaks. The field
- * is read here as a *concentration*, and a floe of a voronoi stands where its
- * own number is under it, so an edge is plates with black water between them
- * and shore-fast ice is one sheet with hairline leads. The survey still reads
- * the smooth front, which is where the pack may stand.
+ * The front above is a smooth field. It is read here as a *concentration*, and a
+ * floe of a voronoi stands where its own number is under it, so an edge is
+ * plates with black water between them and shore-fast ice is one sheet.
  *
- * x the ice, 0..1; y the snow lying on this floe, 0..1; z its ridged rim. The
- * plate was painted level with the sea and outlined with a white line. It is a
- * thing with a thickness: `floeLean` tips the normal over the ridge and the
- * drifts, so the sun lights one side of a floe and leaves the other,
- * `floeWall` is its side toward the eye, and
- * `floeFoot` is the ice under the water beside it.
+ * What makes it ice and not paving is that no two pieces are the same:
+ *
+ * - **size.** The voronoi is weighted ({@link FLOE_SPREAD}), so a great floe
+ *   crowds its neighbours into slivers, and the outline is chewed at three sizes.
+ * - **age.** A floe is white with a winter's snow or grey with a week's, and a
+ *   lead between close floes has skinned over (`floeYoung`): dark, thin and
+ *   level. A sound is three tones from above, and it was one.
+ * - **the wind.** The snow on it lies in drifts that follow the frame, in the
+ *   normal and in the tone, as they do on the land beside it (`snowpack.ts`).
+ * - **pressure.** Ridges cross the sheet along a contour of the field that
+ *   chews its edges. Dividing the field by its own slope makes one width of all
+ *   of them, and it is a read the outline already made.
+ *
+ * x the ice, 0..1; y the snow lying on it, 0..1; z its ridges. `floeLean` tips
+ * the normal, `floeTone` is the drifts' shade, `floeWall` is a plate's side toward the eye, and `floeFoot` is the
+ * ice under the water beside it.
  */
 export const WATER_FLOES_GLSL = /* glsl */`
   vec3 scapeFloeHash (vec2 p) {
@@ -228,7 +143,7 @@ export const WATER_FLOES_GLSL = /* glsl */`
         vec2 at   = base + vec2(float(i), float(j));
         vec3 rand = scapeFloeHash(at);
         vec2 seat = at + 0.1 + 0.8 * rand.xy;
-        float d   = distance(p, seat);
+        float d   = distance(p, seat) - ${FLOE_SPREAD.toFixed(2)} * fract(rand.z * 7.3);
         if (d < near) {
           next  = near;
           there = here;
@@ -245,10 +160,12 @@ export const WATER_FLOES_GLSL = /* glsl */`
   }
 
   // What the ice leaves the rest of the lake: its relief for the normal, its
-  // side toward the eye, and its foot under the water.
-  vec2 floeLean  = vec2(0.0);
-  float floeWall = 0.0;
-  float floeFoot = 0.0;
+  // side toward the eye, its foot under the water, and the thin ice in the leads.
+  vec2 floeLean   = vec2(0.0);
+  float floeWall  = 0.0;
+  float floeFoot  = 0.0;
+  float floeYoung = 0.0;
+  vec3 floeTone   = vec3(1.0);
 
   /**
    * One size of plate: x how much of it is here, y its ridged rim. Where two
@@ -257,7 +174,8 @@ export const WATER_FLOES_GLSL = /* glsl */`
    */
   vec2 scapePlate (vec4 cell, float share, float lead, float soft, float ridge, float piled) {
     float stand = smoothstep(cell.y - 0.02, cell.y + 0.02, share);
-    float plate = smoothstep(lead, lead + soft, cell.x) * stand;
+    // A crack finer than a pixel darkens it by its share of it, and no more.
+    float plate = mix(1.0, smoothstep(lead, lead + soft, cell.x), min(1.0, 2.0 * lead / soft)) * stand;
     float into  = cell.x - lead;
     float t     = clamp(into / ridge, 0.0, 1.0);
     float slope = piled * (t < 0.3 ? -1.1 : 0.6 * (1.0 - t)) * step(1e-3, t);
@@ -273,28 +191,60 @@ export const WATER_FLOES_GLSL = /* glsl */`
     return vec2(plate, plate * (1.0 - t) * piled);
   }
 
+  // The snow's drifts at one rung of the frame: xy the slope, z the height, -1..1.
+  vec3 scapeIceDrift (vec2 ground, float tile, vec2 along) {
+    vec2 across = vec2(-along.y, along.x);
+    vec3 field  = texture2D(uWaveMap, vec2(dot(ground, along) * 0.3, dot(ground, across)) / tile).rgb * 2.0 - 1.0;
+    return vec3(along * field.g * 0.3 + across * field.b, field.r);
+  }
+
   vec3 scapeFloes (vec2 ground, float depth, float cover) {
     if (cover <= 0.004)
       return vec3(0.0);
 
     float share = cover * mix(1.0, ${DRIFT_COVER.toFixed(2)}, smoothstep(0.35, 0.9, depth));
-    float soft  = 0.12 + scapeFrameMetres() * 0.0014;
+    float frame = scapeFrameMetres();
+    float soft  = 0.12 + frame * 0.0014;
 
-    // A floe's outline is broken, at two sizes, and not cut with a compass.
-    vec3 chewed = texture2D(uWaveMap, ground * 0.0061).rgb - 0.45;
-    vec3 gnawed = texture2D(uWaveMap, ground.yx * 0.031).rgb - 0.45;
-    vec2 chew   = chewed.gb * 26.0 + gnawed.gb * 7.0;
+    // A floe's outline is broken, at three sizes, and not cut with a compass.
+    vec3 chewed = texture2D(uWaveMap, ground * ${(1 / PRESSURE_TILE).toFixed(5)}).rgb;
+    vec3 gnawed = texture2D(uWaveMap, ground.yx * 0.031).rgb;
+    // By the height and not the slope: a slope turns every few texels, and folds a crack into a worm.
+    vec2 chew   = (chewed.r - 0.5) * vec2(46.0, -34.0) + (gnawed.r - 0.5) * vec2(-9.0, 12.0) + (gnawed.gb - 0.5) * 1.2;
     vec4 sheet  = scapeFloeCell(ground + chew, ${FLOE_CELLS[0].toFixed(1)});
-    vec4 brash  = scapeFloeCell(ground + chew * 0.4, ${FLOE_CELLS[1].toFixed(1)});
+    vec4 brash  = scapeFloeCell(ground + chew * 0.5, ${FLOE_CELLS[1].toFixed(1)});
     float lead  = mix(3.2, 0.12, smoothstep(0.55, 1.0, share));
-    float piled = 0.4 + 0.8 * smoothstep(-0.12, 0.1, gnawed.r);
+    float piled = 0.4 + 0.8 * smoothstep(0.33, 0.55, gnawed.r);
 
     vec2 small  = scapePlate(brash, share * 0.8, lead * 0.4, soft, ${(FLOE_RIDGE / 2).toFixed(1)}, piled * 0.8);
     vec2 big    = scapePlate(sheet, share, lead, soft, ${FLOE_RIDGE.toFixed(1)}, piled);
+    float plate = max(big.x, small.x);
 
-    // The wind's drifts over the level.
-    floeLean   += (texture2D(uWaveMap, ground * vec2(0.021, 0.034)).gb * 2.0 - 1.0) * 0.45;
+    // How much winter each piece has lying on it. The fast ice at the bank is the oldest.
+    float age   = big.x > small.x ? fract(sheet.y * 13.7) : 0.55 * fract(brash.y * 13.7);
+    float snow  = mix(smoothstep(0.08, 0.5, age), 1.0, smoothstep(0.7, 1.0, share));
 
-    return vec3(max(big.x, small.x), big.x > small.x ? 0.72 + 0.28 * fract(sheet.y * 7.3) : 0.45 + 0.4 * brash.y, max(big.y, small.y));
+    // The wind's drifts over the level, at the two rungs either side of this frame's own.
+    float lod   = log2(clamp(frame * ${ICE_DRIFT.toFixed(2)}, ${ICE_DRIFT_SPAN[0].toFixed(1)}, ${ICE_DRIFT_SPAN[1].toFixed(1)}));
+    float rung  = floor(lod);
+    vec3 drift  = mix(
+      scapeIceDrift(ground, exp2(rung), vec2(0.83, 0.56)),
+      scapeIceDrift(ground, exp2(rung + 1.0), vec2(0.66, 0.75)),
+      lod - rung);
+    floeLean   += drift.xy * ${ICE_DRIFT_SLOPE.toFixed(2)} * snow;
+    floeTone   += min(drift.z, 0.0) * snow * vec3(${(ICE_DRIFT_TONE * 1.3).toFixed(3)}, ${ICE_DRIFT_TONE.toFixed(3)}, ${(ICE_DRIFT_TONE * 0.6).toFixed(3)});
+    snow        = clamp(snow + drift.z * 0.45, 0.0, 1.0);
+
+    // Pressure ridges: metres from the contour, and the slope up to its crest.
+    vec2 fall   = (0.5 - chewed.gb) * 2.0;
+    float off   = (chewed.r - 0.5) / max(length(fall) * ${PRESSURE_GRADE.toFixed(4)}, 0.004);
+    float wide  = max(${PRESSURE_WIDTH.toFixed(1)}, soft);
+    float crest = (1.0 - smoothstep(0.0, wide, abs(off))) * smoothstep(0.42, 0.55, gnawed.r) * plate * ${PRESSURE_WIDTH.toFixed(1)} / wide;
+    floeLean   += normalize(fall + 1e-5) * sign(off) * crest * 1.3;
+
+    // Between close floes the lead has skinned over, in patches.
+    floeYoung   = smoothstep(${YOUNG_SHARE[0].toFixed(2)}, ${YOUNG_SHARE[1].toFixed(2)}, share + (gnawed.r - 0.5) * 0.5) * (1.0 - plate);
+
+    return vec3(max(plate, 0.8 * floeYoung), snow, max(max(big.y, small.y), crest));
   }
 `

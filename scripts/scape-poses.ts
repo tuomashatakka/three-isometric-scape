@@ -1863,14 +1863,6 @@ export const STILL = [
 
   'boats.speed=0',
 
-  // The pack working in the leads. Already held by `wind.speed=0` above, because
-  // a floe grinds on the wind's own travel rather than on a rate of its own —
-  // named anyway, for the reason `mill.spin` and `squall.drift` are: a capture
-  // must not depend on a second knob's value to be reproducible, and a sound
-  // whose ice is half a metre further along in every frame is a winter tour that
-  // cannot be diffed.
-  'pack.working=0',
-
   // The sails are already stopped by `wind.strength=0` above, because that is
   // the factor their rate is scaled by. Named anyway: a capture must not depend
   // on a second knob's value to be reproducible, and the day the gearing stops

@@ -394,7 +394,7 @@ function surveyAfresh (config: ScapeConfig): ArchipelagoSurvey {
   const ports       = projectPorts(config, field, landmasses)
 
   // The route is solved on first read rather than here. It is the most
-  // expensive survey in the archipelago and only the fleet and the pack ice
+  // expensive survey in the archipelago and only the fleet
   // read it, and both are built after the first frame — so the page draws
   // without having paid for it. Memoized, so every reader gets the one route.
   let waterways: WaterwayNetwork | null = null

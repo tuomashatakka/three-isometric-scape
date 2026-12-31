@@ -25,12 +25,15 @@ import { AIR_SPECTRUM } from './aerial.ts'
  * adaptation would bleach a sunset to noon and a moonlit night to a grey day.
  * How much is divided out falls from {@link ADAPT_DAY} in daylight to
  * {@link ADAPT_NIGHT} in the dark, and a low sun keeps a share of its colour
- * on top of that ({@link GOLDEN_KEEP}).
+ * on top of that ({@link GOLDEN_KEEP}). It falls with the square of the day: a
+ * photographer leaves the camera on daylight for the blue hour, and a polar noon
+ * is a blue hour that lasts till march. Balanced like a dull afternoon, its snow
+ * printed as cement.
  */
 
 /** How much of the illuminant's colour is divided out in full day, and in full night. */
 export const ADAPT_DAY   = 0.7
-export const ADAPT_NIGHT = 0.3
+export const ADAPT_NIGHT = 0.1
 
 /** The share of the adaptation a fully golden sun takes back, so an evening stays warm. */
 export const GOLDEN_KEEP = 0.45
@@ -123,5 +126,5 @@ export function whiteBalance (illuminant: Color, adapt: number, into = new Color
 
 /** How much the camera adapts, for a day amount and a golden amount, both 0..1. */
 export function adaptation (day: number, golden: number): number {
-  return (ADAPT_NIGHT + (ADAPT_DAY - ADAPT_NIGHT) * day) * (1 - GOLDEN_KEEP * golden)
+  return (ADAPT_NIGHT + (ADAPT_DAY - ADAPT_NIGHT) * day * day) * (1 - GOLDEN_KEEP * golden)
 }

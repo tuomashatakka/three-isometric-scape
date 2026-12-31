@@ -3,8 +3,8 @@
  *
  * A scattered family is one geometry drawn a few hundred times, and an
  * `InstancedMesh` varies only what its matrix can — where, which way, how big.
- * For a family of *shapes* that is the tell: the pack ice was one fractured
- * floe rotated 420 times, and the moor's erratics one boulder in three sizes.
+ * For a family of *shapes* that is the tell: the moor's erratics were one
+ * boulder in three sizes.
  * A second outline would be a second draw. This bends every instance's outline
  * in the vertex stage instead, for nothing but a few multiplies a vertex:
  *
@@ -12,15 +12,14 @@
  *   scaled by the second and third harmonics of its bearing, each at its own
  *   amplitude and phase — the two lowest orders a broken plate or a split stone
  *   differs by. The fourth and up are the outline's own fracture, which
- *   `slab.ts` and `chisel.ts` already cut.
+ *   `chisel.ts` already cuts.
  * - **a squat.** The height is scaled on its own, so a field of stones has
  *   flat ones and proud ones.
  *
  * The roll is keyed on the instance colour the scatter already writes — a hash
  * of its bits — rather than on the instance index or its place: the index is a
  * different number in a scatter tile than in the world-wide mesh (`scatter-lod.ts`
- * swaps them by zoom, and the outline would pop), and a floe's place works
- * with the wind (its outline would melt). The colour is fixed at build and
+ * swaps them by zoom, and the outline would pop). The colour is fixed at build and
  * copied into every tile. A program with no instance colour is not warped.
  *
  * The normal is carried through the same scale (an inverse transpose,

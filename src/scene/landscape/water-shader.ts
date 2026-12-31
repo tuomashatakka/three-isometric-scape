@@ -30,10 +30,8 @@ import { BOAT_WAKE_GLSL } from './water-wake.ts'
  * a mask with no mipmaps and linear filtering, so there is no derivative to go
  * looking for and nothing to stall on.
  *
- * The freeze that reads it went out to `water-ice.ts` when the pack ice started
- * reading the same front from the cpu — see {@link WATER_ICE_GLSL}. The
- * uniforms stay the lake's; both chunks are pasted into one program and the
- * order is: this, then the ice.
+ * The freeze that reads it is `water-ice.ts` ({@link WATER_ICE_GLSL}): both
+ * chunks are pasted into one program, this one first.
  */
 const SHORE_GLSL = /* glsl */`
   uniform sampler2D uShoreMap;
@@ -206,13 +204,15 @@ ${BOAT_WAKE_GLSL}
  * depth tint showing through frozen water is the one thing that reads as blue
  * plastic sheeting rather than as a winter.
  *
- * Each floe carries its own snow and a white rim, where the plates grind
- * against each other and pile (`scapeFloes`, water-ice.ts).
+ * Three tones, by age: the dark skin on a lead, a week's grey ice, and the snow
+ * lying on the old floes, whitest where the plates grind and pile
+ * (`scapeFloes`, water-ice.ts). A drift's hollow sees less sky, and is bluer.
  */
 const WATER_ICE_FRAGMENT = /* glsl */`
   diffuseColor.rgb = mix(diffuseColor.rgb, uIce * vec3(0.3, 0.62, 0.66), 0.6 * floeFoot);
-  vec3 iceTone = mix(uIce, uFloeSnow, max(floes.y, floes.z)) * (0.9 + 0.2 * sheen);
-  iceTone = mix(iceTone, uIce * vec3(0.36, 0.5, 0.56), 0.85 * floeWall);
+  vec3 iceTone = mix(uIce * vec3(0.72, 0.84, 0.9), uFloeSnow, max(floes.y, floes.z)) * (0.94 + 0.12 * sheen);
+  iceTone = mix(iceTone * floeTone, uIce * vec3(0.36, 0.5, 0.56), 0.85 * floeWall);
+  iceTone = mix(iceTone, uIce * vec3(0.2, 0.29, 0.34), floeYoung);
   diffuseColor.rgb = mix(diffuseColor.rgb, iceTone, iceCover);
 `
 

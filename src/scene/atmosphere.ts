@@ -25,7 +25,7 @@ import { airHaze, burnOff, dampAir, groundFogAmount, hazeExtinction, showerExtin
 import { haarAmount } from './haar.ts'
 import { seaSmokeAmount, snowAmount } from './season.ts'
 import type { FloorState } from './place-light.ts'
-import { groundAlbedo, groundBounce } from './ground-bounce.ts'
+import { groundAlbedo, groundBounce, iceblink } from './ground-bounce.ts'
 import { luminance } from './white-balance.ts'
 import { airPolarised, planeLevel } from './polariser.ts'
 import { gradeAmount, installDirectFilm, mesopic, nightAmount, packExposure } from './film.ts'
@@ -259,6 +259,9 @@ export function createAtmosphereLayer ({
   // The mist the frame is in this frame: the dry-day mist thickened by the wet (`dampAir`).
   let mist = 0
 
+  /** The snow lying this week, 0..1: the air over it is lit from both sides. */
+  let lying = 0
+
   function expose (renderer: WebGLRenderer, next: number): void {
     exposure                     = next
     renderer.toneMappingExposure = directFilm
@@ -410,7 +413,7 @@ export function createAtmosphereLayer ({
     // The filter on the lens takes the air's polarised share (`polariser.ts`).
     sky.airLift = airLift(cosine, haze, direction.y / reach, beam) *
       airPolarised(cosine, planeLevel(eyeRay, direction, eyeUp), beam * (1 - haze))
-    horizon.multiplyScalar(sky.airLift)
+    horizon.multiplyScalar(sky.airLift * iceblink(lying))
 
     // The air is stated as it prints. On the direct path it goes in past the
     // iris; a chain mixes it into the scene and exposes both, which opened it up
@@ -443,11 +446,12 @@ export function createAtmosphereLayer ({
     // Under a front the sky is the cloud's grey, not the clear dome's blue:
     // the dome, the haze, the hemisphere and the key all lose their chroma by
     // the veil (`exposure.ts`), so the sea mirrors an overcast too.
-    veil = weather ? frontVeil(weather.fall) : 0
-    overcast(sky.horizon, veil)
-    overcast(sky.skyTop, veil)
-    overcast(sky.hemiSky, veil)
-    overcast(sky.sun, veil)
+    veil  = weather ? frontVeil(weather.fall) : 0
+    lying = snowAmount(config().season.time) * config().season.snow
+    overcast(sky.horizon, veil, sky.day)
+    overcast(sky.skyTop, veil, sky.day)
+    overcast(sky.hemiSky, veil, sky.day)
+    overcast(sky.sun, veil, sky.day)
 
     const target   = readCameraFocus(camera)
     const viewSize = camera.userData.viewSize as number ?? config().camera.viewSize
@@ -495,8 +499,6 @@ export function createAtmosphereLayer ({
     // The floor is the ground under this light, as it lies this week: turf or
     // snow, sunlit or under the deck (`ground-bounce.ts`). It replaced a fixed
     // olive and a second directional light aimed up from the anti-sun.
-    const lying = snowAmount(config().season.time) * config().season.snow
-
     rig.hemi.groundColor.copy(groundBounce(floor, {
       turf,
       snow,

@@ -414,7 +414,7 @@ function seatsOf (landmass: LandmassSurvey, config: ScapeConfig): HjellFish[] {
 /**
  * Every fish on every rack in the archipelago, dealt to the tier's budget.
  *
- * Thinned by stride rather than by island, for the reason the pack ice is: a
+ * Thinned by stride rather than by island: a
  * phone with a third of the seats should get a thinner coast, not two full racks
  * and four bare ones. The stride walks the flattened list, so it takes from
  * every island in proportion to what that island offered.
