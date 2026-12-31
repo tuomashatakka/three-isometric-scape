@@ -129,18 +129,6 @@ export const NORDIC_PALETTE = {
   aukBreast: '#ded9cc',
   aukBill:   '#3c3833',
 
-  // The pack on the frozen sound, and the one family in this palette that has
-  // to stay *under* the snow it is drawn beside. Sea ice is not snow: it is
-  // frozen sea, with the sea's own blue still in it and a grey cast off the
-  // salt, and a plate painted `trimWhite` would out-burn the drift lying on the
-  // island behind it. `floeSnow` is the dry crust along a rafted ridge — the one
-  // part of a floe that *is* snow — and `floeWet` is the course at the
-  // waterline the sea keeps washing, which is what gives a plate an edge to be
-  // seen by.
-  floe:     '#cdd6d8',
-  floeSnow: '#e2e7e6',
-  floeWet:  '#93a3a8',
-
   // The floats on the creel ground, and the one family in this palette chosen
   // for *visibility* rather than for belonging. Everything else a person built
   // in this scape is tar, timber or limewash, because that is what weathers

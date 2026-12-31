@@ -58,7 +58,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a breaker's foam is one flat white at 16 m: it has no relief or bubbles of its own, and its face takes the sky where a real one is dark. the swell under it is still not the train that breaks
 - the archipelago frame (1400 m) shows none of the waves: the longest are under its pixel, and only the slicks draw there
 - a mid zoom's glitter keeps one grain from the near edge to the far one
-- a floe throws no shadow on the lead beside it, and the shore-fast ice is still pale and even beside land snow that has drifts
+- a floe throws no shadow on the lead beside it, and a skerry or a buoy standing in the ice breaks nothing round it
+- the land's snow beside the ice is smoother than the ice at mid zoom: its drifts want the ice's reach (`ICE_DRIFT`) and blue hollows
 - a hull or a skerry darkens no water
 - the far coast's waterline is a polygon at mid zoom, and an inlet's shore has no surf or shelf of its own: the strip holds one waterline a bearing; the skerries still wear a dark outline
 
@@ -69,7 +70,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - `far` in the opening shower is a low-contrast grey (1st to 99th percentile 49 to 152): the fog and the lens were each zeroed and neither is it
 - a flank's shade (`flankSlope`) and the turrets' share one normal: where a steep flank meets the ceiling `FLANK_STEEP`, a low sun leaves the whole side one tone
 - the clouds' shadows and the sea's image of them are still the flat field: neither knows the crowns lean
-- the mid zoom's winter sky is a flat mauve
+- the open sea beside the ice is a flat mauve at a polar noon, and dusty brown under a low february sun
+- the desktop's lighthouse beam is a hard white bar at a polar noon: `lampGlow` overdrives it whatever the hour
 - the haze is the horizon's colour, not the sunlit droplets' (a low sun through a dawn bank is gold), and the banks are pinned to the world
 - the sun shafts read the raw field, not the heap: their beams stand in the old gaps
 - the bow at `far` hangs as an arch over the central island
@@ -102,6 +104,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a term that reads only its own noise draws a print. key it on a field the place already has
 - what only a close frame can show belongs to the camera, not to the map
 - check a measured model's *domain* and its input's range before its constants
+- a photographer does not balance everything. a cast the eye knows (a blue hour, a gold evening) is the picture; divided out, it prints as cement
+- a mesh standing on a shaded sheet is a box on paper. if the surface can say it, delete the mesh
+- displace an outline by a field's height, not its slope: the slope turns every few texels and folds the line into worms
 - light goes on the light. a shade, a veil or a fog laid on an albedo or mixed toward a fixed white needs a second constant to undo it at every other hour
 - a surface that reads as airbrush at one zoom has no detail at the size that zoom resolves. follow the frame (`breakup.ts`) rather than adding one more size in metres
 - a phase that depends on one field draws that field's contours. the surf keyed on depth alone drew rings round every rock; add the thing that is travelling

@@ -49,11 +49,14 @@ export interface BeaconLightOptions {
  * from the moment the sun is off the water. It also means a midsummer midnight
  * at this latitude, which has no day in it and no dark either, has the lamp
  * burning, which is exactly what a light that answers to the sun does.
+ *
+ * To the fourth: a beam is seen against the light around it, and at a polar noon
+ * with the iris wide open it was a white plank across the snow.
  */
 export function lampBrightness (config: ScapeConfig, day: number): number {
   const dusk = Math.min(1, Math.max(0, 1 - day))
 
-  return Math.max(0, config.beacon.lamp * config.windows.glow) * dusk * dusk
+  return Math.max(0, config.beacon.lamp * config.windows.glow) * dusk ** 4
 }
 
 /**

@@ -11,6 +11,7 @@ import {
 import { createSeededRng, defineModule } from 'threejs-scene'
 import { FRONT_SCATTER, frontVeil } from './exposure.ts'
 import { MATTER_FRAGMENT } from './film.ts'
+import { iceblink } from './ground-bounce.ts'
 import type { LiveConfig, ScapeConfig, ScapeModule } from './config.ts'
 import type { DaylightState } from './daylight.ts'
 import type { AtmosphereQuality } from './quality.ts'
@@ -491,13 +492,16 @@ export function createHearthSmoke ({
       material.uniforms.uSway.value  = wind.travel
 
       heading.set(wind.dirX, wind.dirZ)
-      smoke.set(live.palette.smoke)
+
+      // In the cold it is steam as much as smoke, and steam is white.
+      smoke.set(live.palette.smoke).lerp(season.snowColor, season.snow)
 
       // The key and the dome in the scene's own linear units, on an albedo over
       // pi, the way the deck and every lit material take them.
       const { sun, sunStrength, hemiSky, hemiStrength } = daylight
       const veil                                        = frontVeil(weather.fall)
-      const dome                                        = hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil) / Math.PI
+      const dome                                        = hemiStrength * SKY_FILL * (1 + FRONT_SCATTER * veil) *
+        iceblink(season.snow) / Math.PI
 
       shade.copy(hemiSky).multiplyScalar(dome)
       lit.copy(sun).multiplyScalar(sunStrength * (1 - veil) / Math.PI)

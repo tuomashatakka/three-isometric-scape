@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the frozen sound is sea ice, and a polar noon is blue
+
+winter was the weakest frame in the tour. snow, ice and air were one flat grey, the ice was paving stones, brown-rimmed boxes lay on it, and the chimneys gave off black smoke.
+
+- **sea ice** ([`water-ice.ts`](src/scene/landscape/water-ice.ts)): floes of every size, white with a winter's snow or grey with a week's. dark young ice skins over the leads. drifts follow the frame, and pressure ridges catch a low sun
+- **the blue hour** ([`white-balance.ts`](src/scene/white-balance.ts)): the camera no longer balances out a sun under the horizon, and a front greys the sky only by the sun there is to mix into it. snow at a polar noon is blue-white, where it was cement
+- **iceblink** ([`ground-bounce.ts`](src/scene/ground-bounce.ts)): over snow, the haze and the smoke are lit from below too. a snow shower is bright, and winter smoke is white
+- **the lighthouse** ([`beacon.ts`](src/scene/beacon.ts)): its beam is faint at a polar noon, where it was a white plank across the snow
+- **refactor:** the pack-ice mesh is gone, with its survey, config section, tier count, prop, `slab.ts`, palette entries and map line. `water-ice.ts` lost the cpu copy of the front that only the survey read
+- **lesson:** displace an outline by a field's height, not its slope. the slope folded every crack into a worm
+- **not solved:** the land's snow is smoother than the ice beside it, the sea at a polar noon is a flat mauve, and nothing standing in the ice breaks it
+- **cost, phone:** one draw and 35k triangles fewer at the opening zoom, in every season: `default` 134 → 133 draws and 0.37 → 0.33 M triangles. the ice's fragment takes two more texture reads, and only where there is ice. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in two winter frames, and not against a before. its beam is still strong at a polar noon, because the lamp is overdriven there for the bloom
+- **the panel:** unchanged, at its five rows
+
 ## the clouds have a lit side and a shaded one, and the shade is the sky's blue
 
 the opening frame is half cloud, and every big cloud in it was one even white from end to end.

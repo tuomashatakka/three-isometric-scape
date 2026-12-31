@@ -30,8 +30,6 @@ import { SCAPE_LEDGES } from './config-ledges.ts'
 import type { LedgeConfig } from './config-ledges.ts'
 import { SCAPE_MOLE } from './config-mole.ts'
 import type { MoleConfig } from './config-mole.ts'
-import { SCAPE_PACK_ICE } from './config-packice.ts'
-import type { PackIceConfig } from './config-packice.ts'
 import { SCAPE_HOWE } from './config-howe.ts'
 import type { HoweConfig } from './config-howe.ts'
 import { SCAPE_HJELL } from './config-hjell.ts'
@@ -314,7 +312,7 @@ export interface DressingBudget {
 }
 
 export interface ScapeConfig extends CarterConfig, CreelConfig, CroppingConfig, CrossingConfig, DykeConfig, FarShoreConfig, ForceConfig, FrontConfig,
-  GuardConfig, HaarConfig, HaloConfig, HjellConfig, HoweConfig, LodConfig, KilnConfig, LedgeConfig, MoleConfig, PackIceConfig, RigsConfig, RoostConfig, ShaftsConfig, ShielingConfig,
+  GuardConfig, HaarConfig, HaloConfig, HjellConfig, HoweConfig, LodConfig, KilnConfig, LedgeConfig, MoleConfig, RigsConfig, RoostConfig, ShaftsConfig, ShielingConfig,
   SeasonConfig, ShelterConfig, ShoalConfig, ShoreLightsConfig, SnowFenceConfig, SwashConfig, SeaConfig, LightsConfig, SitesConfig, TreelineConfig, WashConfig, WatermillConfig, WreckConfig {
   seed:    number
   terrain: {
@@ -1296,7 +1294,6 @@ export const SCAPE_CONFIG = {
   ...SCAPE_HOWE,
   ...SCAPE_LEDGES,
   ...SCAPE_MOLE,
-  ...SCAPE_PACK_ICE,
   ...SCAPE_RIGS,
   ...SCAPE_ROOST,
   ...SCAPE_SHAFTS,

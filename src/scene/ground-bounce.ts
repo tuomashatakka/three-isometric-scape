@@ -63,6 +63,18 @@ export interface GroundBounce {
 /** The share of the snow's albedo a cover of 1 lays: the turf shows through tussocks and walls. */
 export const SNOW_SHARE = 0.85
 
+/** The share of the dome a full snowfield sends back up into what hangs over it. */
+export const SNOW_UPLIGHT = 0.8
+
+/**
+ * Iceblink: how much brighter the air and the smoke stand over lying snow (0..1).
+ * They are thin, and lit from both sides. Lit from above alone, the haze of a
+ * snow shower was the darkest thing over a white coast, and a chimney gave off soot.
+ */
+export function iceblink (cover: number): number {
+  return 1 + SNOW_UPLIGHT * Math.min(1, Math.max(0, cover))
+}
+
 const albedo = new Color()
 const keyed  = new Color()
 

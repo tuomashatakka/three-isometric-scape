@@ -46,7 +46,6 @@ import {
   buildStump,
   buildWildflower,
 } from './vegetation.ts'
-import { buildFloe } from './ice.ts'
 import { buildGuillemot } from './seabird.ts'
 import { buildSeal } from './wildlife.ts'
 import { buildBirch, buildHeather, buildJuniper, buildPine, buildSapling, buildSpruce } from './woodland.ts'
@@ -134,7 +133,6 @@ export const PROPS = {
   hayPole:     buildHayPole,
   peatStack:   buildPeatStack,
 
-  floe: buildFloe,
 
   sheep:     buildSheep,
   lamb:      buildLamb,
@@ -161,7 +159,7 @@ export const SCATTER_PROPS = [
   'bladderwrack', 'rockLichen', 'stockfish', 'linen',
   'hayBale', 'firewood', 'barrel', 'driftwood', 'mooringPost', 'hayPole', 'peatStack',
   'creelBuoy', 'carter',
-  'sheep', 'lamb', 'seal', 'guillemot', 'floe',
+  'sheep', 'lamb', 'seal', 'guillemot',
 ] as const satisfies readonly PropName[]
 
 /** Build one prop's geometry. The caller owns and disposes the result. */

@@ -50,7 +50,7 @@ export interface ScapeMaterials {
   foliage: MeshStandardMaterial
 
   /**
-   * The ground, for instanced things that lie loose — floes, boulders, field
+   * The ground, for instanced things that lie loose — boulders, field
    * stones: every instance bent to its own outline (`loose.ts`).
    */
   loose: MeshStandardMaterial

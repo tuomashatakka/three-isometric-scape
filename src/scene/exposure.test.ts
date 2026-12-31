@@ -98,6 +98,7 @@ describe('the meter', () => {
 
     const kept = new Color(0.3, 0.5, 0.9)
     expect(overcast(kept, 0).equals(new Color(0.3, 0.5, 0.9))).toBe(true)
+    expect(overcast(kept, FRONT_VEIL, 0).equals(new Color(0.3, 0.5, 0.9))).toBe(true)
   })
 
   test('the iris approaches its target, never overshoots, and is frame-rate independent', () => {

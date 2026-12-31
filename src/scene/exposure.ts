@@ -118,10 +118,18 @@ export const FRONT_SCATTER = 0.15
 /** How far a full veil takes a sky colour toward its own grey: an overcast keeps a trace of the hour's warmth. */
 export const FRONT_GREY = 0.85
 
-/** A sky colour under the front: toward its luminance by the veil's share of {@link FRONT_VEIL}, brightness kept. In place. */
-export function overcast (color: Color, veil: number): Color {
+/**
+ * A sky colour under the front: toward its luminance by the veil's share of
+ * {@link FRONT_VEIL}, brightness kept. In place.
+ *
+ * An overcast is grey because it mixes a white sun into a blue sky, so how grey
+ * goes with the day's light (0..1): with the sun under the horizon there is
+ * nothing to mix in, and the cloud of a blue hour is blue. It was grey at every
+ * hour, and the air's own yellowing turned a polar noon's snow to khaki.
+ */
+export function overcast (color: Color, veil: number, day = 1): Color {
   const grey = luminance(color)
-  const t    = FRONT_GREY * Math.min(1, Math.max(0, veil / FRONT_VEIL))
+  const t    = FRONT_GREY * Math.min(1, Math.max(0, veil / FRONT_VEIL)) * Math.min(1, Math.max(0, day)) ** 2
 
   return color.setRGB(
     color.r + (grey - color.r) * t,

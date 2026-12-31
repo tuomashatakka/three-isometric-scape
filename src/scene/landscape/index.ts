@@ -46,8 +46,6 @@ import { surveyWindows } from './windows.ts'
 import type { Dressing } from './dressing.ts'
 import { planCliffColonies } from './ledges.ts'
 import type { CliffColony } from './ledges.ts'
-import { createPackIce } from './floes.ts'
-import type { PackIce } from './floes.ts'
 import { planHjellCatch } from './hjell.ts'
 import { createHjellCatch } from './hjells.ts'
 import type { HjellCatch } from './hjells.ts'
@@ -55,7 +53,6 @@ import { createWashLines, planWash } from './wash.ts'
 import type { WashLines } from './wash.ts'
 import { planHaulouts } from './haulout.ts'
 import type { Haulout } from './haulout.ts'
-import { planPackIce } from './packice.ts'
 import { yawAlong } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
 import { planCarterRounds } from './carter.ts'
@@ -281,7 +278,6 @@ export function createLandscape (
     wash: WashLines | null                                     = null,
     populating: 'due' | 'done' | ReturnType<typeof setTimeout> = 'done'
   let creels: CreelMarks | null                                = null
-  let pack: PackIce | null                                     = null
   let water: Water | null                                      = null
   let beck: Beck | null                                        = null
   let force: Force | null                                      = null
@@ -375,7 +371,6 @@ export function createLandscape (
     cliffs?.update(week)
     hjells?.update(week)
     wash?.update(delta, wind, fall)
-    pack?.update(now, wind)
   }
 
   /**
@@ -389,7 +384,7 @@ export function createLandscape (
    */
   function releaseSystems (): void {
     const systems: readonly ({ dispose(): void } | null)[] =
-      [ dressing, ...stands, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, pack, water,
+      [ dressing, ...stands, fleet, carters, sails, wheels, seals, creels, cliffs, hjells, wash, water,
         beck, force, tarns ]
 
     for (const system of systems)
@@ -533,7 +528,7 @@ export function createLandscape (
       if (fleetMesh)
         root.add(fleetMesh.mesh)
 
-    /** The boats and the pack ice: the two readers of the route, solved here on first read. */
+    /** The boats: the one reader of the route, solved here on first read. */
     function launch (): void {
       populating = 'done'
       if (!root || !materials)
@@ -565,10 +560,7 @@ export function createLandscape (
           turnLookAhead: config().boats.turnLookAhead,
         },
       })
-      pack = createPackIce({ config, floes: planPackIce(archipelago, config(), quality.floeCount), material: materials.loose, tide })
       root.add(fleet.mesh)
-      if (pack)
-        root.add(pack.mesh)
     }
 
     // The second half in a task of its own, so a frame with the dressing in
@@ -749,7 +741,6 @@ export function createLandscape (
       hjells    = null
       wash      = null
       creels    = null
-      pack      = null
       water     = null
       beck      = null
       force     = null
@@ -784,6 +775,5 @@ export function createLandscape (
 // one tarn draw,
 // one merged settlement draw,
 // one moving fleet draw, one working cart draw, one turning sail draw, one
-// hauled colony draw, one
-// frozen pack draw, and one
+// hauled colony draw, and one
 // InstancedMesh per scattered prop type.
