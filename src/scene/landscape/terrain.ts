@@ -50,6 +50,29 @@ const YARD_BARE  = [ 0.12, 0.62 ] as const
 /** Metres over the sea where the beach ends and a soil begins. */
 const SOIL_FOOT = 0.45
 
+/** Metres over the sea the bare rock reaches on a level shore, what the lie of the land adds or takes, and what a slope of one adds. */
+const ROCK_REACH = 1.7
+const ROCK_SWING = 2.6
+const ROCK_STEEP = 9
+
+/** Metres across a cove or a headland, and the noise under which a shore keeps its sand. */
+const COVE_SPAN = 38
+const COVE_SAND = [ -0.3, -0.08 ] as const
+
+/**
+ * How much of the shore at a point is bare granite, 0..1.
+ *
+ * The open shores are rock from under the sea to a line that wanders with the
+ * ground, higher where the bank is steep and nothing can lie on it. A cove is
+ * where the sand that leaves them ends up.
+ */
+export function bedrockShare (relative: number, slope: number, x: number, z: number, seed: number): number {
+  const open  = smoothstep(COVE_SAND[0], COVE_SAND[1], gradientNoise(x / COVE_SPAN, z / COVE_SPAN, seed ^ 0x5c3))
+  const reach = ROCK_REACH + ROCK_SWING * gradientNoise(x / 13, z / 13, seed ^ 0x3d9) + ROCK_STEEP * Math.min(1, slope)
+
+  return open * smoothstep(-2.4, -1.4, relative) * (1 - smoothstep(reach - 0.6, reach + 0.6, relative))
+}
+
 interface Band {
   offset: number
   color:  Color
@@ -130,6 +153,7 @@ export function createTerrainPainter (
   ]
 
   const scree     = new Color(palette.scree)
+  const bedrock   = new Color(palette.bedrock)
   const track     = new Color(palette.track)
   const yard      = new Color(palette.yard)
   const pasture   = new Color(palette.pasture)
@@ -285,6 +309,10 @@ export function createTerrainPainter (
       // people made. A cart road and a tilled plot are ground with the plants
       // taken off it, so neither has an aspect to read — they are painted over this rather than tinted by it.
       turned(target, relative, x, z)
+
+      // Nothing grows on it and nothing was ever laid on it, but what people
+      // and the sea put down later — the plots, the road, the dunes — covers it.
+      target.lerp(bedrock, bedrockShare(relative, slope, x, z, config.seed))
 
       for (const field of fields) {
         const claim = plotInfluence(field.plot, x, z)

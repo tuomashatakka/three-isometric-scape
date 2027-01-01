@@ -2,6 +2,7 @@ import { TRANSMIT_FRAGMENT, diffuseLighting } from './diffuse.ts'
 import { SPRAY_FRAGMENT, SPRAY_PARS_FRAGMENT, SPRAY_PARS_VERTEX, SPRAY_VERTEX } from './spray.ts'
 import { BOARD_FRAGMENT } from './boards.ts'
 import { COURSE_FRAGMENT } from './courses.ts'
+import { BEDROCK_FRAGMENT, BEDROCK_PARS_FRAGMENT } from './bedrock.ts'
 import { BREAKUP_FRAGMENT } from './breakup.ts'
 import { MASSIF_FRAGMENT, MASSIF_PARS_FRAGMENT } from './massif.ts'
 import { MOTTLE_PARS_FRAGMENT, mottleFragment } from './mottle.ts'
@@ -671,6 +672,7 @@ export function createScapeMaterials (
     uWearMap:         { value: wearMap },
     uBarkMap:         { value: barkMap },
     uDetailStrength:  { value: config().terrain.detailGrain },
+    uBedrockSea:      { value: config().terrain.waterLevel },
     uPropGrain:       { value: propGrain(config().terrain.detailGrain) },
   }
 
@@ -733,10 +735,12 @@ export function createScapeMaterials (
 
     const puddle         = puddleFor(up, extra)
     const normalFragment = [
-      // The soil, then the relief and cover the far coast's mesh is too
-      // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it.
-      extra.detail ? injected + MASSIF_FRAGMENT + BREAKUP_FRAGMENT : '#include <normal_fragment_begin>',
       extra.lie ? ALTITUDE_FRAGMENT : '',
+
+      // The soil, then the relief and cover the far coast's mesh is too
+      // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it
+      // — and the rock the islands show through both.
+      extra.detail ? injected + MASSIF_FRAGMENT + BREAKUP_FRAGMENT + BEDROCK_FRAGMENT : '#include <normal_fragment_begin>',
       extra.lie ? wetFragment(extra.lie, up) : '',
 
       puddle,
@@ -760,7 +764,7 @@ export function createScapeMaterials (
     // decision taken per compile is a branch in a function three already
     // considers long enough.
     const detailPars = extra.detail
-      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + TRAIL_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + SNOWPACK_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
+      ? DETAIL_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + BEDROCK_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + TRAIL_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + SNOWPACK_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
       : ''
 
     // `?skip=inject` leaves the mesh, the geometry and the vertex colours exactly
@@ -806,7 +810,8 @@ export function createScapeMaterials (
             CLOUD_PARS_FRAGMENT,
             AIR_SHADE_DEFINE,
             occlusion.glsl,
-            up ? UP_PARS_FRAGMENT : '',
+            // The swash's rags and the ground's patches are one noise.
+            up ? UP_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT : '',
             extra.wind ? SPRAY_PARS_FRAGMENT : '',
             extra.lie ? YEAR_PARS_FRAGMENT : '',
             detailPars,
