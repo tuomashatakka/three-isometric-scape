@@ -3,7 +3,6 @@ import { Color } from 'three'
 import { SCAPE_CONFIG } from '../config.ts'
 import type { ScapeConfig } from '../config.ts'
 import { dampBand, faceAmount, shadeDirection } from './aspect.ts'
-import type { Footpaths } from './footpath.ts'
 import type { GroundNormal, HeightField } from './height.ts'
 import { createScapeLayout } from './layout.ts'
 import { createTerrainPainter } from './terrain.ts'
@@ -124,7 +123,6 @@ describe('the band the damp holds in', () => {
 
 describe('the ground the aspect paints', () => {
   const layout           = createScapeLayout(SCAPE_CONFIG)
-  const paths: Footpaths = { paths: [], wearAt: () => 0 }
 
   /**
    * A hillside whose bearing is ours to choose, at a fixed height and slope.
@@ -150,7 +148,7 @@ describe('the ground the aspect paints', () => {
   }
 
   function groundOn (bearing: number, config: ScapeConfig = SCAPE_CONFIG): Color {
-    const painter = createTerrainPainter(config, layout, paths, hillside(bearing))
+    const painter = createTerrainPainter(config, layout, hillside(bearing))
 
     // Far out on the water side of the island, clear of the yard, the track,
     // the plots and the paths — every one of which paints over the aspect on

@@ -294,7 +294,7 @@ export const SCAPE_PALETTE: SCAPE_PALETTEType = {
     slob:        0x7a6f55,
     saltings:    0x66714a,
     peat:        0x342a20,
-    trodden:     0x6c6049,
+    trodden:     0x5d4d37,
     track:       0x7d6a4f,
     tilled:      0x6d5a44,
     crop:        0x7c8a3d,

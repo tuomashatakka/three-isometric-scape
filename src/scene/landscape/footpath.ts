@@ -32,7 +32,7 @@ export interface Footpaths {
    *
    * 1 down the middle of a tread near the yard, falling across the verge and
    * falling again along the route's length. The strength knob is *not* applied
-   * here: the terrain paints with it and the scatter tests against the bare
+   * here: the ground draws with it and the scatter tests against the bare
    * geometry, so turning the wear down pales the paths without letting the grass
    * creep back over ground that is still being walked on.
    */
@@ -49,17 +49,14 @@ export interface FootpathOptions {
   /** Width of the bare tread, in metres. */
   width: number
 
-  /** Metres of thinning grass either side of the tread. */
-  verge: number
-
   /** How hard a route works to keep off a climb. 0 walks straight lines. */
-  climb: number
+  climb?: number
 
   /** Overall strength, 0..1. At 0 no route is traced at all. */
   wear: number
 
   /** Lateral wander, in metres — a path nobody surveyed is never quite straight. */
-  wander: number
+  wander?: number
 
   rng: SeededRng
 
@@ -70,6 +67,18 @@ export interface FootpathOptions {
    */
   onTrack?: (x: number, z: number) => boolean
 }
+
+/** Metres over which the turf closes in from the bare tread. */
+export const VERGE = 0.7
+
+/**
+ * Metres of sidestep a unit of ground gradient buys. Past about 3 a short walk
+ * over a low shoulder becomes a long one round it.
+ */
+const CLIMB = 1.3
+
+/** Metres a route wanders: nobody surveyed these. */
+const WANDER = 1.1
 
 /** Control points per route, before the smoothing resample. */
 const SEGMENTS = 12
@@ -232,14 +241,14 @@ function wanderRoute (points: Vec2[], amount: number, phase: number): Vec2[] {
  * levelled yard, graded track, carved beck and all — so it cannot also carve
  * that ground without becoming its own input; a path that sank the hillside it
  * had just been routed over would move the hillside out from under itself on the
- * next build. The terrain gets the wear as colour, the scatter gets it as a
- * place not to stand, and neither of them changes a vertex height.
+ * next build. The ground program draws the wear (`trail.ts`), the scatter gets it
+ * as a place not to stand, and neither of them changes a vertex height.
  */
 export function createFootpaths (options: FootpathOptions): Footpaths {
-  const { heightAt, avoid, width, verge, climb, wear, wander, rng, onTrack } = options
+  const { heightAt, avoid, width, wear, rng, onTrack, climb = CLIMB, wander = WANDER } = options
 
   const inner              = width * 0.5
-  const outer              = inner + Math.max(0.05, verge)
+  const outer              = inner + VERGE
   const traced: Footpath[] = []
 
   // Nothing is traced at all when the wear is off, rather than traced and then

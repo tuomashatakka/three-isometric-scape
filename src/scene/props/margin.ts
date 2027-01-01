@@ -32,7 +32,8 @@ const f = (v: number): string => Number.isInteger(v) ? v.toFixed(1) : String(v)
  *   strip, and the gravel after it finds less bare ground to pave
  * - on **turf** it is rank: darker and greener, the lee grass the sheep leave
  *
- * Placed before the gravel and the sward in the ground program, and before the
+ * Not on a tread (`trail.ts`): a path's own paving would grow a strip round every
+ * stone of it. Placed before the gravel and the sward in the ground program, and before the
  * season, so snow lies over it as it lies over everything else.
  */
 
@@ -80,7 +81,7 @@ export const MARGIN_FRAGMENT = /* glsl */`
       float rag = scapeOctave(g * 2.0 + vec2(13.0, 77.0)).x + 0.5 * scapeOctave(g * 5.3 + vec2(-4.0, 29.0)).x;
       float alt = cameraPosition.y - dot(vViewPosition, viewMatrix[1].xyz) - uSwashLevel;
       float m   = smoothstep(0.0, 1.0, 1.0 - (scapeNearest(g) - ${f(MARGIN_RAG)} * rag) * ${f(Number((1 / MARGIN_WIDTH).toFixed(4)))})
-                * smoothstep(${f(MARGIN_SHORE[0])}, ${f(MARGIN_SHORE[1])}, alt) * keep;
+                * smoothstep(${f(MARGIN_SHORE[0])}, ${f(MARGIN_SHORE[1])}, alt) * keep * (1.0 - scapeTrod);
       if (m > 0.01) {
         vec3 c         = diffuseColor.rgb;
         float bare     = smoothstep(0.06, 0.4, scapeBare(c));

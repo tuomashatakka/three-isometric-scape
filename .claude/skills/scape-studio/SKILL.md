@@ -36,6 +36,7 @@ bun run studio shot --poses grove                      # crowns: tree shadows an
 bun run studio shot --poses chapel                     # any named set in scripts/scape-poses*.ts (an unknown name shoots the default pose)
 bun run studio shot --zoom 12 --time 0.5 --set camera.focusX=-12 --set camera.focusZ=11 --name yard
 bun run studio shot --zoom 32 --time 0.32 --name mid             # the island ground at a width that resolves its banks — the tour's wide frames draw an island a few dozen pixels across
+bun run studio shot --zoom 9 --time 0.42 --set camera.focusX=-9 --set camera.focusZ=12 --set weather.time=0 --name paths   # treads, paving and bare earth (`trail.ts`); add --season 0.95 for trodden snow
 bun run studio shot --rot 135 --season 0.95 --name winter-lee      # yaw, and the year 0..1
 bun run studio shot --set weather.time=0 --set wind.strength=0.6 --name clear-wind
 bun run studio shot --set archipelago.worldSize=1800 --rebuild --name wider   # build-time knob

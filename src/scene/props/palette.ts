@@ -36,11 +36,14 @@ export const NORDIC_PALETTE = {
   juniper: '#4a5f52',
 
   /** A juniper berry — the frosted blue-black of the ripe cone. */
-  juniperBerry:  '#3a4653',
-  deadWood:      '#7d7466',
-  granite:       '#7d7a72',
-  graniteDark:   '#62605a',
-  graniteWarm:   '#8b8478',
+  juniperBerry: '#3a4653',
+  deadWood:     '#7d7466',
+  granite:      '#7d7a72',
+  graniteDark:  '#62605a',
+  graniteWarm:  '#8b8478',
+
+  /** Granite the frost and the feet have been over: the small stones of a path. */
+  graniteWorn:   '#989287',
   driftwood:     '#a89e88',
   driftwoodDark: '#7c7362',
   lichen:        '#8f9179',

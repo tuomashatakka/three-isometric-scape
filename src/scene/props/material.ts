@@ -27,6 +27,8 @@ import type { SeasonState } from '../season.ts'
 import { createTextureCatalogue } from '../textures/catalogue.ts'
 import type { TextureCatalogue } from '../textures/catalogue.ts'
 import { GROUND_NORMAL_GAIN } from '../textures/normals.ts'
+import { TRAIL_FRAGMENT, TRAIL_PARS_FRAGMENT, createTrail } from '../trail.ts'
+import type { Footpaths } from '../landscape/footpath.ts'
 import { GRAVEL_FRAGMENT, GRAVEL_PARS_FRAGMENT } from './gravel.ts'
 import { MARGIN_FRAGMENT } from './margin.ts'
 import { SWARD_FRAGMENT, SWARD_PARS_FRAGMENT } from './sward.ts'
@@ -470,6 +472,7 @@ ${SOIL_FRAGMENT}
 ${GRAIN_FRAGMENT}
 ${heathFragment('uDetailMap')}
 ${SOIL_NORMAL_FRAGMENT}
+${TRAIL_FRAGMENT}
 ${HUMMOCK_FRAGMENT}
 ${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
@@ -517,6 +520,7 @@ ${heathFragment('uWearMap')}
   // its normal. A metre-wide patch of wear is damp ground, not raised ground —
   // there is nothing there to catch the light on.
 ${SOIL_NORMAL_FRAGMENT}
+${TRAIL_FRAGMENT}
 ${HUMMOCK_FRAGMENT}
 ${MARGIN_FRAGMENT}
 ${GRAVEL_FRAGMENT}
@@ -612,6 +616,9 @@ export function createScapeMaterials (
 
   /** Coverage samples a pixel in what the scape is drawn to (`quality.msaaSamples`). */
   samples = 0,
+
+  /** Every path worn into the ground, in world metres (`trail.ts`). */
+  paths: Footpaths['paths'] = [],
 ): ScapeMaterials {
   // The lite path has one fetch to spend and no relief to march through, so a
   // tier below the full tap budget is a tier with flat soil whatever its relief
@@ -653,7 +660,12 @@ export function createScapeMaterials (
     uWindStrength: { value: config().wind.strength },
     uWindDir:      windDir,
   }
+  const trail = createTrail()
+
+  trail.bake(paths, config().archipelago.worldSize)
+
   const detail: Record<string, IUniform> = {
+    ...trail.uniforms,
     uDetailMap:       { value: detailMap },
     uGroundNormalMap: { value: normalMap },
     uWearMap:         { value: wearMap },
@@ -748,7 +760,7 @@ export function createScapeMaterials (
     // decision taken per compile is a branch in a function three already
     // considers long enough.
     const detailPars = extra.detail
-      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + SNOWPACK_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
+      ? DETAIL_PARS_FRAGMENT + MOTTLE_PARS_FRAGMENT + MASSIF_PARS_FRAGMENT + HUMMOCK_PARS_FRAGMENT + TRAIL_PARS_FRAGMENT + GRAVEL_PARS_FRAGMENT + SWARD_PARS_FRAGMENT + SNOWPACK_PARS_FRAGMENT + (detailTaps >= 6 ? DETAIL_FULL_PARS_FRAGMENT : '')
       : ''
 
     // `?skip=inject` leaves the mesh, the geometry and the vertex colours exactly
@@ -871,6 +883,7 @@ export function createScapeMaterials (
 
       season.update(year, { sun: config().season.snowSwing, wind: config().season.snowDrift })
       weather.uWetAmount.value       = sky.wet
+      trail.update(config().footpath, config().palette.trodden)
 
       // The shore, off the one sea. The run bearing and the phase are the
       // dominant swell train's own, handed over rather than re-derived, so the
@@ -893,6 +906,7 @@ export function createScapeMaterials (
       // The catalogue's textures belong to the catalogue. Whoever built it frees
       // it — freeing a shared map from one of its consumers is how the *other*
       // consumer ends up sampling a disposed texture after a rebuild.
+      trail.dispose()
       ground.dispose()
       foliage.dispose()
       loose.dispose()

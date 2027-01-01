@@ -31,7 +31,7 @@ export type TextureId =
   'ground.grain' | 'ground.normal' | 'ground.wear' | 'prop.bark' | 'sky.cloudShadow' | 'sky.heads' |
   'water.ripple' | 'water.wave' | 'water.shoreMask' | 'water.shelterMask' | 'water.coastline' |
   'weather.squall' | 'sky.aurora' | 'sky.gradient' |
-  'ground.sky' | 'ground.place' | 'ground.contact'
+  'ground.sky' | 'ground.place' | 'ground.trail' | 'ground.contact'
 
 /**
  * Where a texture's pixels come from.
@@ -194,6 +194,14 @@ export const TEXTURES: readonly TextureEntry[] = [
     size:      512,
     module:    'place-light.ts',
     consumers: [ 'uPlaceMap' ],
+  },
+  {
+    id:        'ground.trail',
+    origin:    'baked',
+    purpose:   'the offset to the nearest footpath, which the ground draws its treads from, baked with the materials',
+    size:      760,
+    module:    'trail.ts',
+    consumers: [ 'uTrailMap' ],
   },
   {
     id:        'ground.contact',

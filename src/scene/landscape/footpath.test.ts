@@ -31,9 +31,6 @@ function scapeOptions (over: Partial<FootpathOptions> = {}): FootpathOptions {
     heightAt: field.heightAt,
     avoid,
     width:    SCAPE_CONFIG.footpath.width,
-    verge:    SCAPE_CONFIG.footpath.verge,
-    climb:    SCAPE_CONFIG.footpath.climb,
-    wander:   SCAPE_CONFIG.footpath.wander,
     wear:     SCAPE_CONFIG.footpath.wear,
     rng:      createSeededRng(SCAPE_CONFIG.seed).fork('footpath'),
     onTrack:  (x, z) =>
@@ -154,7 +151,6 @@ describe('a desire line', () => {
       heightAt: hump,
       avoid:    [],
       width:    1.5,
-      verge:    0.7,
       climb,
       wander:   0,
       wear:     1,

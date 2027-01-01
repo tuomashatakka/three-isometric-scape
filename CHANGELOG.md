@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the paths are trodden, and the stones lie in the ground
+
+a farm is mostly ground that people walk on, and this one had none. the yard read as one bleached lawn with coal strewn over it.
+
+- **treads** ([`trail.ts`](src/scene/trail.ts), new): every footpath is drawn by the ground's own fragment, on every tier. bare earth, sunk a little, with a ragged edge and an apron at each door. the gravel, boot prints and damp of the yard follow by themselves, and no grass stands on it. it was vertex paint on quads wider than the path, so the phone had no paths
+- **trodden snow** ([`snowpack.ts`](src/scene/props/snowpack.ts)): feet keep the snow thin along a path, so a farm in winter shows where people walk
+- **stones** ([`stone.ts`](src/scene/props/stone.ts)): a cobble is pale worn granite, wider than it is tall and half in the soil. it was a 9% grey standing on the grass, darkened a second time by a grime band taller than the stone
+- **refactor:** the vertex-painted wear is gone, and the terrain painter no longer takes the paths. `footpath` is two knobs (`width`, `wear`) where it was five
+- **lesson:** bake the thing that is smooth. a wear has an edge and needs a fine map; the offset to a line is linear, so a 2 m texel gives back an edge to the decimetre
+- **not solved:** the cart road is still vertex paint. two paths under five metres apart read as one strip. `default`, `far`, `noon` and `night` are too wide to show a path
+- **cost, phone:** `near` 73 → 72 draws and 1.61 → 1.54 M triangles, and the 32 m frame 1.66 → 1.61 M: the earth has its own gravel now, so the paving is 420 stones where it was 900. `default` is unchanged at 133 draws and 0.33 M. one 2.3 MB texture more, and one fetch a terrain fragment; no pass, program or draw added. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in the yard, and its cost was not measured against a before
+- **the panel:** unchanged, at its five rows
+
 ## the frozen sound is sea ice, and a polar noon is blue
 
 winter was the weakest frame in the tour. snow, ice and air were one flat grey, the ice was paving stones, brown-rimmed boxes lay on it, and the chimneys gave off black smoke.

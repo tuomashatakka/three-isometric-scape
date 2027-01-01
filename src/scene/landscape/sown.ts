@@ -35,7 +35,11 @@ export function sowGround ({ config, archipelago, terrain, casters, material, tu
     claim: (x: number, z: number): number => onCourse('corn', x, z),
     wind:  driftDirection(config.wind.bearing),
   }
-  const turf = turfSower({ ...shared, geometry: bladeTuft(createSeededRng(seed).fork('blade-tuft')) })
+  const turf = turfSower({
+    ...shared,
+    claim:    (x, z) => Math.max(shared.claim(x, z), archipelago.paths.wearAt(x, z)),
+    geometry: bladeTuft(createSeededRng(seed).fork('blade-tuft')),
+  })
   const corn = cornSower({ ...shared, geometry: cornClump(createSeededRng(seed).fork('corn-clump'), { straw: hay, ear: rye }) })
 
   return [

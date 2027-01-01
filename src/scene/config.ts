@@ -274,7 +274,8 @@ export interface DressingBudget {
 
   /**
    * Cobbles set into the tread itself — what makes the network a paved one
-   * rather than a strip of bare earth.
+   * rather than a strip of bare earth. The earth and the gravel between them are
+   * the ground's own (`trail.ts`), so these are only the big ones.
    *
    * Sampled along the traced legs rather than thrown at the island and tested,
    * so every one of these lands on a path and the count is the count. Turn the
@@ -1353,7 +1354,7 @@ export const SCAPE_CONFIG = {
     talus:      190,
     fieldStone: 176,
     cobble:     300,
-    pathStone:  900,
+    pathStone:  420,
     cairn:      14,
     hayBale:    14,
     firewood:   7,

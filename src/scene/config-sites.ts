@@ -327,29 +327,12 @@ export interface SitesConfig {
    *
    * Build-time like `creek` and `layout`, and absent from the tuning overlay for
    * the same reason: the routes are traced across the ground once and baked into
-   * the terrain's vertex colours, and the scatter is placed around what they
-   * claim. Nothing here can move without the scape being generated again.
+   * a map (`trail.ts`), and the scatter is placed around what they claim. Nothing here can move without the scape being generated again.
    */
   footpath: {
 
     /** Width of the bare tread, in metres. */
     width: number
-
-    /** Metres of thinning grass either side of the tread. */
-    verge: number
-
-    /**
-     * How hard a route works to keep off a climb.
-     *
-     * 0 walks straight lines between the anchors, which is a survey rather than
-     * a path; the useful range is a metre or so of sidestep per unit of ground
-     * gradient. Past about 3 the routes start preferring the contour so strongly
-     * that a short walk over a low shoulder becomes a long walk around it.
-     */
-    climb: number
-
-    /** Lateral wander, in metres. Nobody surveyed these. */
-    wander: number
 
     /**
      * How bare the treads get, 0..1.
@@ -781,11 +764,8 @@ export const SCAPE_SITES: SitesConfig = {
   },
 
   footpath: {
-    width:  1.5,
-    verge:  0.7,
-    climb:  1.3,
-    wander: 1.1,
-    wear:   0.82,
+    width: 1.5,
+    wear:  0.92,
   },
 
   // A gauge of 1.45 m against a 3.2 m track leaves the ruts a little inboard of
