@@ -1107,9 +1107,6 @@ export function surveyScape (config: ScapeConfig): ScapeSurvey {
     heightAt: field.heightAt,
     avoid,
     width:    config.footpath.width,
-    verge:    config.footpath.verge,
-    climb:    config.footpath.climb,
-    wander:   config.footpath.wander,
     wear:     config.footpath.wear,
     rng:      createSeededRng(config.seed).fork('footpath'),
     // Only outside the yard. The cart track ends *at* the farm, so inside the

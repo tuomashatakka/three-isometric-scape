@@ -3,6 +3,7 @@ import type { IUniform } from 'three'
 import { FRAME_GLSL } from '../frame.ts'
 import { SNOW_BAND, SNOW_WANDER, WANDER_ACROSS, WANDER_ALONG } from '../landscape/drift.ts'
 import type { SeasonState } from '../season.ts'
+import { TRAIL_SNOW } from '../trail.ts'
 
 
 /**
@@ -118,7 +119,7 @@ const PACK_GROUND = /* glsl */`
   #ifdef USE_COLOR_ALPHA
     vec3 drift = scapeDrift();
     float worked = scapeSnow * smoothstep(0.0, 0.25, uDetailStrength);
-    normal     = normalize(normal - mat3(viewMatrix) * vec3(drift.y, 0.0, drift.z) * ${f(DRIFT_SLOPE)} * worked);
+    normal     = normalize(normal - mat3(viewMatrix) * (vec3(drift.y, 0.0, drift.z) * ${f(DRIFT_SLOPE)} * (1.0 - scapeTrod) * worked + vec3(scapeTrodLean.x, 0.0, scapeTrodLean.y) * scapeSnow));
     scapeWhite *= 1.0 + min(drift.x, 0.0) * worked * vec3(${f(DRIFT_TONE * 1.3)}, ${f(DRIFT_TONE)}, ${f(DRIFT_TONE * 0.6)});
   #endif
   #if NUM_DIR_LIGHTS > 0
@@ -173,6 +174,9 @@ export function yearFragment ({ lie, ground, detail }: YearSurface): string {
   float scapeDepth  = uYearLie.x * scapeLies;
   #ifdef SCAPE_HUMMOCK
     scapeDepth -= ${f(PACK_CROWN)} * scapeCrown;
+  #endif
+  #ifdef SCAPE_TRAIL
+    scapeDepth -= ${f(TRAIL_SNOW)} * scapeTrod;
   #endif
   float scapeSnow = smoothstep(${f(PACK_COVER[0])}, ${f(PACK_COVER[1])}, scapeDepth) * (${lie});
   vec3 scapeWhite = uYearSnow;

@@ -83,10 +83,10 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - smoke from a low chimney hangs before a wall as one soft card
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
 - the bank's rills are a mid zoom's: at 140 m the bank is still blotched, by the massif rather than the breakup
-- small stones still dot a yard at 140 m, antialiased: they print too dark, and why is not known
+- a cart road is still vertex paint and a ribbon of ruts: it wants the footpaths' map (`trail.ts`), and its edge saws on the phone
 - a birch sheds with the first snow, not in the autumn: leaf fall wants the year's own date.
-- snow has no lip on an eave and no bank at a wall's foot, nobody has trodden or cleared a path through it, and dark field stones pepper it
-- hags, sheep tracks and trodden edges want a *direction*: the contour, the path, the fall line
+- snow has no lip on an eave and no bank at a wall's foot, and dark field stones pepper it
+- hags and sheep tracks want a *direction*: the contour, the fall line. a sheep track could be one more route in the trail map
 - the far coast's gullies are round, not dendritic, and `paintRing` still decides where its snow lies
 - wet ground should be smoother (a lower σ in `diffuse.ts`), dry from the top of a wall down, and splash at its foot
 - the sheep float: the flock is a dynamic buffer the contact shade does not read
@@ -116,6 +116,7 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - count the samples before the shading: half of what read as black, noisy props on the phone was one sample a pixel, and no material could have fixed it
 - light a thing at every size it has. a cloud, a hill or a crown lit only by its smallest bumps prints as one flat tone, however good the bumps are
 - a map borrowed from another surface brings that surface's shapes. ask what makes the thing (a rising bubble, a wave, a crack) and bake that
+- a field with an edge needs a fine map; the *offset to a line* is linear, so a coarse one interpolates it exactly. bake the thing that is smooth and draw the edge in the fragment
 - a guess about which stage paints a haze costs one shot to test. test it before writing it down: this file blamed the `far` sea's grey on mirrored cloud, and it was the surf. false colour in the shader settles it (the studio skill has the line)
 - plot the profile a term reads along one line before tuning its threshold: the wash took three tries by eye, and a row of depths said at once that the bank is a cliff and the shelf is flat
 - a distance field can be accurate and its *gradient* useless. look at what is derived from a bake, as a picture, not only at the bake

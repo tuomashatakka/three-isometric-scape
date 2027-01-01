@@ -3,7 +3,6 @@ import { Color } from 'three'
 import { SCAPE_CONFIG } from '../config.ts'
 import { COURSES, courseRun, cropShare, crownShare, grassShare, rotationCycle, swardShare } from './cropping.ts'
 import type { Course, Rotation } from './cropping.ts'
-import type { Footpaths } from './footpath.ts'
 import { createHeightField } from './height.ts'
 import { createScapeLayout, plotInfluence } from './layout.ts'
 import { createTerrainPainter } from './terrain.ts'
@@ -118,19 +117,17 @@ describe('what a course does to the field it is in', () => {
 
 
 describe('the ground each course is painted on', () => {
-  const layout           = createScapeLayout(SCAPE_CONFIG)
-  const paths: Footpaths = { paths: [], wearAt: () => 0 }
-  const field            = createHeightField(SCAPE_CONFIG, layout)
+  const layout = createScapeLayout(SCAPE_CONFIG)
+  const field  = createHeightField(SCAPE_CONFIG, layout)
 
   // The same scape twice, with everything the rotation grows taken off it in
   // one of them — so every field in the second is the bare tilth that every
   // field in the archipelago used to be. The difference between them at a
   // point *is* the course and nothing else.
-  const sown = createTerrainPainter(SCAPE_CONFIG, layout, paths, field)
+  const sown = createTerrainPainter(SCAPE_CONFIG, layout, field)
   const bare = createTerrainPainter(
     { ...SCAPE_CONFIG, cropping: { ...SCAPE_CONFIG.cropping, leyGrass: 0, cornSward: 0 }},
     layout,
-    paths,
     field,
   )
 

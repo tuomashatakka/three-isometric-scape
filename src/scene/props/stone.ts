@@ -129,23 +129,30 @@ export function buildFieldStone (rng: SeededRng, palette: NordicPalette): Buffer
   return graniteBody(rng, palette, 0.62, 0.26, 2)
 }
 
-/** A cobble — the small stuff that fills the shore and the scree. */
+/**
+ * A cobble — the small stuff that fills the shore, the scree and the paths.
+ *
+ * Bedded: a stone the frost has worked at for an age lies half in the soil, so
+ * it is wider than it stands and its middle is near the ground line. And pale.
+ * It was the two darkest granites under a grime band taller than the stone,
+ * which is a 9% grey, and every path in the scape was strewn with coal.
+ */
 export function buildCobble (rng: SeededRng, palette: NordicPalette): BufferGeometry {
   const parts: BufferGeometry[] = []
 
   for (let stone = 0; stone < 3; stone += 1)
     parts.push(stonePart(
-      createRockGeometry({ radius: rng.range(0.14, 0.26), detail: 0, rng, roughness: 0.34 }),
+      createRockGeometry({ radius: rng.range(0.14, 0.26), detail: 0, rng, roughness: 0.34, scale: [ 1.2, 0.72, 1 ]}),
       {
-        at:     [ rng.range(-0.28, 0.28), 0.09, rng.range(-0.28, 0.28) ],
+        at:     [ rng.range(-0.28, 0.28), 0.03, rng.range(-0.28, 0.28) ],
         rotate: [ 0, rng.range(0, Math.PI), 0 ],
-        color:  rng.next() > 0.5 ? palette.graniteDark : palette.graniteWarm,
+        color:  rng.next() > 0.45 ? palette.graniteWorn : palette.graniteWarm,
         jitter: 0.18,
         rng,
       },
     ))
 
-  return mergeParts(parts, { grime: 0.4, grimeFloor: 0.55 })
+  return mergeParts(parts, { grime: 0.07, grimeFloor: 0.6 })
 }
 
 /** A cleared-field cairn — stones the farm pulled out and stacked at the edge. */

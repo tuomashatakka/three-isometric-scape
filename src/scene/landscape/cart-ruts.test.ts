@@ -6,7 +6,6 @@ import { mergeGeometryList } from 'threejs-scene/modules/assets'
 import { SCAPE_CONFIG } from '../config.ts'
 import { cartRutGeometry, trafficAt } from './cart-ruts.ts'
 import type { CartRutsOptions } from './cart-ruts.ts'
-import type { Footpaths } from './footpath.ts'
 import { createHeightField } from './height.ts'
 import { createScapeLayout, distanceToTrack } from './layout.ts'
 import type { Vec2 } from './path.ts'
@@ -193,10 +192,9 @@ describe('the dirt the ruts run in', () => {
   // A yard its road leaves, at the size the other islands have. The home farm's was widened to hold its buildings on
   // the level and its whole track is inside it now, where the ground is bare for
   // its own reasons and says nothing about traffic.
-  const config           = { ...SCAPE_CONFIG, layout: { ...SCAPE_CONFIG.layout, yardRadius: 14 }}
-  const layout           = createScapeLayout(config)
-  const paths: Footpaths = { paths: [], wearAt: () => 0 }
-  const field            = createHeightField(config, layout)
+  const config = { ...SCAPE_CONFIG, layout: { ...SCAPE_CONFIG.layout, yardRadius: 14 }}
+  const layout = createScapeLayout(config)
+  const field  = createHeightField(config, layout)
 
   // The same scape twice, once with the traffic taken off it. Everything the
   // painter does apart from the soiling is identical between the two, so the
@@ -204,10 +202,9 @@ describe('the dirt the ruts run in', () => {
   const clean = createTerrainPainter(
     { ...config, cartRuts: { ...config.cartRuts, wear: 0 }},
     layout,
-    paths,
     field,
   )
-  const worn = createTerrainPainter(config, layout, paths, field)
+  const worn = createTerrainPainter(config, layout, field)
 
   const lit = (color: Color): number => (color.r + color.g + color.b) / 3
 
@@ -282,7 +279,6 @@ describe('the dirt the ruts run in', () => {
     const pulled = createTerrainPainter(
       { ...config, cartRuts: { ...config.cartRuts, reach: far.from * 0.5 }},
       layout,
-      paths,
       field,
     )
 

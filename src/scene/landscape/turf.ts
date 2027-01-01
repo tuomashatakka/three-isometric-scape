@@ -106,7 +106,7 @@ export interface TurfOptions {
   casters:  Occluders
   water:    number
 
-  /** How much something else that is sown claims a point, 0..1: grass gives way to the corn. */
+  /** How much something else that is sown claims a point, 0..1: grass gives way to the corn, and to feet. */
   claim(x: number, z: number): number
 
   /** The prevailing wind, unit: the way the field is laid. */
@@ -131,8 +131,9 @@ export function turfSower ({ geometry, casters, water, claim, wind }: TurfOption
 
     sow ({ x, y, z, r, g, b, keep, roll, tint, size }: Place, cell: string): Plant | null {
       const near = nearestTo(cell, x, z)
-      const leaf = leafiness(r, g, b) * (1 - 0.85 * claim(x, z))
-      const rank = rankness(near) * clamp01((y - water - 0.8) / 0.6)
+      const open = 1 - 0.85 * claim(x, z)
+      const leaf = leafiness(r, g, b) * open
+      const rank = rankness(near) * clamp01((y - water - 0.8) / 0.6) * open
 
       if (near < 0.03 || y < water + TURF_SHORE || keep > Math.max(Math.sqrt(leaf), rank * bareness(r, g, b)))
         return null

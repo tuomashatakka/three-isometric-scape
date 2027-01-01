@@ -15,7 +15,6 @@ import { duneClaim } from './dunes.ts'
 import type { DuneBelt } from './dunes.ts'
 import { saltingsFace, saltingsTurf } from './saltings.ts'
 import type { Saltings } from './saltings.ts'
-import type { Footpaths } from './footpath.ts'
 import { latticeField } from './lattice.ts'
 import { surfaceQueries } from './height.ts'
 import type { GroundNormal, HeightField } from './height.ts'
@@ -111,7 +110,6 @@ function courseSoil (course: Course, config: ScapeConfig): Color {
 export function createTerrainPainter (
   config: ScapeConfig,
   layout: ScapeLayout,
-  paths:  Footpaths,
   field:  HeightField,
   peat:   PeatBank | null = null,
   dunes:  DuneBelt | null = null,
@@ -136,7 +134,6 @@ export function createTerrainPainter (
   const yard      = new Color(palette.yard)
   const pasture   = new Color(palette.pasture)
   const streambed = new Color(palette.streambed)
-  const trodden   = new Color(palette.trodden)
   const moss      = new Color(palette.moss)
   const sunned    = new Color(palette.dryGrass)
   const heath     = new Color(palette.heath)
@@ -285,9 +282,8 @@ export function createTerrainPainter (
         target.lerp(scree, exposed * 0.82)
 
       // Which way the ground is turned, over the bands and under everything
-      // people made. A cart road, a tilled plot and a trodden path are all
-      // ground with the plants taken off it, so none of them has an aspect to
-      // read — they are painted over this rather than tinted by it.
+      // people made. A cart road and a tilled plot are ground with the plants
+      // taken off it, so neither has an aspect to read — they are painted over this rather than tinted by it.
       turned(target, relative, x, z)
 
       for (const field of fields) {
@@ -342,26 +338,6 @@ export function createTerrainPainter (
       const crown = onTrack * onTrack
 
       target.lerp(rutSoil, crown * soil * trafficAt(fromYard, config.cartRuts.reach))
-
-      // Over the track, under the beck.
-      //
-      // Weighted by how green the ground under it already is, which is the whole
-      // reason this does not simply darken the farm. A path is *turf that has
-      // been walked off*, so it can only show where there was turf: across the
-      // meadow the full lerp lands, and on the yard, the road and the tilled
-      // plots — ground that is bare because something else already made it bare —
-      // it barely registers. Without the weight, eight routes converging on one
-      // well turn the middle of the farm into a single brown patch, which reads
-      // as a stain rather than as paths.
-      const worn = paths.wearAt(x, z)
-      if (worn > 0 && height > waterLevel + 0.1) {
-        const green = Math.min(1, Math.max(
-          0,
-          (target.g * 2 - target.r - target.b) / (target.g + 0.05),
-        ))
-
-        target.lerp(trodden, worn * config.footpath.wear * (0.3 + 0.7 * green))
-      }
 
       // The sand, over the ground rules and under everything people made. A
       // belt is a deposit rather than a soil, so nothing the bands, the aspect
@@ -535,7 +511,6 @@ function terrainGeometry (
   config:   ScapeConfig,
   layout:   ScapeLayout,
   field:    HeightField,
-  paths:    Footpaths,
   segments: number,
   peat:     PeatBank | null,
   dunes:    DuneBelt | null,
@@ -547,7 +522,7 @@ function terrainGeometry (
 
   const positions = geometry.getAttribute('position')
   const colors    = new Float32Array(positions.count * 3)
-  const painter   = createTerrainPainter(config, layout, paths, field, peat, dunes, crag, marsh)
+  const painter   = createTerrainPainter(config, layout, field, peat, dunes, crag, marsh)
   const color     = new Color()
 
   for (let index = 0; index < positions.count; index += 1) {
@@ -584,7 +559,6 @@ function laidPatches (
   config:   ScapeConfig,
   layout:   ScapeLayout,
   field:    HeightField,
-  paths:    Footpaths,
   segments: number,
   rigCuts:  number,
   peat:     PeatBank | null,
@@ -592,7 +566,7 @@ function laidPatches (
   crag:     Crag | null,
   marsh:    Saltings | null,
 ): BufferGeometry[] {
-  const painter  = createTerrainPainter(config, layout, paths, field, peat, dunes, crag, marsh)
+  const painter  = createTerrainPainter(config, layout, field, peat, dunes, crag, marsh)
   const surface  = drawnSurfaceOf(field, config.terrain.size, segments)
   const groundAt = (x: number, z: number, target: Color): Color =>
     painter.paint(field.heightAt(x, z), field.slopeAt(x, z), x, z, target)
@@ -696,9 +670,6 @@ function terrainMesh (geometry: BufferGeometry, material: Material): Mesh {
 /** How coarsely a holm is drawn, against an island's own density: the outer fells' answer, a little finer. */
 const HOLM_DETAIL = 0.6
 
-/** No path has been worn on a holm. */
-const UNTRODDEN: Footpaths = { paths: [], wearAt: () => 0 }
-
 /**
  * One holm's patch, by the island painter: beach, meadow, heath and scree fall
  * where they do on any island. The painter wants a layout, and nobody has laid
@@ -732,7 +703,6 @@ function holmGeometry (
     { ...config, terrain: { ...config.terrain, size }},
     wild,
     latticeField({ heightAt, ...surfaceQueries(heightAt) }, size / segments, -holm.reach, -holm.reach),
-    UNTRODDEN,
     segments,
     null,
     null,
@@ -916,7 +886,6 @@ export function createArchipelagoTerrain (
       landmass.config,
       landmass.survey.layout,
       ground,
-      landmass.survey.paths,
       segments,
       landmass.survey.peat,
       landmass.survey.dunes,
@@ -934,7 +903,6 @@ export function createArchipelagoTerrain (
       landmass.config,
       landmass.survey.layout,
       latticeField(landmass.survey.field, size / segments, -size / 2, -size / 2),
-      landmass.survey.paths,
       segments,
       rigCuts,
       landmass.survey.peat,

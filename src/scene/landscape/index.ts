@@ -585,6 +585,7 @@ export function createLandscape (
         shadow,
         occlusion,
         quality.msaaSamples,
+        archipelago.paths.paths,
       )
 
       const terrain = createArchipelagoTerrain(
