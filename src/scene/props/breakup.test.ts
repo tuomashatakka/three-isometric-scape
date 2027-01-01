@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { BREAKUP_CELLS, BREAKUP_FRAGMENT, BREAKUP_SPAN, RILL_WIDTH, breakupWindow } from './breakup.ts'
+import { BREAKUP_CELLS, BREAKUP_FRAGMENT, BREAKUP_SPAN, breakupWindow } from './breakup.ts'
 
 
 describe('breakup', () => {
@@ -28,12 +28,6 @@ describe('breakup', () => {
   test('the contrast is the same at every zoom', () => {
     for (const frame of frames)
       expect(breakupWindow(frame).weights.reduce((sum, w) => sum + w, 0)).toBeCloseTo(2, 10)
-  })
-
-  test('a rill is thinner than the frame\'s finest octave, and still wider than a pixel', () => {
-    // The finest octave is never under half of `frame / BREAKUP_CELLS`, on a phone frame 800 pixels across.
-    expect(RILL_WIDTH).toBeLessThan(1)
-    expect(800 / BREAKUP_CELLS / 2 * RILL_WIDTH).toBeGreaterThan(1)
   })
 
   test('only the terrain takes it, and it reads no texture', () => {

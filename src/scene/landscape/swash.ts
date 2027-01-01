@@ -281,13 +281,18 @@ export const SWASH_FRAGMENT = /* glsl */`
     float scapeSwash  = uSwashWet * scapeShore * max(scapeLive, scapeSoaked);
 
     diffuseColor.rgb *= 1.0 - 0.5 * scapeSwash;
-    roughnessFactor   = mix(roughnessFactor, 0.1, scapeSwash);
+    roughnessFactor   = mix(roughnessFactor, 0.34, scapeSwash);
 
     // The lace, at the top of the run and nowhere else. It is the narrowest
     // term in the scape and it is gated on the surge as well as on the edge,
     // so a shore at the bottom of its backwash carries no white at all.
-    float scapeLace = uSwashFoam * scapeShore * scapeShelter *
-      (1.0 - smoothstep(0.0, scapeBand * 0.8, abs(scapeAbove - scapeEdge))) *
+    // Torn: a run stops where the ground lets it, tongue by tongue, and its
+    // foam is rags with sand between them. Unbroken, it was a level ribbon
+    // drawn round every island.
+    float scapeTongue = scapeMottleNoise(vScapeGround * 0.31) + 0.5 * scapeMottleNoise(vScapeGround * 1.13 + 4.1);
+    float scapeRags   = smoothstep(-0.1, 0.5, scapeMottleNoise(vScapeGround * 2.3 - 8.7) + 0.7 * scapeTongue);
+    float scapeLace = uSwashFoam * scapeShore * scapeShelter * scapeRags *
+      (1.0 - smoothstep(0.0, scapeBand * 0.8, abs(scapeAbove - scapeEdge + scapeTongue * scapeBand))) *
       smoothstep(0.05, 0.4, scapeSurge);
 
     diffuseColor.rgb = mix(diffuseColor.rgb, uSwashFoamColor, clamp(scapeLace, 0.0, 1.0));

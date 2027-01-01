@@ -2,6 +2,21 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the islands are granite: bare ice-worn rock rims every shore
+
+at island height every coast was a cake with pale icing: one smooth slope of sand and bleached turf from the sea to the fields, and a grey ribbon floating along it.
+
+- **bedrock** ([`bedrock.ts`](src/scene/props/bedrock.ts), new): bare granite on every open shore, island, isle and skerry, on every tier. it parts along two sets of joints with rounded shoulders, is banded with gneiss, and holds turf in its cracks and pools on its ledges
+- **the zones of a salt shore**: black crust at the waterline, scoured pale rock over it, then orange lichen, then grey-green
+- **where** (`bedrockShare`, [`terrain.ts`](src/scene/landscape/terrain.ts)): high on steep banks, low on level ground, and about a fifth of each coast is a cove that keeps its sand
+- **the swash's foam is torn** ([`swash.ts`](src/scene/landscape/swash.ts)): it was the floating ribbon, one unbroken contour round every island. wet shore is also less of a mirror
+- **refactor:** the breakup's bank rills are gone, with four constants and five noises a bank fragment
+- **lesson:** anything read straight down smears on a bank. the rock is read from the ground unrolled down its slope
+- **not solved:** the rock is shading on a smooth mesh, so a slab has no step in its outline. the bank turf above it is still bleached. `default` barely moves: at 1400 m a shore is a pixel or two
+- **cost, phone:** draws unchanged on `default` (133), `near` (72), `far` (120) and the 90 m frame (153). `near` is 1.54 → 1.50 M triangles, since no grass stands on rock. no texture, texture read, pass, program or draw more. a bare-rock fragment takes some eight noises, and the rest of the ground takes none. the swash's rags are three noises within the run of a wave. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in `default` and two shore frames, and not against a before
+- **the panel:** unchanged, at its five rows
+
 ## the paths are trodden, and the stones lie in the ground
 
 a farm is mostly ground that people walk on, and this one had none. the yard read as one bleached lawn with coal strewn over it.

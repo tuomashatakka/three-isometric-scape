@@ -82,7 +82,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a pine's shoots and a crown past 60 m still take no relief from the sun: a spray has a tone between its needles, and no normal
 - smoke from a low chimney hangs before a wall as one soft card
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
-- the bank's rills are a mid zoom's: at 140 m the bank is still blotched, by the massif rather than the breakup
+- the turf on a bank above the rock is bleached and blotched at mid zoom, by the massif rather than the breakup
+- the bedrock is shading on a smooth mesh: a slab has no step in its silhouette, and at 11 m the waterline is the mesh's own saw teeth
+- the far coast's shore does not wear the islands' granite (`bedrock.ts`): it has a splash band and no joints
 - a cart road is still vertex paint and a ribbon of ruts: it wants the footpaths' map (`trail.ts`), and its edge saws on the phone
 - a birch sheds with the first snow, not in the autumn: leaf fall wants the year's own date.
 - snow has no lip on an eave and no bank at a wall's foot, and dark field stones pepper it
@@ -102,6 +104,8 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - zero one knob at a time. if the look stays, the term was never yours; if nothing moves, a gate upstream is shut
 - a hard outline inside something soft is a clamp or a step over too short a distance, not a colour
 - a term that reads only its own noise draws a print. key it on a field the place already has
+- anything read straight down smears on a bank. unroll the ground down its slope first (`ROCK_LAY` in `bedrock.ts`)
+- a level line that is unbroken all round an island is a contour, whatever it was meant to be: the swash's foam was one
 - what only a close frame can show belongs to the camera, not to the map
 - check a measured model's *domain* and its input's range before its constants
 - a photographer does not balance everything. a cast the eye knows (a blue hour, a gold evening) is the picture; divided out, it prints as cement

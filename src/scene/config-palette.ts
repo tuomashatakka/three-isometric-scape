@@ -63,7 +63,15 @@ export interface ScapePalette {
    */
   farForest: number
   scree:     number
-  lichen:    number
+
+  /**
+   * The granite the islands are made of, where the shore is bare: paler and
+   * pinker than `scree`, which is broken stone with lichen on it. Its chroma
+   * has to stay under `ROCK_CHROMA` (`props/bedrock.ts`), which is how the
+   * ground's fragment knows it for rock.
+   */
+  bedrock: number
+  lichen:  number
 
   /**
    * Bladderwrack on wet stone — the tidal band on the rocks in the open sea.
@@ -279,6 +287,7 @@ export const SCAPE_PALETTE: SCAPE_PALETTEType = {
     heath:       0x61603f,
     farForest:   0x2e3a30,
     scree:       0x7d7a72,
+    bedrock:     0x6c6761,
     lichen:      0x9aa088,
     wrack:       0x3f3a20,
     seaRock:     0x4b5150,
