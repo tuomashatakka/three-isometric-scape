@@ -133,6 +133,14 @@ const joint = ({ slab, gap, shoulder, slope }: JointSet): string =>
 /** The fragment: needs `scapeAltitude`, the massif's noise, the soil's `grain` and its keep, `uDetailStrength`, `normal` and `vScapeGround`. */
 export const BEDROCK_FRAGMENT = /* glsl */`
 #ifdef USE_COLOR_ALPHA
+  // The ground laid out flat, for the rock and the heath: read straight down,
+  // everything on a bank is smeared along its fall line, and these banks are the
+  // steepest ground there is.
+  vec3 scapeFace   = inverseTransformDirection(normalize(vNormal), viewMatrix);
+  vec2 scapeLay    = vScapeGround - scapeFace.xz * (scapeAltitude - uBedrockSea) * ${f(ROCK_LAY)};
+  vec2 scapeFoot   = fwidth(scapeLay);
+  float scapePixel = max(max(scapeFoot.x, scapeFoot.y), 1e-3);
+
   {
     float hi    = max(vColor.r, max(vColor.g, vColor.b));
     float lo    = min(vColor.r, min(vColor.g, vColor.b));
@@ -140,12 +148,8 @@ export const BEDROCK_FRAGMENT = /* glsl */`
                 * step(vColor.a, 1.0) * smoothstep(0.0, 0.25, uDetailStrength);
 
     if (share > 0.01) {
-      // The ground laid out flat: read straight down, everything on a bank is
-      // smeared along its fall line, and these banks are the steepest ground there is.
-      vec3 face   = inverseTransformDirection(normalize(vNormal), viewMatrix);
-      vec2 lay    = vScapeGround - face.xz * (scapeAltitude - uBedrockSea) * ${f(ROCK_LAY)};
-      vec2 foot   = fwidth(lay);
-      float mpp   = max(max(foot.x, foot.y), 1e-3);
+      vec2 lay    = scapeLay;
+      float mpp   = scapePixel;
       vec3 broad  = scapeNoised(lay * 0.21 + 5.3);
       vec3 fine   = scapeNoised(lay * 0.93 - 2.7);
       vec3 chip   = scapeNoised(lay * 3.7 + 1.9) * smoothstep(2.0, 5.0, 0.27 / mpp);
