@@ -55,8 +55,9 @@ describe('bedrock share', () => {
     expect(shore.filter(v => v < 0.05).length).toBeGreaterThan(shore.length * 0.05)
   })
 
-  test('climbs a steep bank and leaves a level meadow alone', () => {
-    expect(mean(walk(5, 0.8))).toBeGreaterThan(0.5)
+  test('climbs the foot of a steep bank, and leaves its top and a level meadow to the heath', () => {
+    expect(mean(walk(3.5, 0.8))).toBeGreaterThan(0.5)
+    expect(mean(walk(9, 0.8))).toBeLessThan(0.05)
     expect(mean(walk(5, 0.05))).toBeLessThan(0.02)
   })
 

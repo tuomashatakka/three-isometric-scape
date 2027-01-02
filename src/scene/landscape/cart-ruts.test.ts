@@ -325,9 +325,11 @@ describe('the dirt the ruts run in', () => {
     // A quarter of the dirt where the road keeps half its own colour. A linear
     // falloff lands on `onTrack` here instead, at twice this — which is the
     // whole reason for the squaring, and the only thing this test is for.
+    // A little under it, because the heath the road runs out into is darker than
+    // the road, and the same dirt takes a smaller share of a darker ground's light.
     const share = soilShare(probeX, probeZ) / peak
 
-    expect(share).toBeGreaterThan(onTrack * onTrack * 0.85)
+    expect(share).toBeGreaterThan(onTrack * onTrack * 0.8)
     expect(share).toBeLessThan(onTrack * onTrack * 1.15)
   })
 })

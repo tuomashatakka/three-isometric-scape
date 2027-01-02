@@ -82,7 +82,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 - a pine's shoots and a crown past 60 m still take no relief from the sun: a spray has a tone between its needles, and no normal
 - smoke from a low chimney hangs before a wall as one soft card
 - cobbles, heather and wildflowers are still scattered over six islands: deal them as a `Sower` (`stand.ts`), the way the grass and the corn are
-- the turf on a bank above the rock is bleached and blotched at mid zoom, by the massif rather than the breakup
+- the heath is one height and has no flowering date: heather wants its own weeks in august, and the bilberry its red in september. on the lip of a steep bank its sprigs still streak down the fall line
+- the scattered `heather` prop stands in the heath's own shader: it may have nothing left to add, and it is 114 draws' worth of instances
+- a pale apron of bare stone and sand still runs between the shore's rock and the first shrub
 - the bedrock is shading on a smooth mesh: a slab has no step in its silhouette, and at 11 m the waterline is the mesh's own saw teeth
 - the far coast's shore does not wear the islands' granite (`bedrock.ts`): it has a splash band and no joints
 - a cart road is still vertex paint and a ribbon of ruts: it wants the footpaths' map (`trail.ts`), and its edge saws on the phone
@@ -97,6 +99,9 @@ a new prop or site is still allowed, when it is the cheapest way to make a frame
 **lessons that keep being relearned**
 
 - a material that prints dark is an albedo or a light, and one shot with `look.ao=0` says which. this file had the red walls down as a light problem for months; the wood grain was multiplying the paint by 0.3
+- look at the raw vertex colour (`outgoingLight = vColor.rgb`) before adding to a ground shader: months of terms were decorating banks that were painted beach sand
+- relief a slanted eye believes can be solved rather than marched: one quadratic a cell against a paraboloid, and the near one hides the far one
+- a round thing with no detail at the pixel's size is a stone, whatever its colour
 - a tint on an albedo has a mean of one and a span a photograph would show. write the span in stops before choosing it
 - a thing seen from a slant needs a height the *eye's* ray reads. relief in the shading alone is a drawing on a sheet
 - a march that can see detail finer than its step draws the steps. filter the field to the stride, then add the detail back where the ray landed

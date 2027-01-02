@@ -24,6 +24,7 @@ import { distanceToTrack, pastureInfluence, plotInfluence } from './layout.ts'
 import type { ScapeLayout } from './layout.ts'
 import type { PeatBank } from './peat.ts'
 import { courseRigs, rigGeometry } from './rigs.ts'
+import { heathAlpha } from '../props/heath.ts'
 import { hypot } from '../hypot.ts'
 import { gradientNoise } from '../noise.ts'
 
@@ -38,13 +39,13 @@ import { gradientNoise } from '../noise.ts'
  */
 export interface TerrainPainter {
   paint(height: number, slope: number, x: number, z: number, target: Color): Color
+
+  /** How much of the ground last painted is heath, 0..1: what the mantle laid there, less all that was laid over it. */
+  readonly heath: number
 }
 
-/** Metres out the ground is compared with its surroundings to tell a hollow from a crest. */
-const BOWL_REACH = 4.5
-
 /** Where the yard's home turf and its trodden middle fade out, in yard radii. */
-const YARD_GREEN = [ 0.5, 1.15 ] as const
+const YARD_GREEN = [ 0.8, 1.5 ] as const
 const YARD_BARE  = [ 0.12, 0.62 ] as const
 
 /** Metres over the sea where the beach ends and a soil begins. */
@@ -53,7 +54,7 @@ const SOIL_FOOT = 0.45
 /** Metres over the sea the bare rock reaches on a level shore, what the lie of the land adds or takes, and what a slope of one adds. */
 const ROCK_REACH = 1.7
 const ROCK_SWING = 2.6
-const ROCK_STEEP = 9
+const ROCK_STEEP = 4
 
 /** Metres across a cove or a headland, and the noise under which a shore keeps its sand. */
 const COVE_SPAN = 38
@@ -71,6 +72,31 @@ export function bedrockShare (relative: number, slope: number, x: number, z: num
   const reach = ROCK_REACH + ROCK_SWING * gradientNoise(x / 13, z / 13, seed ^ 0x3d9) + ROCK_STEEP * Math.min(1, slope)
 
   return open * smoothstep(-2.4, -1.4, relative) * (1 - smoothstep(reach - 0.6, reach + 0.6, relative))
+}
+
+/** Metres over the sea where the spray lets a shrub stand, and where the heath has closed. */
+const MANTLE_FOOT = [ 1, 2 ] as const
+
+/** The slope where soil begins to fail under the heath, and where none is left. */
+const MANTLE_HOLD = [ 0.9, 1.3 ] as const
+
+/** The patch noise under which a knoll is a window of bare rock. */
+const MANTLE_WINDOW = [ -0.42, -0.28 ] as const
+
+/**
+ * How much of the ground at a point is heath, 0..1, before anyone farmed it.
+ *
+ * Shrubs close over everything with soil on it: from the spray's reach to the
+ * summit, sand that has stopped moving included, up to the slope the soil
+ * slides off. What is left open is rock, in windows.
+ */
+export function mantleShare (relative: number, slope: number, x: number, z: number, seed: number): number {
+  const foot  = gradientNoise(x / 9, z / 9, seed ^ 0x1b7) * 0.9
+  const patch = gradientNoise(x / 15, z / 15, seed ^ 0x66d) + gradientNoise(x / 5, z / 5, seed ^ 0x3a1) * 0.3
+
+  return smoothstep(MANTLE_FOOT[0], MANTLE_FOOT[1], relative + foot) *
+    (1 - smoothstep(MANTLE_HOLD[0], MANTLE_HOLD[1], slope)) *
+    smoothstep(MANTLE_WINDOW[0], MANTLE_WINDOW[1], patch)
 }
 
 interface Band {
@@ -221,7 +247,7 @@ export function createTerrainPainter (
       if (cover <= 0)
         return
 
-      target.lerp(glacier, cover)
+      lay(target, glacier, cover)
       target.lerp(crevasse, crevasseAt(config, x, z, slope) * config.terrain.icecap.crevasse * cover)
     }
     : (): void => {}
@@ -248,34 +274,6 @@ export function createTerrainPainter (
   const soil = config.cartRuts.wear * 0.34
 
   /**
-   * The soil, by the shape of the ground rather than by its altitude.
-   *
-   * Straw, heath, scree and lichen were contour bands, each a colour the whole
-   * way round every island at one height, so a hill three metres up was pale
-   * from end to end. What grows is decided by where the water and the till went:
-   * a hollow holds both and is moss and long grass, a crest was scraped and is
-   * thin heath over bare rock, and the drier swards between lie in patches.
-   */
-  function soiled (target: Color, height: number, x: number, z: number): void {
-    const relative = height - waterLevel
-
-    if (relative <= SOIL_FOOT)
-      return
-
-    const round = (field.heightAt(x - BOWL_REACH, z) + field.heightAt(x + BOWL_REACH, z) +
-      field.heightAt(x, z - BOWL_REACH) + field.heightAt(x, z + BOWL_REACH)) / 4 - height
-    const soil   = smoothstep(SOIL_FOOT, SOIL_FOOT + 0.8, relative)
-    const patch  = gradientNoise(x / 19, z / 19, config.seed ^ 0x2f1) + gradientNoise(x / 6.5, z / 6.5, config.seed ^ 0x71b) * 0.45
-    const hollow = smoothstep(0.05, 0.6, round + patch * 0.25)
-    const crest  = smoothstep(0.08, 0.75, patch * 0.35 - round)
-
-    target.lerp(sunned, smoothstep(0.05, 0.5, patch) * (1 - hollow) * 0.3 * soil)
-    target.lerp(moss, hollow * 0.62 * soil)
-    target.lerp(heath, crest * 0.55 * soil)
-    target.lerp(scree, smoothstep(0.55, 0.95, crest) * 0.7 * soil)
-  }
-
-  /**
    * The aspect, laid over a colour the bands have already decided.
    *
    * Two lerps rather than one against a signed amount, because the two sides of
@@ -293,17 +291,27 @@ export function createTerrainPainter (
       target.lerp(sunned, -lean * damp * aspect.bleach)
   }
 
+  let heathLeft = 0
+
+  /** Cover the ground with one more thing. What lies on the heath hides it. */
+  function lay (target: Color, color: Color, amount: number): Color {
+    heathLeft *= 1 - amount
+    return target.lerp(color, amount)
+  }
+
   return {
+    get heath () {
+      return heathLeft
+    },
+
     paint (height, slope, x, z, target) {
       const relative = height - waterLevel
 
       bandAt(bands, relative, target)
 
-      soiled(target, height, x, z)
-
-      const exposed = smoothstep(0.55, 0.95, slope)
-      if (exposed > 0)
-        target.lerp(scree, exposed * 0.82)
+      // Stone, wherever the heath below leaves a window: on a knoll the ice
+      // scraped, and on a face too steep to hold a soil.
+      target.lerp(scree, smoothstep(SOIL_FOOT, SOIL_FOOT + 0.8, relative) * 0.7)
 
       // Which way the ground is turned, over the bands and under everything
       // people made. A cart road and a tilled plot are ground with the plants
@@ -314,11 +322,17 @@ export function createTerrainPainter (
       // and the sea put down later — the plots, the road, the dunes — covers it.
       target.lerp(bedrock, bedrockShare(relative, slope, x, z, config.seed))
 
+      // The heath over all of that, rock included: a shrub needs a crack.
+      const mantle = mantleShare(relative, slope, x, z, config.seed)
+
+      heathLeft = mantle
+      target.lerp(heath, mantle)
+
       for (const field of fields) {
         const claim = plotInfluence(field.plot, x, z)
 
         if (claim > 0 && height > waterLevel + 0.4)
-          target.lerp(field.soil, claim * 0.72)
+          lay(target, field.soil, claim * 0.9)
       }
 
       // Mown ground, painted over the altitude bands rather than under them.
@@ -326,7 +340,7 @@ export function createTerrainPainter (
       // toward heath and scree, and grazed grass is exactly what that is not.
       const grazed = pastureInfluence(layout, x, z)
       if (grazed > 0)
-        target.lerp(pasture, grazed * 0.62)
+        lay(target, pasture, grazed * 0.8)
 
       const fromYard = hypot(x - layout.yard.x, z - layout.yard.z)
       // A yard is a green: the home turf runs up to the walls, and only the
@@ -334,11 +348,11 @@ export function createTerrainPainter (
       const onYard   = 1 - smoothstep(layout.yard.radius * YARD_GREEN[0], layout.yard.radius * YARD_GREEN[1], fromYard)
       const trampled = 1 - smoothstep(layout.yard.radius * YARD_BARE[0], layout.yard.radius * YARD_BARE[1], fromYard)
       if (onYard > 0)
-        target.lerp(pasture, onYard * 0.55).lerp(yard, trampled * 0.65)
+        lay(lay(target, pasture, onYard * 0.95), yard, trampled * 0.65)
 
       const onTrack = 1 - smoothstep(layout.track.width * 0.42, corridor, distanceToTrack(layout, x, z))
       if (onTrack > 0)
-        target.lerp(track, onTrack * 0.88)
+        lay(target, track, onTrack * 0.88)
 
       // The dirt the ruts run in, as opposed to the ruts themselves.
       //
@@ -365,7 +379,7 @@ export function createTerrainPainter (
       // traffic is, so the lerp is already the no-op the branch would have been.
       const crown = onTrack * onTrack
 
-      target.lerp(rutSoil, crown * soil * trafficAt(fromYard, config.cartRuts.reach))
+      lay(target, rutSoil, crown * soil * trafficAt(fromYard, config.cartRuts.reach))
 
       // The sand, over the ground rules and under everything people made. A
       // belt is a deposit rather than a soil, so nothing the bands, the aspect
@@ -385,7 +399,7 @@ export function createTerrainPainter (
       // the two in: the channel cuts through the belt on its way to the sea, so
       // it keeps its own gravel across the sand rather than being paved over
       // with it.
-      target.lerp(blownSand, Math.min(1, duneClaim(dunes, x, z) * 2.6) * 0.92)
+      lay(target, blownSand, Math.min(1, duneClaim(dunes, x, z) * 2.6) * 0.92 * (1 - mantle))
 
       // The mud, and then the turf on the part of it that dries. Over the sand
       // and under the rock for the same reason the sand is over the bands: a
@@ -405,8 +419,8 @@ export function createTerrainPainter (
       const flat = saltingsFace(config, marsh, x, z, height)
 
       if (flat > 0) {
-        target.lerp(tidalMud, flat * 0.94)
-        target.lerp(marshTurf, saltingsTurf(config, marsh, x, z, height) * 0.9)
+        lay(target, tidalMud, flat * 0.94)
+        lay(target, marshTurf, saltingsTurf(config, marsh, x, z, height) * 0.9)
       }
 
       // The rock at the bottom of the crag, over the bands and under the sand
@@ -421,7 +435,7 @@ export function createTerrainPainter (
       // platform, which is flat, low and wet, and which the altitude bands
       // would otherwise paint as the pale shingle beach of a coast that has no
       // beach on it at all.
-      target.lerp(wetRock, cragFoot(crag, x, z) * 0.86)
+      lay(target, wetRock, cragFoot(crag, x, z) * 0.86)
 
       // The whitewash, over the rock and under everything else. Over, because
       // guano lies *on* a cliff rather than being what the cliff is made of —
@@ -433,7 +447,7 @@ export function createTerrainPainter (
       // Never guarded, the way the platform above it is not: off the colony's
       // arc the claim is zero and the lerp is already the no-op a branch would
       // have been.
-      target.lerp(whitewash, stainAt(x, z, height) * 0.9)
+      lay(target, whitewash, stainAt(x, z, height) * 0.9)
 
       // Last, and over the track: the beck cuts *under* the road rather than
       // stopping at it, so the channel keeps its gravel across the crossing and
@@ -442,7 +456,7 @@ export function createTerrainPainter (
       // already doing the right thing on their own.
       const wet = layout.creek?.claimAt(x, z) ?? 0
       if (wet > 0)
-        target.lerp(streambed, Math.min(1, wet * 1.15) * 0.74)
+        lay(target, streambed, Math.min(1, wet * 1.15) * 0.74)
 
       // The turf cutting, over everything: the floor is ground with the whole
       // plant community taken off it and carted away, so nothing the bands, the
@@ -460,7 +474,7 @@ export function createTerrainPainter (
       // every direction — which reads as a stain on the moor rather than as
       // ground somebody has carried away. Full colour across the floor, and the
       // fade compressed into the last of the ramp.
-      target.lerp(cutPeat, Math.min(1, cutAt(x, z) * 2.2) * 0.94)
+      lay(target, cutPeat, Math.min(1, cutAt(x, z) * 2.2) * 0.94)
 
       // The ice last of all, because it is not a colour the ground took — it is
       // a different surface standing on top of it. Nothing underneath survives:
@@ -549,7 +563,7 @@ function terrainGeometry (
   geometry.rotateX(-Math.PI / 2)
 
   const positions = geometry.getAttribute('position')
-  const colors    = new Float32Array(positions.count * 3)
+  const colors    = new Float32Array(positions.count * 4)
   const painter   = createTerrainPainter(config, layout, field, peat, dunes, crag, marsh)
   const color     = new Color()
 
@@ -559,10 +573,11 @@ function terrainGeometry (
     const y = field.heightAt(x, z)
 
     positions.setY(index, y)
-    painter.paint(y, field.slopeAt(x, z), x, z, color).toArray(colors, index * 3)
+    painter.paint(y, field.slopeAt(x, z), x, z, color).toArray(colors, index * 4)
+    colors[index * 4 + 3] = heathAlpha(painter.heath)
   }
 
-  geometry.setAttribute('color', new BufferAttribute(colors, 3))
+  geometry.setAttribute('color', new BufferAttribute(colors, 4))
   geometry.computeVertexNormals()
   return geometry
 }
@@ -657,7 +672,8 @@ export function patchSegments (
 }
 
 /**
- * Give the terrain's vertex colour an alpha: its rough-ground share.
+ * Give a piece of the terrain's vertex colour its alpha: one, no heath
+ * (`props/heath.ts`). An island's own patch already carries the painter's.
  *
  * A four-component colour is a program parameter in three (`USE_COLOR_ALPHA`),
  * so the terrain compiles its own variant of the shared ground program — one
@@ -666,15 +682,19 @@ export function patchSegments (
  * components and never see them. The material is opaque, so the alpha reaches
  * no blend.
  */
-export function markRoughGround (geometry: BufferGeometry, share = 1): BufferGeometry {
-  const rgb  = geometry.getAttribute('color')
+export function markRoughGround (geometry: BufferGeometry): BufferGeometry {
+  const rgb = geometry.getAttribute('color')
+
+  if (rgb.itemSize === 4)
+    return geometry
+
   const rgba = new Float32Array(rgb.count * 4)
 
   for (let index = 0; index < rgb.count; index += 1) {
     rgba[index * 4]     = rgb.getX(index)
     rgba[index * 4 + 1] = rgb.getY(index)
     rgba[index * 4 + 2] = rgb.getZ(index)
-    rgba[index * 4 + 3] = share
+    rgba[index * 4 + 3] = 1
   }
 
   geometry.setAttribute('color', new BufferAttribute(rgba, 4))
@@ -682,7 +702,7 @@ export function markRoughGround (geometry: BufferGeometry, share = 1): BufferGeo
 }
 
 function terrainMesh (geometry: BufferGeometry, material: Material): Mesh {
-  const terrain         = new Mesh(markRoughGround(geometry), material)
+  const terrain         = new Mesh(geometry, material)
   terrain.name          = 'terrain'
   terrain.receiveShadow = true
   terrain.castShadow    = true
@@ -946,7 +966,7 @@ export function createArchipelagoTerrain (
   pieces.push(...archipelago.holms.list.map(holm => holmGeometry(config, holm, archipelago.field, baseSegments)))
   pieces.push(...skerryGeometry(config, archipelago, baseSegments))
 
-  const merged = mergeGeometryList(pieces, false)
+  const merged = mergeGeometryList(pieces.map(markRoughGround), false)
   for (const piece of pieces)
     piece.dispose()
 

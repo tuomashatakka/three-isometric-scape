@@ -34,6 +34,7 @@ import { GRAVEL_FRAGMENT, GRAVEL_PARS_FRAGMENT } from './gravel.ts'
 import { MARGIN_FRAGMENT } from './margin.ts'
 import { SWARD_FRAGMENT, SWARD_PARS_FRAGMENT } from './sward.ts'
 import { LOOSE_NORMAL_VERTEX, LOOSE_PARS_VERTEX, LOOSE_VERTEX } from './loose.ts'
+import { HEATH_FRAGMENT } from './heath.ts'
 import { HUMMOCK_FRAGMENT, HUMMOCK_PARS_FRAGMENT } from './hummock.ts'
 import { GLINT_FRAGMENT, SNOWPACK_PARS_FRAGMENT, YEAR_PARS_FRAGMENT, createYearUniforms, yearFragment } from './snowpack.ts'
 import { PUDDLE_DECLARE, PUDDLE_FRAGMENT, PUDDLE_HOLLOW } from './puddle.ts'
@@ -740,7 +741,7 @@ export function createScapeMaterials (
       // The soil, then the relief and cover the far coast's mesh is too
       // coarse to draw (`massif.ts`) — only a vertex that marks itself takes it
       // — and the rock the islands show through both.
-      extra.detail ? injected + MASSIF_FRAGMENT + BREAKUP_FRAGMENT + BEDROCK_FRAGMENT : '#include <normal_fragment_begin>',
+      extra.detail ? injected + MASSIF_FRAGMENT + BREAKUP_FRAGMENT + BEDROCK_FRAGMENT + HEATH_FRAGMENT : '#include <normal_fragment_begin>',
       extra.lie ? wetFragment(extra.lie, up) : '',
 
       puddle,

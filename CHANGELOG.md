@@ -2,6 +2,20 @@
 
 one entry per [scene enhancement run](instructions.md), newest first. a run is one theme, so an entry is one headline plus what it cost.
 
+## the rough ground is heath: crowberry, heather and moss grow where the islands were bleached
+
+everything off the farms was pale putty. the raw vertex colour said why: half the home island was painted beach sand, and most of the rest scree.
+
+- **heath** ([`heath.ts`](src/scene/props/heath.ts), new): dwarf shrubs on all unfarmed ground, on every tier. they are cushions with real height, solved against the eye's ray, so near ones hide far ones. four kinds grow in stands, with sprigs that stay as fine as the pixel
+- **where** (`mantleShare`, [`terrain.ts`](src/scene/landscape/terrain.ts)): from the spray's reach up to the slope a soil slides off, over settled dune sand too, with windows of bare stone. the granite now stops at the foot of a bank
+- **the yard's turf** reaches further out and is greener, and fields and pastures hide more of the ground under them
+- **refactor:** the painter's contour-and-crest soil rule is gone (four height reads and two noises a vertex), and so are the breakup's bank grass and the rock's private copy of the unrolled ground
+- **lesson:** look at the paint before the shader. months of ground terms were decorating sand
+- **not solved:** sprigs streak on the lip of a steep bank, a pale apron is left between rock and shrub, and the heather does not flower
+- **cost, phone:** draws unchanged on `default` (133), `near` (72), `far` (120) and the 90 m frame (153). `near` is 1.50 → 1.52 M triangles and the 32 m frame 1.54 → 1.59 M. no texture, texture read, pass, program or uniform more. a heath fragment takes six noises, two more for its ragged edge, and nine quadratics; past some 200 m of view the quadratics go. frame time was not measured
+- **cost, desktop:** the same terms. it was looked at in one 40 m frame, and not against a before
+- **the panel:** unchanged, at its five rows
+
 ## the islands are granite: bare ice-worn rock rims every shore
 
 at island height every coast was a cake with pale icing: one smooth slope of sand and bleached turf from the sea to the fields, and a grey ribbon floating along it.

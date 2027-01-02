@@ -23,7 +23,6 @@
  *   every zoom;
  * - **sand, soil and scree** are shingle bars and wash, pale where they are dry
  *   and proud, dark where they lie wet;
- * - **a bank of sand** is held by marram, in the field's hollows;
  * - **the seam between turf and bare ground** frays. Vertex colour draws a turf
  *   edge as a gradient metres wide; a real one is a ragged line of tufts and
  *   scars, so the half-way colours are pushed to one side or the other.
@@ -53,14 +52,6 @@ export const BREAKUP_TURF = 0.75
 
 /** How far the field is stretched before it is clamped to -1..1: patches with edges, not a haze. */
 export const BREAKUP_CONTRAST = 1.5
-
-/**
- * What holds a bank: marram, bent and dead stalks, as a tint on the sand's
- * own colour, and the lean (the up component of the face) over which a warm
- * bare slope has it. A strand is too level and too often under water.
- */
-export const BANK_GRASS = [ 0.5, 0.54, 0.26 ] as const
-export const BANK_LEAN  = [ 0.99, 0.94 ] as const
 
 /** How hard the half-way colours of a turf edge are pushed apart. */
 export const BREAKUP_FRAY = 0.8
@@ -116,12 +107,6 @@ export const BREAKUP_FRAGMENT = /* glsl */`
     float side  = smoothstep(-0.25, 0.25, bar + (leaf - 0.5) * 1.6) * 2.0 - 1.0;
     vec3 frayed = c * (side > 0.0 ? vec3(0.62, 0.86, 0.5) : vec3(1.22, 1.08, 1.12));
     c = mix(c, frayed, seam * abs(side) * ${f(BREAKUP_FRAY)});
-
-    // A bank of sand is held by what grows in its hollows. Warm ground only, and
-    // the islands' own: the far coast's bare slopes are rock.
-    float warm = smoothstep(0.06, 0.16, (c.r - c.b) / (c.r + 0.02));
-    float bank = smoothstep(${f(BANK_LEAN[0])}, ${f(BANK_LEAN[1])}, vScapeFace.x) * warm * (1.0 - leaf) * step(vColor.a, 1.0) * gain;
-    c = mix(c, c * vec3(${BANK_GRASS.map(f).join(', ')}), bank * smoothstep(0.3, -0.15, bar));
 
     diffuseColor.rgb = c * (1.0 + bar * ${f(BREAKUP_TONE)} * mix(1.0, ${f(BREAKUP_TURF)}, leaf) * gain);
     roughnessFactor  = clamp(roughnessFactor + bar * 0.08 * gain, 0.05, 1.0);
